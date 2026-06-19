@@ -1,0 +1,51 @@
+import { BrowserRouter, Navigate, Route, Routes } from "react-router-dom";
+import { LoginPage } from "@/pages/LoginPage";
+import { RegisterPage } from "@/pages/RegisterPage";
+import { ProfilePage } from "@/pages/ProfilePage";
+import {
+  CalendarPage,
+  CardsPage,
+  CategoriesPage,
+  DashboardPage,
+  DebtsPage,
+  FixedPage,
+  IncomesPage,
+  InstallmentsPage,
+  InvoicesPage,
+  ProjectionsPage,
+  TransactionsPage,
+} from "@/pages/DashboardPages";
+import { NotFoundPage } from "@/pages/NotFoundPage";
+import { GuestLayout } from "@/routes/GuestLayout";
+import { ProtectedLayout } from "@/routes/ProtectedLayout";
+
+export function AppRouter() {
+  return (
+    <BrowserRouter>
+      <Routes>
+        <Route element={<GuestLayout />}>
+          <Route path="/auth/login" element={<LoginPage />} />
+          <Route path="/auth/register" element={<RegisterPage />} />
+        </Route>
+
+        <Route element={<ProtectedLayout />}>
+          <Route path="/" element={<DashboardPage />} />
+          <Route path="/cards" element={<CardsPage />} />
+          <Route path="/categories" element={<CategoriesPage />} />
+          <Route path="/incomes" element={<IncomesPage />} />
+          <Route path="/fixed" element={<FixedPage />} />
+          <Route path="/transactions" element={<TransactionsPage />} />
+          <Route path="/installments" element={<InstallmentsPage />} />
+          <Route path="/invoices" element={<InvoicesPage />} />
+          <Route path="/debts" element={<DebtsPage />} />
+          <Route path="/calendar" element={<CalendarPage />} />
+          <Route path="/projections" element={<ProjectionsPage />} />
+          <Route path="/profile" element={<ProfilePage />} />
+        </Route>
+
+        <Route path="/404" element={<NotFoundPage />} />
+        <Route path="*" element={<Navigate to="/404" replace />} />
+      </Routes>
+    </BrowserRouter>
+  );
+}

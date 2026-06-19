@@ -1,0 +1,44 @@
+import path from "path";
+import { fileURLToPath } from "url";
+import cors from "cors";
+import express from "express";
+import helmet from "helmet";
+import { toNodeHandler } from "better-auth/node";
+import { getEnv, getTrustedOrigins } from "./config/env.js";
+import { auth } from "./infrastructure/auth/auth.js";
+import { errorHandler } from "./http/middleware/error-handler.js";
+import { notFoundHandler } from "./http/middleware/not-found.js";
+import { apiRouter } from "./http/routes/index.js";
+
+const __dirname = path.dirname(fileURLToPath(import.meta.url));
+
+export function createApp() {
+  getEnv();
+  const app = express();
+
+  app.use(
+    cors({
+      origin: getTrustedOrigins(),
+      credentials: true,
+    })
+  );
+
+  app.use(helmet({ crossOriginResourcePolicy: { policy: "cross-origin" } }));
+
+  app.all("/api/v1/auth/*splat", toNodeHandler(auth));
+
+  app.use(express.json({ limit: "1mb" }));
+
+  app.use("/uploads", express.static(path.join(__dirname, "../uploads")));
+
+  app.use("/api", apiRouter);
+
+  app.use(notFoundHandler);
+  app.use(errorHandler);
+
+  return app;
+}
+
+export function getPort() {
+  return getEnv().PORT;
+}

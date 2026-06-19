@@ -1,0 +1,79 @@
+import { Router } from "express";
+import { prisma } from "../../../infrastructure/prisma/client.js";
+import { transactionLinks } from "../../hateoas/resources.js";
+import { collectionResponse, resourceResponse } from "../../hateoas/types.js";
+import { requireAuth } from "../../middleware/require-auth.js";
+import { AppError } from "../../middleware/error-handler.js";
+import { asyncHandler, paramId, optionalId, serialize } from "../../utils/helpers.js";
+
+export const transactionsRouter = Router();
+
+transactionsRouter.use(requireAuth);
+
+transactionsRouter.get(
+  "/",
+  asyncHandler(async (req, res) => {
+    const transactions = await prisma.transaction.findMany({
+      where: { userId: req.user!.id },
+      orderBy: { date: "desc" },
+      include: { category: true, card: true },
+    });
+    res.json(
+      collectionResponse(serialize(transactions), transactionLinks(), { count: transactions.length })
+    );
+  })
+);
+
+transactionsRouter.post(
+  "/",
+  asyncHandler(async (req, res) => {
+    const { description, amount, date, type, categoryId, cardId, installmentId } = req.body;
+    if (!description || amount === undefined || !date || !type) {
+      throw new AppError(400, "Missing required fields");
+    }
+    const transaction = await prisma.transaction.create({
+      data: {
+        userId: req.user!.id,
+        description,
+        amount: Number.parseFloat(String(amount)),
+        date: new Date(date),
+        type,
+        categoryId: optionalId(categoryId),
+        cardId: optionalId(cardId),
+        installmentId: optionalId(installmentId),
+      },
+    });
+    res.status(201).json(resourceResponse(serialize(transaction), transactionLinks(transaction.id)));
+  })
+);
+
+transactionsRouter.put(
+  "/:id",
+  asyncHandler(async (req, res) => {
+    const { description, amount, date, type, categoryId, cardId, installmentId } = req.body;
+    if (!description || amount === undefined || !date || !type) {
+      throw new AppError(400, "Missing required fields");
+    }
+    const transaction = await prisma.transaction.update({
+      where: { id: paramId(req.params.id), userId: req.user!.id },
+      data: {
+        description,
+        amount: Number.parseFloat(String(amount)),
+        date: new Date(date),
+        type,
+        categoryId: optionalId(categoryId),
+        cardId: optionalId(cardId),
+        installmentId: optionalId(installmentId),
+      },
+    });
+    res.json(resourceResponse(serialize(transaction), transactionLinks(transaction.id)));
+  })
+);
+
+transactionsRouter.delete(
+  "/:id",
+  asyncHandler(async (req, res) => {
+    await prisma.transaction.delete({ where: { id: paramId(req.params.id), userId: req.user!.id } });
+    res.json(resourceResponse({ success: true }, transactionLinks()));
+  })
+);

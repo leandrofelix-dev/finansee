@@ -1,0 +1,28 @@
+# Dependencies
+node_modules/
+
+# Build output
+dist/
+
+# Environment (secrets)
+.env
+.env.local
+.env.*.local
+
+# Logs & coverage
+*.log
+coverage/
+
+# API uploads (runtime)
+api/uploads/*
+!api/uploads/.gitkeep
+
+# OS / IDE
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
+*.tsbuildinfo
+
+# Cursor (local agent state)
+.cursor/
