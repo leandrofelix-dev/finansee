@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { buildFixedExpenseData } from "../../src/domain/fixed-expense/index.js";
 import { buildIncomeData } from "../../src/domain/income/index.js";
+import { buildInstallmentData } from "../../src/domain/installment/index.js";
 import { installmentNumberForMonth } from "../../src/domain/finance/index.js";
 
 describe("buildIncomeData", () => {
@@ -73,5 +74,36 @@ describe("installmentNumberForMonth", () => {
     const start = new Date(2026, 0, 15);
     const month = new Date(2026, 2, 1);
     expect(installmentNumberForMonth(start, 1, month)).toBe(3);
+  });
+});
+
+describe("buildInstallmentData", () => {
+  it("requires card for card payment method", () => {
+    expect(() =>
+      buildInstallmentData({
+        description: "TV",
+        totalAmount: 1200,
+        totalInstallments: 12,
+        startDate: "2026-01-10",
+        paymentMethod: "CARD",
+        categoryId: "cat-1",
+      })
+    ).toThrow("Card is required");
+  });
+
+  it("creates cash installment without card", () => {
+    const data = buildInstallmentData({
+      description: "Curso",
+      totalAmount: 600,
+      totalInstallments: 6,
+      startDate: "2026-03-01",
+      paymentMethod: "CASH",
+      paymentMethodDescription: "PIX mensal",
+      categoryId: "cat-1",
+    });
+
+    expect(data.paymentMethod).toBe("CASH");
+    expect(data.cardId).toBeNull();
+    expect(data.paymentMethodDescription).toBe("PIX mensal");
   });
 });

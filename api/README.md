@@ -32,23 +32,25 @@ A API fica em `http://localhost:3001`.
 | `npm run db:setup` | Schema + seed |
 | `npm run lint` | Typecheck (`tsc --noEmit`) |
 
-## Documentação (para LLMs e humanos)
+## Documentação
 
 Leia nesta ordem:
 
-1. [docs/README.md](./docs/README.md) — índice e contexto
-2. [docs/ARCHITECTURE.md](./docs/ARCHITECTURE.md) — camadas e fluxo
-3. [docs/DOMAIN.md](./docs/DOMAIN.md) — entidades e glossário
-4. [docs/BUSINESS-RULES.md](./docs/BUSINESS-RULES.md) — regras numeradas (RN-xxx)
-5. [docs/HATEOAS.md](./docs/HATEOAS.md) — `_links`, `_actions`, relações
-6. [docs/API-CONTRACTS.md](./docs/API-CONTRACTS.md) — exemplos de payload
+1. [docs/README.md](./docs/README.md) — índice
+2. [../docs/ENV.md](../docs/ENV.md) — variáveis e portas
+3. [../docs/AUTH.md](../docs/AUTH.md) — autenticação
+4. [docs/ARCHITECTURE.md](./docs/ARCHITECTURE.md) — camadas e fluxo
+5. [docs/DOMAIN.md](./docs/DOMAIN.md) — entidades e glossário
+6. [docs/BUSINESS-RULES.md](./docs/BUSINESS-RULES.md) — regras numeradas (RN-xxx)
+7. [docs/HATEOAS.md](./docs/HATEOAS.md) — `_links`, `_actions`, relações
+8. [docs/API-CONTRACTS.md](./docs/API-CONTRACTS.md) — endpoints + OpenAPI
 
 ## Stack
 
 - Express 5, TypeScript, Prisma 6, PostgreSQL
-- Zod (validação), better-auth (Fase 2)
+- Zod (validação), better-auth
 - Vitest + supertest
 
-## Origem
+## Monorepo
 
-Migrado de [../nextjs/](../nextjs/). O monolito Next.js permanece até o frontend Vite estar pronto.
+Frontend SPA em [../frontend/](../frontend/). Visão geral: [../README.md](../README.md).

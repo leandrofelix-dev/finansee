@@ -5,6 +5,8 @@ import { Card, CardHeader, CardTitle, CardContent, CardFooter } from "@/componen
 import { Input } from "@/components/atoms/input";
 import { Button } from "@/components/atoms/Button";
 import { Label } from "@/components/atoms/label";
+import { AuthShell } from "@/components/moleculas/AuthShell";
+import { FormAlert } from "@/components/moleculas/FormAlert";
 
 export function LoginPage() {
   const [params] = useSearchParams();
@@ -39,10 +41,11 @@ export function LoginPage() {
   };
 
   return (
-    <div className="flex min-h-screen items-center justify-center bg-gradient-to-br from-indigo-100 via-purple-50 to-pink-100 p-4">
-      <Card className="w-full max-w-md shadow-xl backdrop-blur-md bg-white/60">
+    <AuthShell>
+      <Card className="w-full max-w-md border-border shadow-[var(--shadow-card)]">
         <CardHeader>
-          <CardTitle className="text-2xl text-center font-bold">Login</CardTitle>
+          <p className="text-[0.76rem] font-bold uppercase tracking-[0.1em] text-muted-foreground">Acesso</p>
+          <CardTitle className="text-[clamp(1.5rem,3vw,2rem)] font-extrabold tracking-[-0.03em]">Entrar</CardTitle>
         </CardHeader>
         <CardContent>
           <form onSubmit={handleSubmit} className="space-y-4">
@@ -68,11 +71,7 @@ export function LoginPage() {
                 required
               />
             </div>
-            {error && (
-              <div role="alert" className="text-sm text-red-600 bg-red-50 p-2.5 rounded-md border border-red-200">
-                {error}
-              </div>
-            )}
+            {error ? <FormAlert>{error}</FormAlert> : null}
             <Button type="submit" className="w-full" loading={loading}>
               Entrar
             </Button>
@@ -87,6 +86,6 @@ export function LoginPage() {
           </p>
         </CardFooter>
       </Card>
-    </div>
+    </AuthShell>
   );
 }

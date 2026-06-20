@@ -5,6 +5,7 @@ import {
   BadgeDollarSign,
   BarChart3,
   CalendarDays,
+  ChartGantt,
   CreditCard,
   LayoutDashboard,
   Settings2,
@@ -28,6 +29,8 @@ export type NavLinkItem = {
   href: string;
   label: string;
   icon: ComponentType<{ size?: number; className?: string }>;
+  /** Evita marcar o link pai ativo em rotas filhas (ex.: /installments vs /installments/timeline). */
+  exact?: boolean;
 };
 
 export const tabToHref: Record<DashboardTab, string> = {
@@ -46,9 +49,9 @@ export function hrefForTab(tab: DashboardTab) {
   return tabToHref[tab];
 }
 
-export function isLinkActive(pathname: string, href: string) {
-  if (href === "/") {
-    return pathname === "/";
+export function isLinkActive(pathname: string, href: string, exact = false) {
+  if (href === "/" || exact) {
+    return pathname === href;
   }
 
   return pathname === href || pathname.startsWith(`${href}/`);
@@ -65,12 +68,13 @@ export const incomeLinks: NavLinkItem[] = [{ href: "/incomes", label: "Entradas"
 export const outcomeLinks: NavLinkItem[] = [
   { href: "/fixed", label: "Fixos", icon: WalletCards },
   { href: "/transactions", label: "Gastos", icon: ShoppingBag },
+  { href: "/installments", label: "Parcelamentos", icon: ShoppingBag, exact: true },
+  { href: "/installments/timeline", label: "Timeline", icon: ChartGantt },
 ];
 
 export const creditCardLinks: NavLinkItem[] = [
   { href: "/cards", label: "Cartões", icon: WalletCards },
   { href: "/invoices", label: "Faturas", icon: CreditCard },
-  { href: "/installments", label: "Parcelamentos", icon: ShoppingBag },
 ];
 
 export const managementLinks: NavLinkItem[] = [

@@ -1,4 +1,5 @@
 import { prisma } from "../../infrastructure/prisma/client.js";
+import { installmentDueDay, installmentPaymentLabel } from "../installment/index.js";
 
 const MS_PER_DAY = 1000 * 60 * 60 * 24;
 
@@ -631,7 +632,7 @@ export async function buildProjection(userId: string, targetDate: Date, referenc
         installment.currentInstallment,
         new Date(day.getFullYear(), day.getMonth(), 1)
       );
-      const dueDay = clampDay(day.getFullYear(), day.getMonth(), installment.card.dueDay);
+      const dueDay = clampDay(day.getFullYear(), day.getMonth(), installmentDueDay(installment));
       const hasInstallmentTxInMonth = transactions.some(
         (transaction) =>
           transaction.installmentId === installment.id &&
@@ -727,7 +728,7 @@ export async function buildProjection(userId: string, targetDate: Date, referenc
     return {
       id: installment.id,
       description: installment.description,
-      card: installment.card.name,
+      card: installmentPaymentLabel(installment),
       endsAt: ending.toISOString(),
       totalInstallments: installment.totalInstallments,
     };
@@ -906,7 +907,7 @@ export async function getCalendarMonth(userId: string, year: number, month: numb
         installment.currentInstallment,
         new Date(day.getFullYear(), day.getMonth(), 1)
       );
-      const dueDay = clampDay(day.getFullYear(), day.getMonth(), installment.card.dueDay);
+      const dueDay = clampDay(day.getFullYear(), day.getMonth(), installmentDueDay(installment));
       const hasInstallmentTxInMonth = transactions.some(
         (transaction) =>
           transaction.installmentId === installment.id &&
@@ -929,7 +930,10 @@ export async function getCalendarMonth(userId: string, year: number, month: numb
         label: `${installment.description} (${installmentNumber}/${installment.totalInstallments})`,
         amount: installment.amountPerInstallment,
         category: { name: installment.category.name, color: installment.category.color },
-        card: { name: installment.card.name, color: installment.card.color },
+        card:
+          installment.paymentMethod === "CARD" && installment.card
+            ? { name: installment.card.name, color: installment.card.color }
+            : null,
         source: "installment",
       });
     }

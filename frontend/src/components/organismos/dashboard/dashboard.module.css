@@ -69,10 +69,10 @@
   justify-content: space-between;
   min-height: 200px;
   border-radius: var(--fynix-radius-lg);
-  background: linear-gradient(135deg, #10b981, #059669);
-  color: #ffffff;
+  background: linear-gradient(135deg, var(--fynix-accent), var(--fynix-accent-dark));
+  color: var(--primary-foreground);
   padding: 24px;
-  box-shadow: 0 12px 32px rgba(16, 185, 129, 0.28);
+  box-shadow: 0 12px 32px color-mix(in srgb, var(--fynix-accent) 28%, transparent);
 }
 
 .balanceLabel {
@@ -104,6 +104,28 @@
   flex: 1 1 140px;
 }
 
+.balanceActionPrimary {
+  border: 0;
+  background: var(--fynix-surface) !important;
+  color: var(--fynix-accent-dark) !important;
+}
+
+.balanceActionPrimary:hover {
+  background: color-mix(in srgb, var(--fynix-surface) 90%, transparent) !important;
+  color: var(--fynix-accent-dark) !important;
+}
+
+.balanceActionSecondary {
+  border: 0;
+  background: color-mix(in srgb, var(--primary-foreground) 15%, transparent) !important;
+  color: var(--primary-foreground) !important;
+}
+
+.balanceActionSecondary:hover {
+  background: color-mix(in srgb, var(--primary-foreground) 25%, transparent) !important;
+  color: var(--primary-foreground) !important;
+}
+
 .balanceButton,
 .balanceButtonOutline {
   border: 0;
@@ -114,13 +136,13 @@
 }
 
 .balanceButton {
-  background: #ffffff;
+  background: var(--fynix-surface);
   color: var(--fynix-accent-dark);
 }
 
 .balanceButtonOutline {
-  background: rgba(255, 255, 255, 0.15);
-  color: #ffffff;
+  background: color-mix(in srgb, var(--primary-foreground) 15%, transparent);
+  color: var(--primary-foreground);
 }
 
 .metricGrid {

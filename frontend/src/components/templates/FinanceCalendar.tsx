@@ -1,4 +1,5 @@
-import { apiFetchJson } from "@/lib/api-helpers";
+import { fetchResource, linkWithQuery } from "@/lib/hateoas-helpers";
+import { useApiDiscovery } from "@/context/ApiDiscoveryContext";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { ChevronLeft, ChevronRight, CircleDollarSign } from "lucide-react";
 import { Button } from "@/components/atoms/Button";
@@ -14,6 +15,7 @@ import { formatCurrency } from "@/lib/format";
 import type { CalendarDaySummary, CalendarDayItem, CalendarMonthData } from "@/lib/calendar-types";
 import { toDateKey } from "@/lib/calendar-types";
 import { cn } from "@/lib/utils";
+import { PageHeader } from "@/components/moleculas/PageHeader";
 import styles from "./FinanceCalendar.module.css";
 
 const WEEKDAYS = ["dom", "seg", "ter", "qua", "qui", "sex", "sab"];
@@ -189,6 +191,7 @@ function ItemAmount({
 }
 
 export function FinanceCalendar() {
+  const { links } = useApiDiscovery();
   const [today] = useState(() => new Date());
   const [month, setMonth] = useState(today.getMonth() + 1);
   const [year, setYear] = useState(today.getFullYear());
@@ -199,18 +202,25 @@ export function FinanceCalendar() {
   const [activeFilters, setActiveFilters] = useState<Set<CalendarFilterId>>(() => new Set());
 
   const loadMonth = useCallback(async (nextYear: number, nextMonth: number) => {
+    const calendarLink = links?.calendar;
+    if (!calendarLink?.href) {
+      setData(null);
+      setLoading(false);
+      return;
+    }
+
     setLoading(true);
     try {
-      const monthData = await apiFetchJson<CalendarMonthData>(
-        `/api/v1/calendar?year=${nextYear}&month=${nextMonth}`
+      const response = await fetchResource<CalendarMonthData>(
+        linkWithQuery(calendarLink, { year: nextYear, month: nextMonth })
       );
-      setData(monthData);
+      setData(response?.data ?? null);
     } catch {
       setData(null);
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [links]);
 
   useEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect
@@ -283,36 +293,35 @@ export function FinanceCalendar() {
 
   return (
     <div className={styles.page}>
-      <header className={styles.header}>
-        <div>
-          <div className={styles.eyebrow}>Visão temporal</div>
-          <h1 className={styles.title}>Calendário financeiro</h1>
-        </div>
-
-        <div className="flex items-center gap-2">
-          <Button aria-label="Mês anterior" onClick={goToPreviousMonth} type="button" variant="secondary">
-            <ChevronLeft size={18} />
-          </Button>
-          <span className="min-w-36 text-center text-sm font-semibold capitalize">
-            {monthFormatter.format(visibleMonth)}
-          </span>
-          <Button aria-label="Próximo mês" onClick={goToNextMonth} type="button" variant="secondary">
-            <ChevronRight size={18} />
-          </Button>
-        </div>
-      </header>
+      <PageHeader
+        actions={
+          <div className="flex items-center gap-2">
+            <Button aria-label="Mês anterior" onClick={goToPreviousMonth} type="button" variant="secondary">
+              <ChevronLeft size={18} />
+            </Button>
+            <span className="min-w-36 text-center text-sm font-semibold capitalize">
+              {monthFormatter.format(visibleMonth)}
+            </span>
+            <Button aria-label="Próximo mês" onClick={goToNextMonth} type="button" variant="secondary">
+              <ChevronRight size={18} />
+            </Button>
+          </div>
+        }
+        eyebrow="Visão temporal"
+        title="Calendário financeiro"
+      />
 
       {filteredData ? (
         <section className={styles.summary}>
           <div className={styles.summaryCard}>
             <div className={styles.summaryLabel}>Entradas</div>
-            <div className={cn(styles.summaryValue, styles.income)}>
+            <div className={cn(styles.summaryValue, "amount-positive")}>
               {formatCurrency(filteredData.totals.income)}
             </div>
           </div>
           <div className={styles.summaryCard}>
             <div className={styles.summaryLabel}>Gastos</div>
-            <div className={cn(styles.summaryValue, styles.expense)}>
+            <div className={cn(styles.summaryValue, "amount-negative")}>
               {formatCurrency(filteredData.totals.expense)}
             </div>
           </div>
@@ -325,21 +334,26 @@ export function FinanceCalendar() {
           {CALENDAR_FILTERS.map((filter) => {
             const isActive = activeFilters.has(filter.id);
             return (
-              <button
+              <Button
                 key={filter.id}
                 aria-pressed={isActive}
-                className={cn(styles.filterChip, isActive && styles.filterChipActive)}
+                className={cn(
+                  "h-8 rounded-full px-3 text-[0.78rem] font-semibold",
+                  isActive && "bg-accent text-accent-foreground hover:bg-accent/90"
+                )}
                 onClick={() => toggleFilter(filter.id)}
+                size="sm"
                 type="button"
+                variant="secondary"
               >
                 {filter.label}
-              </button>
+              </Button>
             );
           })}
           {activeFilters.size > 0 ? (
-            <button className={styles.filterClear} onClick={clearFilters} type="button">
+            <Button className="h-8 px-2 text-[0.78rem] font-semibold underline" onClick={clearFilters} type="button" variant="secondary">
               Limpar
-            </button>
+            </Button>
           ) : null}
         </div>
       </section>
@@ -429,11 +443,11 @@ export function FinanceCalendar() {
               <div className={styles.detailTotals}>
                 <div className={styles.detailTotalRow}>
                   <span>Entradas</span>
-                  <span className={styles.income}>{formatCurrency(selectedDay.income)}</span>
+                  <span className="amount-positive">{formatCurrency(selectedDay.income)}</span>
                 </div>
                 <div className={styles.detailTotalRow}>
                   <span>Gastos</span>
-                  <span className={styles.expense}>{formatCurrency(selectedDay.expense)}</span>
+                  <span className="amount-negative">{formatCurrency(selectedDay.expense)}</span>
                 </div>
               </div>
 
@@ -465,7 +479,7 @@ export function FinanceCalendar() {
                       amount={item.amount}
                       className={cn(
                         styles.detailAmount,
-                        isExpenseType(item.type) ? styles.expense : styles.income
+                        isExpenseType(item.type) ? "amount-negative" : "amount-positive"
                       )}
                       expense={isExpenseType(item.type)}
                     />

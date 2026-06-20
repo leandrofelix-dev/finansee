@@ -3,7 +3,7 @@ import { prisma } from "../../../infrastructure/prisma/client.js";
 import { cardLinks } from "../../hateoas/resources.js";
 import { collectionResponse, resourceResponse } from "../../hateoas/types.js";
 import { requireAuth } from "../../middleware/require-auth.js";
-import { asyncHandler, paramId, serialize } from "../../utils/helpers.js";
+import { asyncHandler, serialize } from "../../utils/helpers.js";
 import { AppError } from "../../middleware/error-handler.js";
 
 export const cardsRouter = Router();
@@ -51,7 +51,7 @@ cardsRouter.put(
       throw new AppError(400, "Missing required fields");
     }
     const card = await prisma.card.update({
-      where: { id: paramId(req.params.id), userId: req.user!.id },
+      where: { id: req.params.id, userId: req.user!.id },
       data: {
         name,
         limit: Number.parseFloat(String(limit)),
@@ -67,7 +67,7 @@ cardsRouter.put(
 cardsRouter.delete(
   "/:id",
   asyncHandler(async (req, res) => {
-    await prisma.card.delete({ where: { id: paramId(req.params.id), userId: req.user!.id } });
+    await prisma.card.delete({ where: { id: req.params.id, userId: req.user!.id } });
     res.json(resourceResponse({ success: true }, cardLinks()));
   })
 );

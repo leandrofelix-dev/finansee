@@ -14,6 +14,7 @@ export function CrudPanel({
   onQueryChange,
   query,
   title,
+  canCreate = true,
 }: {
   children: ReactNode;
   extraFilters?: ReactNode;
@@ -23,6 +24,7 @@ export function CrudPanel({
   onQueryChange: (query: string) => void;
   query: string;
   title: string;
+  canCreate?: boolean;
 }) {
   return (
     <Card className="overflow-hidden rounded-[var(--fynix-radius-lg)] border border-border bg-card p-0 shadow-sm">
@@ -31,10 +33,12 @@ export function CrudPanel({
           <h2 className="m-0 text-base font-bold text-foreground">{title}</h2>
           <span className="text-sm text-muted-foreground">busque, filtre e gerencie os registros</span>
         </div>
-        <Button onClick={onCreate}>
-          <Plus size={16} />
-          Cadastrar
-        </Button>
+        {canCreate ? (
+          <Button onClick={onCreate}>
+            <Plus size={16} />
+            Cadastrar
+          </Button>
+        ) : null}
       </div>
 
       <form className="grid gap-3 border-b border-border bg-muted/30 px-5 py-4" onSubmit={(event) => event.preventDefault()}>

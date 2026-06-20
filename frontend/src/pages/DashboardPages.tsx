@@ -1,5 +1,6 @@
 import { FinanceCalendar } from "@/components/templates/FinanceCalendar";
 import { FinanceDashboard } from "@/components/templates/FinanceDashboard";
+import { InstallmentTimeline } from "@/components/templates/InstallmentTimeline";
 import { ProjectionPlanner } from "@/components/templates/ProjectionPlanner";
 import type { DashboardTab } from "@/lib/navigation";
 
@@ -41,6 +42,10 @@ export function InvoicesPage() {
 
 export function DebtsPage() {
   return <FinanceDashboard initialTab="debts" />;
+}
+
+export function InstallmentsTimelinePage() {
+  return <InstallmentTimeline />;
 }
 
 export function CalendarPage() {

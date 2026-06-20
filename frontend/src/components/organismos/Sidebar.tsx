@@ -17,13 +17,15 @@ function NavLink({
   label,
   icon: Icon,
   pathname,
+  exact,
 }: {
   href: string;
   label: string;
   icon: ComponentType<{ size?: number }>;
   pathname: string;
+  exact?: boolean;
 }) {
-  const isActive = isLinkActive(pathname, href);
+  const isActive = isLinkActive(pathname, href, exact);
 
   return (
     <Link
@@ -52,7 +54,7 @@ function NavSection({
   id: string;
   label: string;
   icon: ComponentType<{ size?: number }>;
-  links: Array<{ href: string; label: string; icon: ComponentType<{ size?: number }> }>;
+  links: Array<{ href: string; label: string; icon: ComponentType<{ size?: number }>; exact?: boolean }>;
   pathname: string;
   open: boolean;
   onToggle: (id: string) => void;

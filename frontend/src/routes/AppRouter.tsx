@@ -11,6 +11,7 @@ import {
   FixedPage,
   IncomesPage,
   InstallmentsPage,
+  InstallmentsTimelinePage,
   InvoicesPage,
   ProjectionsPage,
   TransactionsPage,
@@ -35,6 +36,7 @@ export function AppRouter() {
           <Route path="/incomes" element={<IncomesPage />} />
           <Route path="/fixed" element={<FixedPage />} />
           <Route path="/transactions" element={<TransactionsPage />} />
+          <Route path="/installments/timeline" element={<InstallmentsTimelinePage />} />
           <Route path="/installments" element={<InstallmentsPage />} />
           <Route path="/invoices" element={<InvoicesPage />} />
           <Route path="/debts" element={<DebtsPage />} />

@@ -1,0 +1,61 @@
+# Variáveis de ambiente
+
+Referência única para desenvolvimento local. Porta canônica da API: **3001**.
+
+## API (`api/.env`)
+
+Copie de `api/.env.example`:
+
+```bash
+cd api && cp .env.example .env
+```
+
+| Variável | Default | Descrição |
+|----------|---------|-----------|
+| `NODE_ENV` | `development` | Ambiente Node |
+| `PORT` | `3001` | Porta HTTP da API |
+| `DATABASE_URL` | — | Connection string PostgreSQL (Prisma) |
+| `BETTER_AUTH_SECRET` | — | Segredo de sessão (trocar em produção) |
+| `BETTER_AUTH_URL` | `http://localhost:3001` | URL pública da API (deve bater com `PORT`) |
+| `BETTER_AUTH_TRUSTED_ORIGINS` | `http://localhost:5173` | Origens do frontend (vírgula) |
+| `CORS_ORIGIN` | `http://localhost:5173` | Origin permitida pelo CORS |
+
+Validação em [`api/src/config/env.ts`](../api/src/config/env.ts).
+
+### PostgreSQL (Docker)
+
+`docker compose` na pasta `api/` sobe Postgres na porta **5432**. Ajuste `DATABASE_URL` conforme seu host:
+
+```env
+DATABASE_URL="postgresql://postgres:postgres@localhost:5432/finances?schema=public"
+```
+
+O IP `192.168.0.100` em exemplos antigos era específico de um ambiente — use `localhost` ou o host do seu Docker.
+
+## Frontend (`frontend/.env`)
+
+```bash
+cd frontend && cp .env.example .env
+```
+
+| Variável | Default | Descrição |
+|----------|---------|-----------|
+| `VITE_API_URL` | `http://localhost:3001` | Base da API para `fetch` direto |
+
+Validação em [`frontend/src/config/env.ts`](../frontend/src/config/env.ts).
+
+## Proxy Vite (dev)
+
+Com `npm run dev` no frontend, requisições relativas a `/api` e `/uploads` são encaminhadas para `http://localhost:3001` ([`frontend/vite.config.ts`](../frontend/vite.config.ts)).
+
+Nesse modo, `auth-client` e `api-client` podem usar paths relativos (`/api/v1/...`) se `VITE_API_URL` apontar para o mesmo host do browser (`http://localhost:5173`) **ou** para a API direta (`http://localhost:3001`). O projeto usa **`http://localhost:3001`** por padrão (chamadas diretas com cookies cross-origin configurados via CORS).
+
+## Checklist de alinhamento
+
+Se algo falhar (auth, CORS, 404 na API):
+
+1. `PORT` e `BETTER_AUTH_URL` na API usam a **mesma porta**
+2. `CORS_ORIGIN` e `BETTER_AUTH_TRUSTED_ORIGINS` incluem `http://localhost:5173`
+3. `VITE_API_URL` aponta para a API (`http://localhost:3001`)
+4. Proxy Vite target = mesma porta da API
+5. PostgreSQL acessível na `DATABASE_URL`

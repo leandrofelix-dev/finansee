@@ -57,14 +57,6 @@
   font-weight: 700;
 }
 
-.income {
-  color: #059669;
-}
-
-.expense {
-  color: #dc2626;
-}
-
 .filters {
   display: grid;
   gap: 8px;
@@ -97,13 +89,13 @@
 }
 
 .filterChip:hover {
-  border-color: color-mix(in srgb, var(--fynix-border) 50%, #059669 50%);
+  border-color: color-mix(in srgb, var(--fynix-border) 50%, var(--fynix-accent-dark) 50%);
 }
 
 .filterChipActive {
-  background: #ecfdf5;
-  border-color: #6ee7b7;
-  color: #047857;
+  background: var(--fynix-accent-muted);
+  border-color: color-mix(in srgb, var(--fynix-accent) 55%, var(--fynix-surface));
+  color: var(--fynix-success-fg);
 }
 
 .filterClear {
@@ -170,8 +162,8 @@
 }
 
 .cellActive:not(:disabled):hover {
-  border-color: color-mix(in srgb, var(--fynix-border) 50%, #059669 50%);
-  background: color-mix(in srgb, var(--fynix-surface) 92%, #059669 8%);
+  border-color: color-mix(in srgb, var(--fynix-border) 50%, var(--fynix-accent-dark) 50%);
+  background: color-mix(in srgb, var(--fynix-surface) 92%, var(--fynix-accent-dark) 8%);
 }
 
 .cellOutside {
@@ -179,18 +171,18 @@
 }
 
 .cellToday {
-  background: #ecfdf5;
-  border-color: #a7f3d0;
+  background: var(--fynix-accent-muted);
+  border-color: var(--fynix-accent-light);
 }
 
 .cellToday.cellActive:not(:disabled):hover {
-  background: #d1fae5;
-  border-color: #6ee7b7;
+  background: var(--fynix-accent-light);
+  border-color: color-mix(in srgb, var(--fynix-accent) 55%, var(--fynix-surface));
 }
 
 .cellSelected {
-  border-color: #059669 !important;
-  box-shadow: inset 0 0 0 1px #059669;
+  border-color: var(--fynix-accent-dark) !important;
+  box-shadow: inset 0 0 0 1px var(--fynix-accent-dark);
 }
 
 .cellDay {
@@ -221,13 +213,13 @@
 }
 
 .cellItemIncome {
-  background: #dcfce7;
-  color: #047857;
+  background: var(--fynix-success);
+  color: var(--fynix-success-fg);
 }
 
 .cellItemExpense {
-  background: #fee2e2;
-  color: #b91c1c;
+  background: var(--fynix-danger);
+  color: var(--fynix-danger-fg);
 }
 
 .cellItemLabel {
@@ -268,14 +260,6 @@
   color: var(--fynix-muted);
 }
 
-.dayIncome {
-  color: #059669;
-}
-
-.dayExpense {
-  color: #dc2626;
-}
-
 .detailList {
   display: grid;
   gap: 10px;
@@ -292,13 +276,13 @@
 }
 
 .detailItemIncome {
-  background: #dcfce7;
-  border: 1px solid #bbf7d0;
+  background: var(--fynix-success);
+  border: 1px solid color-mix(in srgb, var(--fynix-success) 80%, var(--fynix-accent));
 }
 
 .detailItemExpense {
-  background: #fee2e2;
-  border: 1px solid #fecaca;
+  background: var(--fynix-danger);
+  border: 1px solid color-mix(in srgb, var(--fynix-danger) 75%, var(--fynix-border));
 }
 
 .detailMain {

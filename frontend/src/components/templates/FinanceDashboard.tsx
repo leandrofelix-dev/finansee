@@ -1,6 +1,19 @@
-import { apiFetchJson } from "@/lib/api-helpers";
+import { followLink } from "@/lib/api-client";
+import {
+  COLLECTION_REL,
+  canMarkFixedPayment,
+  collectionAllowsCreate,
+  fetchCollection,
+  fetchResource,
+  fixedExpensePaymentLink,
+  itemAllowsDelete,
+  itemAllowsUpdate,
+  itemCrudLinks,
+  type CrudResourceKey,
+} from "@/lib/hateoas-helpers";
+import { useApiDiscovery } from "@/context/ApiDiscoveryContext";
 import { useCallback, useEffect, useMemo, useState, type FormEvent } from "react";
-import { useNavigate } from "react-router-dom";
+import { Link as RouterLink, useNavigate } from "react-router-dom";
 import {
   CalendarDays,
   Car,
@@ -63,6 +76,7 @@ import {
   Table,
   TableBody,
   TableCell,
+  TableFooter,
   TableHeader,
   TableRow,
 } from "@/components/atoms/table";
@@ -79,7 +93,9 @@ import {
 import dashboardStyles from "@/components/organismos/dashboard/dashboard.module.css";
 import { useDashboardNavigation } from "@/context/DashboardNavigationContext";
 import { incomeRecurrenceLabel } from "@/lib/api-helpers";
+import type { Link } from "@/types/hateoas";
 import { hrefForTab, type DashboardTab } from "@/lib/navigation";
+import { installmentPaymentSummary, paymentMethodLabel, type PaymentMethod } from "@/lib/payment-method";
 import styles from "./FinanceDashboard.module.css";
 
 type Category = {
@@ -144,8 +160,10 @@ type Installment = {
   currentInstallment: number;
   amountPerInstallment: number;
   startDate: string;
-  cardId: string;
-  card: Card;
+  paymentMethod: PaymentMethod;
+  paymentMethodDescription?: string | null;
+  cardId?: string | null;
+  card?: Card | null;
   categoryId: string;
   category: Category;
 };
@@ -275,6 +293,19 @@ const emptyData: DataState = {
   invoices: [],
 };
 
+type CollectionLinksState = Record<CrudResourceKey, Record<string, Link>>;
+
+const emptyCollectionLinks: CollectionLinksState = {
+  cards: {},
+  categories: {},
+  incomes: {},
+  fixed: {},
+  transactions: {},
+  installments: {},
+  invoices: {},
+  debts: {},
+};
+
 const tabs: Array<{ id: Tab; label: string }> = [
   { id: "overview", label: "Resumo" },
   { id: "cards", label: "Cartões" },
@@ -296,17 +327,6 @@ const hashToTab: Record<string, Tab> = {
   "#parcelamentos": "installments",
   "#faturas": "invoices",
   "#dividas": "debts",
-};
-
-const endpoints: Record<Exclude<Tab, "overview">, string> = {
-  cards: "/api/v1/cards",
-  categories: "/api/v1/categories",
-  incomes: "/api/v1/incomes",
-  fixed: "/api/v1/fixed-expenses",
-  transactions: "/api/v1/transactions",
-  installments: "/api/v1/installments",
-  invoices: "/api/v1/invoices",
-  debts: "/api/v1/debts",
 };
 
 function visibleTabFor(tab: Tab): Tab {
@@ -410,8 +430,10 @@ function booleanText(item: Record<string, unknown>, key: string, fallback = "fal
 export function FinanceDashboard({ initialTab = "overview" }: { initialTab?: Tab }) {
   const navigate = useNavigate();
   const navigation = useDashboardNavigation();
+  const { links: meLinks, reload: reloadDiscovery } = useApiDiscovery();
   const [activeTab, setActiveTab] = useState<Tab>(() => visibleTabFor(initialTab));
   const [data, setData] = useState<DataState>(emptyData);
+  const [collectionLinks, setCollectionLinks] = useState<CollectionLinksState>(emptyCollectionLinks);
   const [editing, setEditing] = useState<Editing>(null);
   const [creating, setCreating] = useState<CrudResource | null>(null);
   const [filters, setFilters] = useState<Partial<Record<CrudResource, ResourceFilters>>>({});
@@ -436,40 +458,45 @@ export function FinanceDashboard({ initialTab = "overview" }: { initialTab?: Tab
   }, [navigation, navigateToTab]);
 
   const loadData = useCallback(async () => {
+    if (!meLinks) return;
+
     setLoading(true);
     try {
-      const [
-        advice,
-        cards,
-        categories,
-        incomes,
-        fixedExpenses,
-        installments,
-        transactions,
-        debts,
-        invoices,
-      ] = await Promise.all([
-        apiFetchJson<Advice>("/api/v1/dashboard"),
-        apiFetchJson<Card[]>("/api/v1/cards"),
-        apiFetchJson<Category[]>("/api/v1/categories"),
-        apiFetchJson<Income[]>("/api/v1/incomes"),
-        apiFetchJson<FixedExpense[]>("/api/v1/fixed-expenses"),
-        apiFetchJson<Installment[]>("/api/v1/installments"),
-        apiFetchJson<Transaction[]>("/api/v1/transactions"),
-        apiFetchJson<Debt[]>("/api/v1/debts"),
-        apiFetchJson<Invoice[]>("/api/v1/invoices"),
-      ]);
+      const dashboardLink = meLinks.dashboard;
+      const adviceResponse = dashboardLink ? await fetchResource<Advice>(dashboardLink) : null;
+
+      const [cards, categories, incomes, fixedExpenses, installments, transactions, debts, invoices] =
+        await Promise.all([
+          fetchCollection<Card>(meLinks[COLLECTION_REL.cards]),
+          fetchCollection<Category>(meLinks[COLLECTION_REL.categories]),
+          fetchCollection<Income>(meLinks[COLLECTION_REL.incomes]),
+          fetchCollection<FixedExpense>(meLinks[COLLECTION_REL.fixed]),
+          fetchCollection<Installment>(meLinks[COLLECTION_REL.installments]),
+          fetchCollection<Transaction>(meLinks[COLLECTION_REL.transactions]),
+          fetchCollection<Debt>(meLinks[COLLECTION_REL.debts]),
+          fetchCollection<Invoice>(meLinks[COLLECTION_REL.invoices]),
+        ]);
 
       setData({
-        advice,
-        cards,
-        categories,
-        incomes,
-        fixedExpenses,
-        installments,
-        transactions,
-        debts,
-        invoices,
+        advice: adviceResponse?.data ?? null,
+        cards: cards.data,
+        categories: categories.data,
+        incomes: incomes.data,
+        fixedExpenses: fixedExpenses.data,
+        installments: installments.data,
+        transactions: transactions.data,
+        debts: debts.data,
+        invoices: invoices.data,
+      });
+      setCollectionLinks({
+        cards: cards.links,
+        categories: categories.links,
+        incomes: incomes.links,
+        fixed: fixedExpenses.links,
+        installments: installments.links,
+        transactions: transactions.links,
+        debts: debts.links,
+        invoices: invoices.links,
       });
     } catch {
       notify({
@@ -480,7 +507,7 @@ export function FinanceDashboard({ initialTab = "overview" }: { initialTab?: Tab
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [meLinks]);
 
   useEffect(() => {
     void loadData();
@@ -513,13 +540,23 @@ export function FinanceDashboard({ initialTab = "overview" }: { initialTab?: Tab
     const form = event.currentTarget;
     const payload = formToObject(form);
     const isEditing = editing?.resource === resource;
-    const endpoint = isEditing ? `${endpoints[resource]}/${editing.id}` : endpoints[resource];
+    const links = collectionLinks[resource];
+    const mutationLink = isEditing
+      ? itemCrudLinks(links, editing.id).update
+      : links.create;
+
+    if (!mutationLink) {
+      notify({
+        description: "Esta operação não está disponível para o seu usuário.",
+        id: toastId,
+        title: "Não foi possível salvar",
+        type: "error",
+      });
+      return;
+    }
 
     try {
-      await apiFetchJson(endpoint, {
-        method: isEditing ? "PUT" : "POST",
-        body: payload,
-      });
+      await followLink(mutationLink, payload);
     } catch {
       notify({
         description: "Revise os campos obrigatórios e tente novamente.",
@@ -534,6 +571,7 @@ export function FinanceDashboard({ initialTab = "overview" }: { initialTab?: Tab
     setEditing(null);
     setCreating(null);
     await loadData();
+    await reloadDiscovery();
     notify({
       id: toastId,
       title: isEditing ? "Registro atualizado" : "Registro cadastrado",
@@ -546,8 +584,20 @@ export function FinanceDashboard({ initialTab = "overview" }: { initialTab?: Tab
 
     const toastId = "finance-delete";
     notify({ id: toastId, title: "Excluindo registro...", type: "loading" });
+
+    const deleteLink = itemCrudLinks(collectionLinks[resource], id).delete;
+    if (!deleteLink) {
+      notify({
+        description: "Esta operação não está disponível para o seu usuário.",
+        id: toastId,
+        title: "Não foi possível excluir",
+        type: "error",
+      });
+      return;
+    }
+
     try {
-      await apiFetchJson(`${endpoints[resource]}/${id}`, { method: "DELETE" });
+      await followLink(deleteLink);
     } catch {
       notify({
         description: "Verifique se há vínculos com outros registros.",
@@ -560,6 +610,7 @@ export function FinanceDashboard({ initialTab = "overview" }: { initialTab?: Tab
 
     if (editing?.id === id) setEditing(null);
     await loadData();
+    await reloadDiscovery();
     dismissToast(toastId);
     notify({ title: "Registro excluído", type: "success" });
   }
@@ -574,6 +625,16 @@ export function FinanceDashboard({ initialTab = "overview" }: { initialTab?: Tab
     const nextIsPaid = !currentPayment?.isPaid;
     const toastId = `fixed-payment-${expense.id}`;
 
+    const paymentLink = fixedExpensePaymentLink(meLinks?.[COLLECTION_REL.fixed]?.href, expense.id);
+    if (!paymentLink) {
+      notify({
+        id: toastId,
+        title: "Não foi possível atualizar o pagamento",
+        type: "error",
+      });
+      return;
+    }
+
     notify({
       id: toastId,
       title: nextIsPaid ? "Marcando gasto como pago..." : "Marcando gasto como pendente...",
@@ -581,10 +642,7 @@ export function FinanceDashboard({ initialTab = "overview" }: { initialTab?: Tab
     });
 
     try {
-      await apiFetchJson(`/api/v1/fixed-expenses/${expense.id}/payments`, {
-        method: "PUT",
-        body: { isPaid: nextIsPaid, month, year },
-      });
+      await followLink(paymentLink, { isPaid: nextIsPaid, month, year });
     } catch {
       notify({
         id: toastId,
@@ -618,6 +676,12 @@ export function FinanceDashboard({ initialTab = "overview" }: { initialTab?: Tab
     setEditing(null);
     setCreating(null);
   }
+
+  function canCreateResource(resource: CrudResource) {
+    return collectionAllowsCreate(collectionLinks[resource]);
+  }
+
+  const fixedPaymentAvailable = Boolean(meLinks?.[COLLECTION_REL.fixed]?.href);
 
   function resourceFilters(resource: CrudResource) {
     return filters[resource] ?? emptyResourceFilters;
@@ -704,11 +768,14 @@ export function FinanceDashboard({ initialTab = "overview" }: { initialTab?: Tab
       installment.description,
       installment.totalAmount,
       installment.amountPerInstallment,
-      installment.card.name,
+      installment.card?.name,
+      installment.paymentMethodDescription,
+      paymentMethodLabel(installment.paymentMethod),
       installment.category.name,
       `${installment.currentInstallment}/${installment.totalInstallments}`,
     ]) &&
-    matchesSelectFilter(installmentsFilter.cardId, installment.cardId) &&
+    matchesSelectFilter(installmentsFilter.type, installment.paymentMethod) &&
+    matchesSelectFilter(installmentsFilter.cardId, installment.cardId ?? "") &&
     matchesSelectFilter(installmentsFilter.categoryId, installment.categoryId)
   );
   const filteredInvoices = data.invoices.filter((invoice) =>
@@ -840,6 +907,7 @@ export function FinanceDashboard({ initialTab = "overview" }: { initialTab?: Tab
       {activeTab === "overview" ? (
         <Overview
           advice={data.advice}
+          collectionLinks={collectionLinks}
           invoices={data.invoices}
           installments={data.installments}
           onEdit={(resource, item) => edit(resource, asRecord(item))}
@@ -849,6 +917,7 @@ export function FinanceDashboard({ initialTab = "overview" }: { initialTab?: Tab
 
       {activeTab === "cards" ? (
         <CrudPanel
+          canCreate={canCreateResource("cards")}
           hasActiveFilters={Object.values(cardsFilter).some(Boolean)}
           onClear={() => clearFilters("cards")}
           onCreate={() => create("cards")}
@@ -856,12 +925,18 @@ export function FinanceDashboard({ initialTab = "overview" }: { initialTab?: Tab
           query={cardsFilter.q}
           title="Cartões"
         >
-          <CardsTable cards={filteredCards} onEdit={(item) => edit("cards", asRecord(item))} onDelete={(id) => remove("cards", id)} />
+          <CardsTable
+            cards={filteredCards}
+            collectionLinks={collectionLinks.cards}
+            onEdit={(item) => edit("cards", asRecord(item))}
+            onDelete={(id) => remove("cards", id)}
+          />
         </CrudPanel>
       ) : null}
 
       {activeTab === "categories" ? (
         <CrudPanel
+          canCreate={canCreateResource("categories")}
           hasActiveFilters={Object.values(categoriesFilter).some(Boolean)}
           onClear={() => clearFilters("categories")}
           onCreate={() => create("categories")}
@@ -869,12 +944,19 @@ export function FinanceDashboard({ initialTab = "overview" }: { initialTab?: Tab
           query={categoriesFilter.q}
           title="Categorias"
         >
-          <CategoriesTable allocations={data.advice?.categoryAllocations ?? []} categories={filteredCategories} onEdit={(item) => edit("categories", asRecord(item))} onDelete={(id) => remove("categories", id)} />
+          <CategoriesTable
+            allocations={data.advice?.categoryAllocations ?? []}
+            categories={filteredCategories}
+            collectionLinks={collectionLinks.categories}
+            onEdit={(item) => edit("categories", asRecord(item))}
+            onDelete={(id) => remove("categories", id)}
+          />
         </CrudPanel>
       ) : null}
 
       {activeTab === "incomes" ? (
         <CrudPanel
+          canCreate={canCreateResource("incomes")}
           extraFilters={
             <Field label="Recorrência">
               <StyledSelect
@@ -897,13 +979,19 @@ export function FinanceDashboard({ initialTab = "overview" }: { initialTab?: Tab
           query={incomesFilter.q}
           title="Entradas"
         >
-          <IncomesTable incomes={filteredIncomes} onEdit={(item) => edit("incomes", asRecord(item))} onDelete={(id) => remove("incomes", id)} />
+          <IncomesTable
+            collectionLinks={collectionLinks.incomes}
+            incomes={filteredIncomes}
+            onEdit={(item) => edit("incomes", asRecord(item))}
+            onDelete={(id) => remove("incomes", id)}
+          />
         </CrudPanel>
       ) : null}
 
       {activeTab === "transactions" ? (
         <div className={styles.unifiedStack}>
           <CrudPanel
+            canCreate={canCreateResource("transactions")}
             extraFilters={
               <>
                 <Field label="Tipo">
@@ -931,9 +1019,15 @@ export function FinanceDashboard({ initialTab = "overview" }: { initialTab?: Tab
             query={transactionsFilter.q}
             title="Compras e movimentações"
           >
-            <TransactionsTable transactions={filteredTransactions} onEdit={(item) => edit("transactions", asRecord(item))} onDelete={(id) => remove("transactions", id)} />
+            <TransactionsTable
+              collectionLinks={collectionLinks.transactions}
+              transactions={filteredTransactions}
+              onEdit={(item) => edit("transactions", asRecord(item))}
+              onDelete={(id) => remove("transactions", id)}
+            />
           </CrudPanel>
           <CrudPanel
+            canCreate={canCreateResource("debts")}
             extraFilters={
               <>
                 <Field label="Categoria">
@@ -968,15 +1062,40 @@ export function FinanceDashboard({ initialTab = "overview" }: { initialTab?: Tab
             query={debtsFilter.q}
             title="Dívidas"
           >
-            <DebtsTable debts={filteredDebts} onEdit={(item) => edit("debts", asRecord(item))} onDelete={(id) => remove("debts", id)} />
+            <DebtsTable
+              collectionLinks={collectionLinks.debts}
+              debts={filteredDebts}
+              onEdit={(item) => edit("debts", asRecord(item))}
+              onDelete={(id) => remove("debts", id)}
+            />
           </CrudPanel>
         </div>
       ) : null}
 
       {activeTab === "installments" ? (
-        <CrudPanel
+        <div className={styles.unifiedStack}>
+          <div className={styles.installmentsToolbar}>
+            <p className={styles.installmentsToolbarHint}>
+              Cartão e dinheiro (PIX, débito, boleto…) na mesma visão.
+            </p>
+            <RouterLink className={styles.installmentsTimelineLink} to="/installments/timeline">
+              Ver timeline anual
+            </RouterLink>
+          </div>
+          <CrudPanel
+          canCreate={canCreateResource("installments")}
           extraFilters={
             <>
+              <Field label="Método">
+                <StyledSelect
+                  onChange={(event) => updateFilters("installments", { type: event.target.value })}
+                  value={installmentsFilter.type}
+                >
+                  <option value="">Todos</option>
+                  <option value="CASH">Dinheiro</option>
+                  <option value="CARD">Cartão</option>
+                </StyledSelect>
+              </Field>
               <Field label="Cartão">
                 <CardSelect cards={data.cards} onChange={(cardId) => updateFilters("installments", { cardId })} value={installmentsFilter.cardId} />
               </Field>
@@ -992,12 +1111,19 @@ export function FinanceDashboard({ initialTab = "overview" }: { initialTab?: Tab
           query={installmentsFilter.q}
           title="Parcelamentos"
         >
-          <InstallmentsTable installments={filteredInstallments} onEdit={(item) => edit("installments", asRecord(item))} onDelete={(id) => remove("installments", id)} />
+          <InstallmentsTable
+            collectionLinks={collectionLinks.installments}
+            installments={filteredInstallments}
+            onEdit={(item) => edit("installments", asRecord(item))}
+            onDelete={(id) => remove("installments", id)}
+          />
         </CrudPanel>
+        </div>
       ) : null}
 
       {activeTab === "fixed" ? (
         <CrudPanel
+          canCreate={canCreateResource("fixed")}
           extraFilters={
             <>
               <Field label="Categoria">
@@ -1022,12 +1148,20 @@ export function FinanceDashboard({ initialTab = "overview" }: { initialTab?: Tab
           query={fixedFilter.q}
           title="Fixos"
         >
-          <FixedExpensesTable expenses={filteredFixedExpenses} onEdit={(item) => edit("fixed", asRecord(item))} onDelete={(id) => remove("fixed", id)} onTogglePaid={toggleFixedExpensePayment} />
+          <FixedExpensesTable
+            collectionLinks={collectionLinks.fixed}
+            expenses={filteredFixedExpenses}
+            markPaymentAvailable={fixedPaymentAvailable}
+            onEdit={(item) => edit("fixed", asRecord(item))}
+            onDelete={(id) => remove("fixed", id)}
+            onTogglePaid={toggleFixedExpensePayment}
+          />
         </CrudPanel>
       ) : null}
 
       {activeTab === "invoices" ? (
         <CrudPanel
+          canCreate={canCreateResource("invoices")}
           extraFilters={
             <>
               <Field label="Cartão">
@@ -1054,6 +1188,7 @@ export function FinanceDashboard({ initialTab = "overview" }: { initialTab?: Tab
           title="Faturas (cartões)"
         >
           <InvoiceTimeline
+            collectionLinks={collectionLinks.invoices}
             invoices={timelineInvoices}
             monthLabel={monthFormatter.format(invoiceMonth)}
             onDelete={(id) => remove("invoices", id)}
@@ -1075,12 +1210,14 @@ function Overview({
   invoices,
   installments,
   transactions,
+  collectionLinks,
   onEdit,
 }: {
   advice: Advice | null;
   invoices: Invoice[];
   installments: Installment[];
   transactions: Transaction[];
+  collectionLinks: CollectionLinksState;
   onEdit: (resource: Tab, item: unknown) => void;
 }) {
   return (
@@ -1153,12 +1290,33 @@ function Overview({
 
         <section className={styles.panel}>
           <div className={styles.panelHeader}>
-            <h2 className={styles.panelTitle}>Faturas e parcelamentos</h2>
-            <span className={styles.panelMeta}>cartões e prazos</span>
+            <h2 className={styles.panelTitle}>Faturas (cartões)</h2>
+            <span className={styles.panelMeta}>fechamento e vencimento</span>
           </div>
           <div className={styles.panelBody}>
-            <InvoicesTable compact invoices={invoices.slice(0, 4)} onEdit={(item) => onEdit("invoices", item)} />
-            <InstallmentsTable compact installments={installments.slice(0, 4)} onEdit={(item) => onEdit("installments", item)} />
+            <InvoicesTable
+              collectionLinks={collectionLinks.invoices}
+              compact
+              invoices={invoices.slice(0, 4)}
+              onEdit={(item) => onEdit("invoices", item)}
+            />
+          </div>
+        </section>
+
+        <section className={styles.panel}>
+          <div className={styles.panelHeader}>
+            <h2 className={styles.panelTitle}>Parcelamentos</h2>
+            <RouterLink className={styles.installmentsTimelineLink} to="/installments/timeline">
+              Ver timeline
+            </RouterLink>
+          </div>
+          <div className={styles.panelBody}>
+            <InstallmentsTable
+              collectionLinks={collectionLinks.installments}
+              compact
+              installments={installments.slice(0, 4)}
+              onEdit={(item) => onEdit("installments", item)}
+            />
           </div>
         </section>
       </section>
@@ -1578,6 +1736,11 @@ function InstallmentForm(props: {
   onCancel: () => void;
 }) {
   const editing = props.editing ?? {};
+  const initialMethod = text(editing, "paymentMethod", "CARD") as PaymentMethod;
+  const [paymentMethod, setPaymentMethod] = useState<PaymentMethod>(
+    initialMethod === "CASH" ? "CASH" : "CARD"
+  );
+
   return (
     <Form key={text(editing, "id", "new")} onSubmit={props.onSubmit}>
       <Field label="Descrição"><StyledInput name="description" defaultValue={text(editing, "description")} required /></Field>
@@ -1590,9 +1753,31 @@ function InstallmentForm(props: {
         <Field label="Início"><StyledInput name="startDate" type="date" defaultValue={dateInput(text(editing, "startDate"))} required /></Field>
       </FieldGroup>
       <FieldGroup>
-        <Field label="Cartão"><CardSelect cards={props.cards} defaultValue={text(editing, "cardId")} required /></Field>
+        <Field label="Método de pagamento">
+          <StyledSelect
+            name="paymentMethod"
+            onChange={(event) => setPaymentMethod(event.target.value === "CASH" ? "CASH" : "CARD")}
+            required
+            value={paymentMethod}
+          >
+            <option value="CASH">Dinheiro</option>
+            <option value="CARD">Cartão</option>
+          </StyledSelect>
+        </Field>
         <Field label="Categoria"><CategorySelect categories={props.categories} defaultValue={text(editing, "categoryId")} required /></Field>
       </FieldGroup>
+      <Field label="Como será pago">
+        <StyledInput
+          name="paymentMethodDescription"
+          defaultValue={text(editing, "paymentMethodDescription")}
+          placeholder="Ex.: PIX todo dia 10, débito automático, fatura do Nubank..."
+        />
+      </Field>
+      {paymentMethod === "CARD" ? (
+        <Field label="Cartão"><CardSelect cards={props.cards} defaultValue={text(editing, "cardId")} required /></Field>
+      ) : (
+        <input name="cardId" type="hidden" value="" />
+      )}
       <FormActions editing={Boolean(props.editing)} onCancel={props.onCancel} />
     </Form>
   );
@@ -1689,7 +1874,17 @@ function CardSelect({
   );
 }
 
-function CardsTable({ cards, onEdit, onDelete }: { cards: Card[]; onEdit: (item: Card) => void; onDelete: (id: string) => void }) {
+function CardsTable({
+  cards,
+  collectionLinks,
+  onEdit,
+  onDelete,
+}: {
+  cards: Card[];
+  collectionLinks: Record<string, Link>;
+  onEdit: (item: Card) => void;
+  onDelete: (id: string) => void;
+}) {
   if (!cards.length) return <EmptyTableState />;
   return (
     <Table>
@@ -1711,7 +1906,12 @@ function CardsTable({ cards, onEdit, onDelete }: { cards: Card[]; onEdit: (item:
             <MoneyCell value={card.limit} />
             <DueDayCell day={card.closingDay} />
             <DueDayCell day={card.dueDay} />
-            <ActionsCell onDelete={() => onDelete(card.id)} onEdit={() => onEdit(card)} />
+            <ActionsCell
+              onDelete={
+                itemAllowsDelete("cards", asRecord(card), collectionLinks) ? () => onDelete(card.id) : undefined
+              }
+              onEdit={itemAllowsUpdate("cards", asRecord(card), collectionLinks) ? () => onEdit(card) : undefined}
+            />
           </TableRow>
         ))}
       </TableBody>
@@ -1719,7 +1919,19 @@ function CardsTable({ cards, onEdit, onDelete }: { cards: Card[]; onEdit: (item:
   );
 }
 
-function CategoriesTable({ categories, allocations, onEdit, onDelete }: { categories: Category[]; allocations: CategoryAllocation[]; onEdit: (item: Category) => void; onDelete: (id: string) => void }) {
+function CategoriesTable({
+  categories,
+  allocations,
+  collectionLinks,
+  onEdit,
+  onDelete,
+}: {
+  categories: Category[];
+  allocations: CategoryAllocation[];
+  collectionLinks: Record<string, Link>;
+  onEdit: (item: Category) => void;
+  onDelete: (id: string) => void;
+}) {
   if (!categories.length) return <EmptyTableState />;
   return (
     <Table>
@@ -1752,7 +1964,18 @@ function CategoriesTable({ categories, allocations, onEdit, onDelete }: { catego
               ) : (
                 <MoneyCell value={allocation.dailyAllowance} />
               )}
-              <ActionsCell onDelete={() => onDelete(category.id)} onEdit={() => onEdit(category)} />
+              <ActionsCell
+                onDelete={
+                  itemAllowsDelete("categories", asRecord(category), collectionLinks)
+                    ? () => onDelete(category.id)
+                    : undefined
+                }
+                onEdit={
+                  itemAllowsUpdate("categories", asRecord(category), collectionLinks)
+                    ? () => onEdit(category)
+                    : undefined
+                }
+              />
             </TableRow>
           );
         })}
@@ -1761,7 +1984,17 @@ function CategoriesTable({ categories, allocations, onEdit, onDelete }: { catego
   );
 }
 
-function IncomesTable({ incomes, onEdit, onDelete }: { incomes: Income[]; onEdit: (item: Income) => void; onDelete: (id: string) => void }) {
+function IncomesTable({
+  incomes,
+  collectionLinks,
+  onEdit,
+  onDelete,
+}: {
+  incomes: Income[];
+  collectionLinks: Record<string, Link>;
+  onEdit: (item: Income) => void;
+  onDelete: (id: string) => void;
+}) {
   if (!incomes.length) return <EmptyTableState />;
   return (
     <Table>
@@ -1781,7 +2014,12 @@ function IncomesTable({ incomes, onEdit, onDelete }: { incomes: Income[]; onEdit
             <TextCell>
               <RecurrenceTag income={income} />
             </TextCell>
-            <ActionsCell onDelete={() => onDelete(income.id)} onEdit={() => onEdit(income)} />
+            <ActionsCell
+              onDelete={
+                itemAllowsDelete("incomes", asRecord(income), collectionLinks) ? () => onDelete(income.id) : undefined
+              }
+              onEdit={itemAllowsUpdate("incomes", asRecord(income), collectionLinks) ? () => onEdit(income) : undefined}
+            />
           </TableRow>
         ))}
       </TableBody>
@@ -1789,7 +2027,19 @@ function IncomesTable({ incomes, onEdit, onDelete }: { incomes: Income[]; onEdit
   );
 }
 
-function TransactionsTable({ transactions, compact, onEdit, onDelete }: { transactions: Transaction[]; compact?: boolean; onEdit: (item: Transaction) => void; onDelete?: (id: string) => void }) {
+function TransactionsTable({
+  transactions,
+  collectionLinks,
+  compact,
+  onEdit,
+  onDelete,
+}: {
+  transactions: Transaction[];
+  collectionLinks?: Record<string, Link>;
+  compact?: boolean;
+  onEdit: (item: Transaction) => void;
+  onDelete?: (id: string) => void;
+}) {
   if (!transactions.length) return <EmptyTableState />;
   return (
     <Table>
@@ -1832,8 +2082,16 @@ function TransactionsTable({ transactions, compact, onEdit, onDelete }: { transa
               value={transaction.amount}
             />
             <ActionsCell
-              onDelete={compact || !onDelete ? undefined : () => onDelete(transaction.id)}
-              onEdit={() => onEdit(transaction)}
+              onDelete={
+                compact || !onDelete || !collectionLinks || !itemAllowsDelete("transactions", asRecord(transaction), collectionLinks)
+                  ? undefined
+                  : () => onDelete(transaction.id)
+              }
+              onEdit={
+                !collectionLinks || !itemAllowsUpdate("transactions", asRecord(transaction), collectionLinks)
+                  ? undefined
+                  : () => onEdit(transaction)
+              }
             />
           </TableRow>
         ))}
@@ -1842,18 +2100,48 @@ function TransactionsTable({ transactions, compact, onEdit, onDelete }: { transa
   );
 }
 
+function fixedExpenseEffectiveAmount(expense: FixedExpense) {
+  const upperMargin = Math.abs(expense.variationMargin);
+  return expense.amount * (1 + upperMargin / 100);
+}
+
+function FixedExpensesTotalBar({ count, total }: { count: number; total: number }) {
+  return (
+    <div className={styles.fixedExpensesTotal}>
+      <span className={styles.fixedExpensesTotalLabel}>
+        Total{count ? ` · ${count} ${count === 1 ? "gasto" : "gastos"}` : ""}
+      </span>
+      <strong className={styles.fixedExpensesTotalValue}>{formatCurrency(total)}</strong>
+    </div>
+  );
+}
+
 function FixedExpensesTable({
   expenses,
+  collectionLinks,
+  markPaymentAvailable,
   onEdit,
   onDelete,
   onTogglePaid,
 }: {
   expenses: FixedExpense[];
+  collectionLinks: Record<string, Link>;
+  markPaymentAvailable: boolean;
   onEdit: (item: FixedExpense) => void;
   onDelete: (id: string) => void;
   onTogglePaid: (item: FixedExpense) => void;
 }) {
-  if (!expenses.length) return <EmptyTableState />;
+  const total = expenses.reduce((sum, expense) => sum + fixedExpenseEffectiveAmount(expense), 0);
+
+  if (!expenses.length) {
+    return (
+      <>
+        <EmptyTableState />
+        <FixedExpensesTotalBar count={0} total={total} />
+      </>
+    );
+  }
+
   const currentDate = new Date();
   const currentMonth = currentDate.getMonth() + 1;
   const currentYear = currentDate.getFullYear();
@@ -1889,41 +2177,77 @@ function FixedExpensesTable({
                 />
               </TextCell>
               <MoneyCell
-                subtitle={`margem ${expense.variationMargin}%`}
+                subtitle={`margem +${Math.abs(expense.variationMargin)}%`}
                 tone="negative"
-                value={expense.amount * (1 + expense.variationMargin / 100)}
+                value={fixedExpenseEffectiveAmount(expense)}
               />
               <TextCell>
                 <ExpenseRecurrenceTag expense={expense} />
               </TextCell>
               <TableCell>
-                <Button
-                  className={`${styles.paymentToggle} ${isPaid ? styles.paymentTogglePaid : ""}`}
-                  onClick={() => onTogglePaid(expense)}
-                  type="button"
-                  variant={isPaid ? "secondary" : "alert"}
-                >
-                  <CheckCircle2 size={14} />
-                  {isPaid ? "Pago" : "Pendente"}
-                </Button>
+                {markPaymentAvailable && canMarkFixedPayment(expense) ? (
+                  <Button
+                    className={`${styles.paymentToggle} ${isPaid ? styles.paymentTogglePaid : ""}`}
+                    onClick={() => onTogglePaid(expense)}
+                    type="button"
+                    variant={isPaid ? "secondary" : "alert"}
+                  >
+                    <CheckCircle2 size={14} />
+                    {isPaid ? "Pago" : "Pendente"}
+                  </Button>
+                ) : (
+                  <span className={isPaid ? "badge badge-success" : "badge badge-warning"}>
+                    {isPaid ? "Pago" : "Pendente"}
+                  </span>
+                )}
               </TableCell>
-              <ActionsCell onDelete={() => onDelete(expense.id)} onEdit={() => onEdit(expense)} />
+              <ActionsCell
+                onDelete={
+                  itemAllowsDelete("fixed", asRecord(expense), collectionLinks) ? () => onDelete(expense.id) : undefined
+                }
+                onEdit={
+                  itemAllowsUpdate("fixed", asRecord(expense), collectionLinks) ? () => onEdit(expense) : undefined
+                }
+              />
             </TableRow>
           );
         })}
       </TableBody>
+      <TableFooter>
+        <TableRow>
+          <TableCell className="font-semibold text-foreground" colSpan={2}>
+            Total · {expenses.length} {expenses.length === 1 ? "gasto" : "gastos"}
+          </TableCell>
+          <TableCell className="amount-negative text-base font-bold tabular-nums">
+            {formatCurrency(total)}
+          </TableCell>
+          <TableCell colSpan={3} />
+        </TableRow>
+      </TableFooter>
     </Table>
   );
 }
 
-function InstallmentsTable({ installments, compact, onEdit, onDelete }: { installments: Installment[]; compact?: boolean; onEdit: (item: Installment) => void; onDelete?: (id: string) => void }) {
+function InstallmentsTable({
+  installments,
+  collectionLinks,
+  compact,
+  onEdit,
+  onDelete,
+}: {
+  installments: Installment[];
+  collectionLinks?: Record<string, Link>;
+  compact?: boolean;
+  onEdit: (item: Installment) => void;
+  onDelete?: (id: string) => void;
+}) {
   if (!installments.length) return <EmptyTableState />;
   return (
     <Table>
       <TableHeader>
         <TableRow>
           <ColumnHead icon={columnIcons.expense} kind="description" label="Compra" />
-          <ColumnHead kind="card" />
+          <ColumnHead kind="recurrence" label="Pagamento" />
           <ColumnHead kind="installment" />
           <ColumnHead kind="date" label="Termina em" />
           <ColumnHead kind="actions" />
@@ -1939,16 +2263,25 @@ function InstallmentsTable({ installments, compact, onEdit, onDelete }: { instal
                 subtitle={`${formatCurrency(installment.amountPerInstallment)} por mês`}
                 title={installment.description}
               />
-              <TextCell>
-                <CardTag color={installment.card.color} name={installment.card.name} />
-              </TextCell>
+              <DescriptionCell
+                subtitle={installment.paymentMethodDescription ?? undefined}
+                title={installmentPaymentSummary(installment)}
+              />
               <TextCell>
                 {installment.currentInstallment}/{installment.totalInstallments}
               </TextCell>
               <DateCell value={end.toISOString()} />
               <ActionsCell
-                onDelete={compact || !onDelete ? undefined : () => onDelete(installment.id)}
-                onEdit={() => onEdit(installment)}
+                onDelete={
+                  compact || !onDelete || !collectionLinks || !itemAllowsDelete("installments", asRecord(installment), collectionLinks)
+                    ? undefined
+                    : () => onDelete(installment.id)
+                }
+                onEdit={
+                  !collectionLinks || !itemAllowsUpdate("installments", asRecord(installment), collectionLinks)
+                    ? undefined
+                    : () => onEdit(installment)
+                }
               />
             </TableRow>
           );
@@ -1960,6 +2293,7 @@ function InstallmentsTable({ installments, compact, onEdit, onDelete }: { instal
 
 function InvoiceTimeline({
   invoices,
+  collectionLinks,
   monthLabel,
   onDelete,
   onEdit,
@@ -1968,6 +2302,7 @@ function InvoiceTimeline({
   totalAmount,
 }: {
   invoices: Invoice[];
+  collectionLinks: Record<string, Link>;
   monthLabel: string;
   onDelete: (id: string) => void;
   onEdit: (item: Invoice) => void;
@@ -2054,7 +2389,18 @@ function InvoiceTimeline({
                 </div>
                 <div className="text-right">
                   <div className="text-lg font-bold text-foreground">{formatCurrency(invoice.realAmount)}</div>
-                  <Actions onEdit={() => onEdit(invoice)} onDelete={() => onDelete(invoice.id)} />
+                  <Actions
+                    onDelete={
+                      itemAllowsDelete("invoices", asRecord(invoice), collectionLinks)
+                        ? () => onDelete(invoice.id)
+                        : undefined
+                    }
+                    onEdit={
+                      itemAllowsUpdate("invoices", asRecord(invoice), collectionLinks)
+                        ? () => onEdit(invoice)
+                        : undefined
+                    }
+                  />
                 </div>
               </div>
             </div>
@@ -2069,7 +2415,19 @@ function InvoiceTimeline({
   );
 }
 
-function InvoicesTable({ invoices, compact, onEdit, onDelete }: { invoices: Invoice[]; compact?: boolean; onEdit: (item: Invoice) => void; onDelete?: (id: string) => void }) {
+function InvoicesTable({
+  invoices,
+  collectionLinks,
+  compact,
+  onEdit,
+  onDelete,
+}: {
+  invoices: Invoice[];
+  collectionLinks?: Record<string, Link>;
+  compact?: boolean;
+  onEdit: (item: Invoice) => void;
+  onDelete?: (id: string) => void;
+}) {
   if (!invoices.length) return <EmptyTableState />;
   return (
     <Table>
@@ -2092,8 +2450,16 @@ function InvoicesTable({ invoices, compact, onEdit, onDelete }: { invoices: Invo
             <StatusCell label={invoice.status} tone={invoiceStatusTone(invoice.status)} />
             <MoneyCell tone="negative" value={invoice.realAmount} />
             <ActionsCell
-              onDelete={compact || !onDelete ? undefined : () => onDelete(invoice.id)}
-              onEdit={() => onEdit(invoice)}
+              onDelete={
+                compact || !onDelete || !collectionLinks || !itemAllowsDelete("invoices", asRecord(invoice), collectionLinks)
+                  ? undefined
+                  : () => onDelete(invoice.id)
+              }
+              onEdit={
+                !collectionLinks || !itemAllowsUpdate("invoices", asRecord(invoice), collectionLinks)
+                  ? undefined
+                  : () => onEdit(invoice)
+              }
             />
           </TableRow>
         ))}
@@ -2102,7 +2468,17 @@ function InvoicesTable({ invoices, compact, onEdit, onDelete }: { invoices: Invo
   );
 }
 
-function DebtsTable({ debts, onEdit, onDelete }: { debts: Debt[]; onEdit: (item: Debt) => void; onDelete: (id: string) => void }) {
+function DebtsTable({
+  debts,
+  collectionLinks,
+  onEdit,
+  onDelete,
+}: {
+  debts: Debt[];
+  collectionLinks: Record<string, Link>;
+  onEdit: (item: Debt) => void;
+  onDelete: (id: string) => void;
+}) {
   if (!debts.length) return <EmptyTableState />;
   return (
     <Table>
@@ -2141,7 +2517,12 @@ function DebtsTable({ debts, onEdit, onDelete }: { debts: Debt[]; onEdit: (item:
               <DateCell value={debt.date} />
             )}
             <StatusCell label={debt.isPaid ? "Paga" : "Pendente"} tone={debtStatusTone(debt.isPaid)} />
-            <ActionsCell onDelete={() => onDelete(debt.id)} onEdit={() => onEdit(debt)} />
+            <ActionsCell
+              onDelete={
+                itemAllowsDelete("debts", asRecord(debt), collectionLinks) ? () => onDelete(debt.id) : undefined
+              }
+              onEdit={itemAllowsUpdate("debts", asRecord(debt), collectionLinks) ? () => onEdit(debt) : undefined}
+            />
           </TableRow>
         ))}
       </TableBody>

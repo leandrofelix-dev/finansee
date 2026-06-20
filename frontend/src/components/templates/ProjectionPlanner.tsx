@@ -1,9 +1,12 @@
-import { apiFetchJson } from "@/lib/api-helpers";
+import { fetchResource, linkWithQuery } from "@/lib/hateoas-helpers";
+import { useApiDiscovery } from "@/context/ApiDiscoveryContext";
 import { useCallback, useEffect, useState, type FormEvent } from "react";
 import { RefreshCw } from "lucide-react";
 import { Button } from "@/components/atoms/Button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/atoms/card";
 import { DateInput } from "@/components/moleculas/FormControls";
+import { PageHeader } from "@/components/moleculas/PageHeader";
+import { formatCurrency } from "@/lib/format";
 import styles from "./ProjectionPlanner.module.css";
 
 type ProjectionEvent = {
@@ -38,11 +41,6 @@ type Projection = {
   installmentEndings: InstallmentEnding[];
 };
 
-const currency = new Intl.NumberFormat("pt-BR", {
-  style: "currency",
-  currency: "BRL",
-});
-
 const dateFormatter = new Intl.DateTimeFormat("pt-BR", {
   day: "2-digit",
   month: "short",
@@ -56,21 +54,31 @@ function defaultTargetDate() {
 }
 
 export function ProjectionPlanner() {
+  const { links } = useApiDiscovery();
   const [targetDate, setTargetDate] = useState(defaultTargetDate);
   const [projection, setProjection] = useState<Projection | null>(null);
   const [message, setMessage] = useState("Calculando projeção...");
 
   const loadProjection = useCallback(async (date: string) => {
+    const projectionsLink = links?.projections;
+    if (!projectionsLink?.href) {
+      setMessage("Não foi possível calcular a projeção para essa data.");
+      setProjection(null);
+      return;
+    }
+
     setMessage("Calculando projeção...");
     try {
-      const data = await apiFetchJson<Projection>(`/api/v1/projections?targetDate=${date}`);
-      setProjection(data);
+      const response = await fetchResource<Projection>(
+        linkWithQuery(projectionsLink, { targetDate: date })
+      );
+      setProjection(response?.data ?? null);
       setMessage("Projeção atualizada.");
     } catch {
       setMessage("Não foi possível calcular a projeção para essa data.");
       setProjection(null);
     }
-  }, []);
+  }, [links]);
 
   useEffect(() => {
     // Client-side bootstrap fetch for the selected projection range.
@@ -90,30 +98,27 @@ export function ProjectionPlanner() {
 
   return (
     <div className={styles.page}>
-      <section className="grid min-w-0 gap-4 lg:grid-cols-[minmax(0,1.4fr)_auto]">
-        <div className="min-w-0">
-          <div className="text-xs font-semibold uppercase tracking-[0.2em] text-muted-foreground">Simulação temporal</div>
-          <h1 className="mt-2 text-3xl font-bold tracking-tight text-foreground">Projeções até uma data futura.</h1>
-          <p className="mt-3 max-w-2xl text-sm leading-6 text-muted-foreground">
-            Veja como receitas recorrentes, despesas fixas com margem de variação e
-            parcelamentos afetam o saldo previsto no caminho até o dia escolhido.
-          </p>
-        </div>
-        <form className="flex min-w-0 flex-col items-stretch gap-2 self-start rounded-xl border border-border bg-card p-2 shadow-sm sm:flex-row sm:items-center" onSubmit={submit}>
-          <DateInput
-            min={new Date().toISOString().slice(0, 10)}
-            onChange={(event) => setTargetDate(event.target.value)}
-            value={targetDate}
-          />
-          <Button type="submit">
-            <RefreshCw size={16} />
-            Recalcular
-          </Button>
-        </form>
-      </section>
+      <PageHeader
+        actions={
+          <form className="flex min-w-0 flex-col items-stretch gap-2 self-start rounded-xl border border-border bg-card p-2 shadow-sm sm:flex-row sm:items-center" onSubmit={submit}>
+            <DateInput
+              min={new Date().toISOString().slice(0, 10)}
+              onChange={(event) => setTargetDate(event.target.value)}
+              value={targetDate}
+            />
+            <Button type="submit">
+              <RefreshCw size={16} />
+              Recalcular
+            </Button>
+          </form>
+        }
+        description="Veja como receitas recorrentes, despesas fixas com margem de variação e parcelamentos afetam o saldo previsto no caminho até o dia escolhido."
+        eyebrow="Simulação temporal"
+        title="Projeções até uma data futura"
+      />
 
       <section className="grid min-w-0 gap-4 md:grid-cols-3">
-        <Metric label="Saldo projetado" value={currency.format(projection?.projectedBalance ?? 0)} />
+        <Metric label="Saldo projetado" value={formatCurrency(projection?.projectedBalance ?? 0)} />
         <Metric label="Dias simulados" value={String(projection?.points.length ?? 0)} />
         <Metric label="Status" value={message} />
       </section>
@@ -133,7 +138,7 @@ export function ProjectionPlanner() {
                   key={point.date}
                   className={styles.bar}
                   style={{ height: `${height}%` }}
-                  title={`${dateFormatter.format(new Date(point.date))}: ${currency.format(point.balance)}`}
+                  title={`${dateFormatter.format(new Date(point.date))}: ${formatCurrency(point.balance)}`}
                 />
               );
             })}
@@ -161,8 +166,8 @@ export function ProjectionPlanner() {
                     {group.events.map((event, index) => (
                       <li key={`${group.date}-${event.type}-${index}`}>
                         {event.label}{" "}
-                        <strong className={event.amount >= 0 ? styles.positive : styles.negative}>
-                          {currency.format(event.amount)}
+                        <strong className={event.amount >= 0 ? "amount-positive" : "amount-negative"}>
+                          {formatCurrency(event.amount)}
                         </strong>
                       </li>
                     ))}

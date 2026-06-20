@@ -1,14 +1,16 @@
 # Contratos da API
 
-Exemplos de request/response. Prefixo base: `/api/v1`.
+Prefixo base: `/api/v1`. Porta padrão em dev: `http://localhost:3001`.
 
-> Endpoints CRUD e agregados serão documentados na Fase 4–5. Abaixo: contratos já implementados na Fase 1.
+## Fonte da verdade
 
-## GET /api/v1
+**OpenAPI:** `GET /api/v1/openapi.json` — gerado em [`../src/http/routes/v1/openapi.ts`](../src/http/routes/v1/openapi.ts).
 
-Descoberta da API.
+Este documento resume endpoints e exemplos de payload. Para a lista completa de rotas, use o OpenAPI.
 
-**Response 200:**
+## Descoberta e saúde
+
+### GET /api/v1
 
 ```json
 {
@@ -22,18 +24,11 @@ Descoberta da API.
     "health": { "href": "/api/v1/health" },
     "documentation": { "href": "/api/v1/openapi.json" }
   },
-  "_meta": {
-    "locale": "pt-BR",
-    "currency": "BRL"
-  }
+  "_meta": { "locale": "pt-BR", "currency": "BRL" }
 }
 ```
 
-## GET /api/v1/health
-
-Health check.
-
-**Response 200:**
+### GET /api/v1/health
 
 ```json
 {
@@ -44,6 +39,41 @@ Health check.
   }
 }
 ```
+
+### GET /api/v1/me
+
+Requer sessão. Retorna usuário + links das coleções disponíveis. Ver [HATEOAS.md](./HATEOAS.md).
+
+## Endpoints implementados
+
+| Método | Path | Descrição |
+|--------|------|-----------|
+| * | `/auth/*` | better-auth (sign-in, sign-up, session) |
+| GET | `/me` | Usuário autenticado + descoberta HATEOAS |
+| GET/POST | `/categories` | CRUD categorias |
+| GET/PUT/DELETE | `/categories/:id` | |
+| GET/POST | `/cards` | CRUD cartões |
+| GET/PUT/DELETE | `/cards/:id` | |
+| GET/POST | `/incomes` | CRUD receitas |
+| GET/PUT/DELETE | `/incomes/:id` | |
+| GET/POST | `/transactions` | CRUD transações |
+| GET/PUT/DELETE | `/transactions/:id` | |
+| GET/POST | `/fixed-expenses` | CRUD despesas fixas |
+| GET/PUT/DELETE | `/fixed-expenses/:id` | |
+| PUT | `/fixed-expenses/:id/payments` | Marcar pagamento no mês |
+| GET/POST | `/installments` | CRUD parcelamentos |
+| GET/PUT/DELETE | `/installments/:id` | |
+| GET/POST | `/invoices` | Listar / upsert faturas |
+| GET/PUT/DELETE | `/invoices/:id` | |
+| GET/POST | `/debts` | CRUD dívidas |
+| GET/PUT/DELETE | `/debts/:id` | |
+| GET | `/dashboard` | Snapshot financeiro + cashflow |
+| GET | `/calendar?year&month` | Calendário do mês |
+| GET | `/projections?targetDate` | Projeção de saldo |
+| GET | `/search?q` | Busca global |
+| POST | `/upload` | Upload de arquivo (multipart `file`) |
+
+Todas as respostas de recurso seguem `{ data, _links, _actions?, _meta? }`. Ver [HATEOAS.md](./HATEOAS.md).
 
 ## Erros (RFC 7807)
 
@@ -70,19 +100,8 @@ Health check.
 }
 ```
 
-## Endpoints planejados (Fase 2–5)
+## Ver também
 
-| Método | Path | Origem Next.js |
-|--------|------|----------------|
-| * | `/auth/*` | `api/auth/[...all]` |
-| GET | `/me` | novo (HATEOAS root autenticado) |
-| CRUD | `/categories`, `/cards`, `/incomes`, `/transactions` | rotas existentes |
-| CRUD | `/fixed-expenses`, `/installments`, `/invoices`, `/debts` | rotas existentes |
-| POST | `/fixed-expenses/:id/payments` | payments route |
-| GET | `/dashboard` | `financial-advice` |
-| GET | `/calendar?year&month` | `calendar` |
-| GET | `/projections?targetDate` | `projections` |
-| GET | `/search?q` | `search` |
-| POST | `/upload` | `upload` |
-
-Ver [BUSINESS-RULES.md](./BUSINESS-RULES.md) para regras aplicadas em cada endpoint.
+- [HATEOAS.md](./HATEOAS.md) — formato de `_links` e `_actions`
+- [BUSINESS-RULES.md](./BUSINESS-RULES.md) — regras aplicadas em cada operação
+- [../docs/AUTH.md](../../docs/AUTH.md) — autenticação e cookies

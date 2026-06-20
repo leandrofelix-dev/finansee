@@ -1,4 +1,5 @@
 import { Router } from "express";
+import { buildInstallmentData } from "../../../domain/installment/index.js";
 import { prisma } from "../../../infrastructure/prisma/client.js";
 import { installmentLinks } from "../../hateoas/resources.js";
 import { collectionResponse, resourceResponse } from "../../hateoas/types.js";
@@ -27,44 +28,27 @@ installmentsRouter.get(
 installmentsRouter.post(
   "/",
   asyncHandler(async (req, res) => {
-    const { description, totalAmount, totalInstallments, currentInstallment, startDate, cardId, categoryId } =
-      req.body;
-
-    if (!description || totalAmount === undefined || !totalInstallments || !startDate || !cardId || !categoryId) {
-      throw new AppError(400, "Missing required fields");
+    let data;
+    try {
+      data = buildInstallmentData(req.body);
+    } catch (error) {
+      throw new AppError(400, error instanceof Error ? error.message : "Invalid installment data");
     }
 
-    const tAmount = Number.parseFloat(String(totalAmount));
-    const tInstallments = Number.parseInt(String(totalInstallments), 10);
-    const curInstallment =
-      currentInstallment !== undefined && currentInstallment !== ""
-        ? Number.parseInt(String(currentInstallment), 10)
-        : 1;
-    const amtPerInstallment = tAmount / tInstallments;
-
     const installment = await prisma.installment.create({
-      data: {
-        userId: req.user!.id,
-        description,
-        totalAmount: tAmount,
-        totalInstallments: tInstallments,
-        currentInstallment: curInstallment,
-        amountPerInstallment: amtPerInstallment,
-        startDate: new Date(startDate),
-        cardId,
-        categoryId,
-      },
+      data: { ...data, userId: req.user!.id },
+      include: { card: true, category: true },
     });
 
     await prisma.transaction.create({
       data: {
         userId: req.user!.id,
-        description: `${description} (Parcela ${curInstallment}/${tInstallments})`,
-        amount: amtPerInstallment,
+        description: `${data.description} (Parcela ${data.currentInstallment}/${data.totalInstallments})`,
+        amount: data.amountPerInstallment,
         type: "OUTFLOW",
-        date: new Date(startDate),
-        categoryId,
-        cardId,
+        date: data.startDate,
+        categoryId: data.categoryId,
+        cardId: data.cardId,
         installmentId: installment.id,
       },
     });
@@ -76,32 +60,17 @@ installmentsRouter.post(
 installmentsRouter.put(
   "/:id",
   asyncHandler(async (req, res) => {
-    const { description, totalAmount, totalInstallments, currentInstallment, startDate, cardId, categoryId } =
-      req.body;
-
-    if (!description || totalAmount === undefined || !totalInstallments || !startDate || !cardId || !categoryId) {
-      throw new AppError(400, "Missing required fields");
+    let data;
+    try {
+      data = buildInstallmentData(req.body);
+    } catch (error) {
+      throw new AppError(400, error instanceof Error ? error.message : "Invalid installment data");
     }
-
-    const tAmount = Number.parseFloat(String(totalAmount));
-    const tInstallments = Number.parseInt(String(totalInstallments), 10);
-    const curInstallment =
-      currentInstallment !== undefined && currentInstallment !== ""
-        ? Number.parseInt(String(currentInstallment), 10)
-        : 1;
 
     const installment = await prisma.installment.update({
       where: { id: paramId(req.params.id), userId: req.user!.id },
-      data: {
-        description,
-        totalAmount: tAmount,
-        totalInstallments: tInstallments,
-        currentInstallment: curInstallment,
-        amountPerInstallment: tAmount / tInstallments,
-        startDate: new Date(startDate),
-        cardId,
-        categoryId,
-      },
+      data,
+      include: { card: true, category: true },
     });
 
     res.json(resourceResponse(serialize(installment), installmentLinks(installment.id)));

@@ -3,11 +3,7 @@ import { BarChart3, ChartPie, Tags } from "lucide-react";
 
 import { Button } from "@/components/atoms/Button";
 import { Card, CardContent } from "@/components/atoms/card";
-
-const currency = new Intl.NumberFormat("pt-BR", {
-  style: "currency",
-  currency: "BRL",
-});
+import { formatCurrency } from "@/lib/format";
 
 type AdvisorPanelProps = {
   healthyDailySpend: number;
@@ -31,7 +27,7 @@ export function AdvisorPanel({
           seus dados reais.
         </p>
         <div className="rounded-lg border border-border bg-muted/40 px-4 py-3 text-sm font-medium text-foreground">
-          Gasto diário saudável: {currency.format(healthyDailySpend)} · {daysRemaining} dias restantes
+          Gasto diário saudável: {formatCurrency(healthyDailySpend)} · {daysRemaining} dias restantes
         </div>
         <div className="flex flex-wrap gap-2">
           <Button onClick={onShowCategories} type="button" variant="secondary">

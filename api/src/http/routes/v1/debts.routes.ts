@@ -4,7 +4,7 @@ import { debtLinks } from "../../hateoas/resources.js";
 import { collectionResponse, resourceResponse } from "../../hateoas/types.js";
 import { requireAuth } from "../../middleware/require-auth.js";
 import { AppError } from "../../middleware/error-handler.js";
-import { asyncHandler, paramId, optionalId, serialize, toBool } from "../../utils/helpers.js";
+import { asyncHandler, optionalId, serialize, toBool } from "../../utils/helpers.js";
 
 export const debtsRouter = Router();
 
@@ -67,7 +67,7 @@ debtsRouter.put(
     const recurring = toBool(isRecurring);
 
     const debt = await prisma.debt.update({
-      where: { id: paramId(req.params.id), userId: req.user!.id },
+      where: { id: req.params.id, userId: req.user!.id },
       data: {
         description,
         amount: Number.parseFloat(String(amount)),
@@ -91,7 +91,7 @@ debtsRouter.put(
 debtsRouter.delete(
   "/:id",
   asyncHandler(async (req, res) => {
-    await prisma.debt.delete({ where: { id: paramId(req.params.id), userId: req.user!.id } });
+    await prisma.debt.delete({ where: { id: req.params.id, userId: req.user!.id } });
     res.json(resourceResponse({ success: true }, debtLinks()));
   })
 );

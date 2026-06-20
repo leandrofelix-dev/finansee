@@ -1,13 +1,15 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import { Camera } from "lucide-react";
-import { toast } from "react-hot-toast";
 import { authClient } from "@/lib/auth-client";
 import { apiUpload } from "@/lib/api-helpers";
+import { notify } from "@/components/organismos/AppToast";
 import { Card, CardHeader, CardTitle, CardDescription, CardContent, CardFooter } from "@/components/atoms/card";
 import { Input } from "@/components/atoms/input";
 import { Button } from "@/components/atoms/Button";
 import { Label } from "@/components/atoms/label";
+import { AuthShell } from "@/components/moleculas/AuthShell";
+import { FormAlert } from "@/components/moleculas/FormAlert";
 
 export function RegisterPage() {
   const [name, setName] = useState("");
@@ -48,7 +50,10 @@ export function RegisterPage() {
                 const url = await apiUpload(avatarFile);
                 await authClient.updateUser({ image: url });
               } catch {
-                toast.error("Conta criada, mas não foi possível enviar a foto. Adicione no perfil.");
+                notify({
+                  title: "Conta criada, mas não foi possível enviar a foto. Adicione no perfil.",
+                  type: "error",
+                });
               }
             }
             window.location.href = "/";
@@ -66,13 +71,12 @@ export function RegisterPage() {
   };
 
   return (
-    <div className="flex min-h-screen items-center justify-center bg-gradient-to-br from-indigo-100 via-purple-50 to-pink-100 p-4">
-      <Card className="w-full max-w-md shadow-xl backdrop-blur-md bg-white/60">
+    <AuthShell>
+      <Card className="w-full max-w-md border-border shadow-[var(--shadow-card)]">
         <CardHeader>
-          <CardTitle className="text-2xl text-center font-bold">Criar Conta</CardTitle>
-          <CardDescription className="text-center">
-            Cadastre-se para gerenciar suas finanças de forma simples e elegante
-          </CardDescription>
+          <p className="text-[0.76rem] font-bold uppercase tracking-[0.1em] text-muted-foreground">Nova conta</p>
+          <CardTitle className="text-[clamp(1.5rem,3vw,2rem)] font-extrabold tracking-[-0.03em]">Criar conta</CardTitle>
+          <CardDescription>Cadastre-se para gerenciar suas finanças</CardDescription>
         </CardHeader>
         <CardContent>
           <form onSubmit={handleSubmit} className="space-y-4">
@@ -107,7 +111,7 @@ export function RegisterPage() {
                   {avatarPreview ? (
                     <img src={avatarPreview} alt="Avatar" className="size-24 rounded-full border-2 border-primary object-cover shadow-sm" />
                   ) : (
-                    <div className="flex size-24 items-center justify-center rounded-full border-2 border-primary/20 bg-primary/10 text-3xl font-bold text-primary shadow-sm">
+                    <div className="flex size-24 items-center justify-center rounded-full border-2 border-primary/20 bg-accent text-3xl font-bold text-accent-foreground shadow-sm">
                       {name ? name.charAt(0).toUpperCase() : "?"}
                     </div>
                   )}
@@ -117,11 +121,7 @@ export function RegisterPage() {
                 </div>
               </div>
             </div>
-            {error && (
-              <div role="alert" className="rounded-md border border-red-200 bg-red-50 p-2.5 text-sm text-red-600">
-                {error}
-              </div>
-            )}
+            {error ? <FormAlert>{error}</FormAlert> : null}
             <Button type="submit" className="w-full" loading={loading}>
               Criar Conta
             </Button>
@@ -136,6 +136,6 @@ export function RegisterPage() {
           </p>
         </CardFooter>
       </Card>
-    </div>
+    </AuthShell>
   );
 }

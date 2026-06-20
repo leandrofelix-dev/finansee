@@ -19,17 +19,22 @@ flowchart TB
 
 ### `src/routes/`
 
-React Router — `ProtectedLayout` (AuthGuard + shell) e `GuestLayout` (auth).
+React Router — `ProtectedLayout` (`ApiDiscoveryProvider` + `AuthGuard` + shell) e `GuestLayout` (auth).
 
 ### `src/pages/`
 
 Uma page por rota. Dashboard reutiliza `FinanceDashboard` com `initialTab` por path.
 
-### `src/lib/api-client.ts`
+### `src/lib/`
 
-- `apiGet`, `apiGetCollection`, `followLink`
-- Erros RFC 7807 → `ApiError`
-- URLs resolvidas via `VITE_API_URL`
+| Módulo | Papel |
+|--------|------|
+| `api-client.ts` | HATEOAS: `apiGet`, `followLink`, `hasLink`, `getMe`; erros RFC 7807 |
+| `api-helpers.ts` | Legado: `apiFetchJson` (extrai `.data`), `apiUpload` |
+| `auth-client.ts` | better-auth/react |
+| `navigation.ts` | Links e tabs do React Router |
+
+URLs resolvidas via `VITE_API_URL` (default `http://localhost:3001`).
 
 ### `src/hooks/`
 
@@ -38,7 +43,13 @@ Uma page por rota. Dashboard reutiliza `FinanceDashboard` com `initialTab` por p
 
 ### `src/components/`
 
-UI migrada do monolito Next.js. Mutations via `apiFetchJson`; toasts via `AppToaster`.
+UI do app de finanças. Mutations via `apiFetchJson` (legado) ou `followLink` (alvo); toasts via `AppToaster`. Organização Atomic Design: ver [ATOMIC-DESIGN.md](./ATOMIC-DESIGN.md).
+
+### Timeline unificada de parcelamentos
+
+- Rota: `/installments/timeline`.
+- Escopo: reúne parcelamentos com `paymentMethod = CARD` e `paymentMethod = CASH` na mesma grade anual.
+- Visual: barras sólidas (cartão) e barras listradas (dinheiro), com filtros por método e cartão quando aplicável.
 
 ## Dev proxy
 

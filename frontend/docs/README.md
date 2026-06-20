@@ -5,15 +5,25 @@ Leia nesta ordem ao entrar no projeto.
 | Arquivo | Conteúdo |
 |---------|----------|
 | [ARCHITECTURE.md](./ARCHITECTURE.md) | Camadas, fluxo auth → API → UI |
+| [DESIGN-SYSTEM.md](./DESIGN-SYSTEM.md) | Tokens, cores, tipografia, componentes visuais |
+| [ATOMIC-DESIGN.md](./ATOMIC-DESIGN.md) | Atoms → pages, regras de composição |
 | [ROUTES.md](./ROUTES.md) | Rotas React ↔ endpoints API |
 | [HATEOAS-UI.md](./HATEOAS-UI.md) | Padrões para `_links` e `_actions` |
 | [MIGRATION.md](./MIGRATION.md) | Histórico da migração do monolito Next.js |
 
+## Documentação compartilhada (monorepo)
+
+| Arquivo | Conteúdo |
+|---------|----------|
+| [../../docs/ENV.md](../../docs/ENV.md) | Variáveis de ambiente e portas |
+| [../../docs/AUTH.md](../../docs/AUTH.md) | Sessão, better-auth, cookies |
+| [../../docs/TESTING.md](../../docs/TESTING.md) | Como rodar testes |
+
 ## Princípios
 
 1. **Sem regras de negócio** — saldo, projeções, calendário vêm da API
-2. **HATEOAS-driven** — botões/forms só se `_links` / `_actions` existirem
-3. **Descoberta** — `GET /api/v1/me` após login
+2. **HATEOAS-driven** — botões/forms condicionados a `_links` / `_actions` via `ApiDiscoveryProvider`
+3. **Descoberta** — `GET /api/v1/me` após login (`useApiDiscovery`)
 
 ## Referência cruzada
 
@@ -22,7 +32,7 @@ Leia nesta ordem ao entrar no projeto.
 
 ## Status
 
-**Migração concluída.** Frontend Vite + React Router com auth, dashboard CRUD, calendário, projeções e perfil.
+**Migração concluída.** Frontend Vite + React Router com auth, dashboard CRUD, calendário, projeções, perfil e busca.
 
 ### Comandos
 

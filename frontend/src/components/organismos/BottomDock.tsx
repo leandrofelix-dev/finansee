@@ -24,12 +24,12 @@ function DockLink({
       aria-current={isActive ? "page" : undefined}
       className={cn(
         "flex min-w-0 flex-1 flex-col items-center justify-center gap-1 rounded-lg px-1 py-2 text-[0.68rem] font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
-        isActive ? "text-primary" : "text-muted-foreground hover:text-foreground"
+        isActive ? "bg-accent text-accent-foreground" : "text-muted-foreground hover:bg-muted hover:text-foreground"
       )}
       to={href}
       onClick={onNavigate}
     >
-      <Icon className={cn("shrink-0", isActive && "text-primary")} size={20} />
+      <Icon className={cn("shrink-0", isActive && "text-accent-foreground")} size={17} />
       <span className="max-w-full truncate">{label}</span>
     </Link>
   );
@@ -63,12 +63,12 @@ export function BottomDock() {
             aria-haspopup="dialog"
             className={cn(
               "flex min-w-0 flex-1 flex-col items-center justify-center gap-1 rounded-lg px-1 py-2 text-[0.68rem] font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
-              isMoreActive || moreOpen ? "text-primary" : "text-muted-foreground hover:text-foreground"
+              isMoreActive || moreOpen ? "bg-accent text-accent-foreground" : "text-muted-foreground hover:bg-muted hover:text-foreground"
             )}
             onClick={() => setMoreOpen(true)}
             type="button"
           >
-            <MoreHorizontal className={cn("shrink-0", (isMoreActive || moreOpen) && "text-primary")} size={20} />
+            <MoreHorizontal className={cn("shrink-0", (isMoreActive || moreOpen) && "text-accent-foreground")} size={17} />
             <span className="max-w-full truncate">Mais</span>
           </button>
         </div>

@@ -28,7 +28,7 @@ Use cases que orquestram domínio + repositórios. Um use case por operação (e
 
 ### `src/domain/`
 
-Regras puras, sem Express nem Prisma. Migradas de `nextjs/src/lib/finance.ts`, `income.ts`, `fixed-expense.ts`.
+Regras puras, sem Express nem Prisma. Implementação em `src/domain/finance/`.
 
 ### `src/infrastructure/`
 
@@ -45,11 +45,11 @@ api/src/
 ├── app.ts              # createApp() — middleware + rotas
 ├── server.ts           # bootstrap HTTP
 ├── config/env.ts
-├── domain/             # Fase 3
-├── application/        # Fase 4
+├── domain/
+├── application/
 ├── infrastructure/
 │   ├── prisma/client.ts
-│   └── auth/           # Fase 2
+│   └── auth/
 └── http/
     ├── routes/
     ├── middleware/
@@ -61,7 +61,7 @@ api/src/
 ## Fluxo de uma requisição
 
 1. Express recebe request em `/api/v1/...`
-2. Middleware de auth valida sessão (Fase 2)
+2. Middleware de auth valida sessão
 3. Rota valida body/query com Zod
 4. Use case executa regra de domínio + persistência
 5. Presenter monta resposta HATEOAS
@@ -70,5 +70,5 @@ api/src/
 ## Convenções
 
 - Prefixo de API: `/api/v1`
-- Porta padrão: `3001` (Next.js legado usa `3000`)
+- Porta padrão: `3001`
 - Node fixado: `24.16.0`

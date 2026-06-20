@@ -1,4 +1,5 @@
 import { Router } from "express";
+import { installmentPaymentLabel } from "../../../domain/installment/index.js";
 import {
   buildProjection,
   getCalendarMonth,
@@ -229,7 +230,7 @@ aggregatesRouter.get(
       ...installments.map((i) => ({
         id: `installment-${i.id}`,
         label: i.description,
-        sublabel: i.card.name,
+        sublabel: installmentPaymentLabel(i),
         resource: "installments",
         resourceId: i.id,
         _links: searchResultLinks("installments", i.id),

@@ -17,7 +17,7 @@ npm install
 npm run dev    # http://localhost:5173
 ```
 
-Em dev, o Vite faz proxy de `/api` e `/uploads` para a API.
+Em dev, o Vite faz proxy de `/api` e `/uploads` para a API em `localhost:3001`.
 
 ## Scripts
 
@@ -29,23 +29,27 @@ Em dev, o Vite faz proxy de `/api` e `/uploads` para a API.
 | `npm test` | Vitest |
 | `npm run lint` | Typecheck |
 
-## Documentação (LLMs)
+## Documentação
 
-Leia [`docs/README.md`](docs/README.md) primeiro.
+1. [docs/README.md](./docs/README.md) — índice
+2. [../docs/ENV.md](../docs/ENV.md) — variáveis e portas
+3. [../docs/AUTH.md](../docs/AUTH.md) — autenticação
+4. [../docs/TESTING.md](../docs/TESTING.md) — testes
+5. [docs/ARCHITECTURE.md](./docs/ARCHITECTURE.md) — camadas
+6. [docs/DESIGN-SYSTEM.md](./docs/DESIGN-SYSTEM.md) — identidade visual e tokens
+7. [docs/ATOMIC-DESIGN.md](./docs/ATOMIC-DESIGN.md) — componentes
+8. [docs/HATEOAS-UI.md](./docs/HATEOAS-UI.md) — padrões HATEOAS na UI
 
 ## Stack
 
 - Vite 7, React 19, React Router 7, TypeScript
 - better-auth/react, Tailwind v4, shadcn CSS tokens
-- Cliente HTTP HATEOAS em `src/lib/api-client.ts`
+- Cliente HTTP: `src/lib/api-client.ts` (HATEOAS) + `src/lib/api-helpers.ts` (legado)
 
 ## Estado
 
-| Fase | Status |
-|------|--------|
-| Fase 1 — Scaffold | Concluída |
-| Fase 2 — Auth + layout | Pendente |
-| Fase 3 — Agregados | Pendente |
-| Fase 4 — CRUD HATEOAS | Pendente |
-| Fase 5 — Profile + polish | Pendente |
-| Fase 6 — Testes + cleanup | Pendente |
+Migração **concluída**. Auth, dashboard CRUD HATEOAS, calendário, projeções, perfil e busca.
+
+## Monorepo
+
+Visão geral: [../README.md](../README.md).

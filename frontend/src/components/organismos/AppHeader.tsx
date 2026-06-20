@@ -1,4 +1,6 @@
-import { apiFetchJson } from "@/lib/api-helpers";
+import { apiGet } from "@/lib/api-client";
+import { linkWithQuery } from "@/lib/hateoas-helpers";
+import { useApiDiscovery } from "@/context/ApiDiscoveryContext";
 import { useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { Bell, Search } from "lucide-react";
@@ -12,6 +14,7 @@ import {
   CommandList,
 } from "@/components/atoms/command";
 import { UserAvatarButton } from "@/components/organismos/UserAvatarButton";
+import { ThemeToggle } from "@/components/moleculas/ThemeToggle";
 import { useDashboardNavigation, type SearchItem } from "@/context/DashboardNavigationContext";
 import { hrefForTab, type DashboardTab } from "@/lib/navigation";
 
@@ -44,6 +47,7 @@ function mapSearchItem(item: ApiSearchItem): SearchItem {
 export function AppHeader() {
   const navigate = useNavigate();
   const navigation = useDashboardNavigation();
+  const { links } = useApiDiscovery();
   const [query, setQuery] = useState("");
   const [open, setOpen] = useState(false);
   const [results, setResults] = useState<SearchItem[]>([]);
@@ -51,12 +55,18 @@ export function AppHeader() {
   const debounceRef = useRef<number | null>(null);
 
   async function runSearch(normalized: string) {
+    const searchLink = links?.search;
+    if (!searchLink?.href) {
+      setResults([]);
+      return;
+    }
+
     setSearching(true);
     try {
-      const items = await apiFetchJson<ApiSearchItem[]>(
-        `/api/v1/search?q=${encodeURIComponent(normalized)}`
+      const response = await apiGet<ApiSearchItem[]>(
+        linkWithQuery(searchLink, { q: normalized }).href
       );
-      setResults(items.map(mapSearchItem));
+      setResults(response.data.map(mapSearchItem));
     } catch {
       setResults([]);
     } finally {
@@ -119,6 +129,7 @@ export function AppHeader() {
       </div>
 
       <div className="flex items-center gap-2">
+        <ThemeToggle />
         <Button aria-label="Dívidas pendentes" onClick={() => goToTab("debts")} size="icon" variant="secondary">
           <Bell size={18} />
         </Button>

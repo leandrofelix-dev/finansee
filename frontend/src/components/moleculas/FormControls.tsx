@@ -2,7 +2,6 @@ import { Children, isValidElement, useMemo, useState, type InputHTMLAttributes, 
 import { CalendarIcon, Plus, Save, XCircle } from "lucide-react";
 
 import { Button } from "@/components/atoms/Button";
-import { Button as ShadButton } from "@/components/atoms/base-button";
 import { Calendar } from "@/components/atoms/calendar";
 import { Input } from "@/components/atoms/input";
 import { Label } from "@/components/atoms/label";
@@ -104,11 +103,11 @@ export function DateInput({
       <Popover>
         <PopoverTrigger
           render={
-            <ShadButton
+            <Button
               aria-required={required}
               className={cn("h-9 w-full justify-start gap-2 px-3 font-normal", !selectedDate && "text-muted-foreground", className)}
               type="button"
-              variant="outline"
+              variant="secondary"
             />
           }
         >

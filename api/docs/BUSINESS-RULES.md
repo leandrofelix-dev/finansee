@@ -1,8 +1,6 @@
 # Regras de Negócio
 
-Documento **fonte da verdade** para LLMs. Cada regra tem ID único. Implementação em `src/domain/` (Fase 3+).
-
-> Status: esqueleto — regras serão preenchidas conforme migração de [../../nextjs/src/lib/finance.ts](../../nextjs/src/lib/finance.ts).
+Documento **fonte da verdade** para LLMs. Cada regra tem ID único. Implementação em `src/domain/finance/`.
 
 ## Recorrência (RN-001 – RN-015)
 
@@ -14,7 +12,7 @@ Documento **fonte da verdade** para LLMs. Cada regra tem ID único. Implementaç
 | RN-004 | `YEARLY`: exige `recurrenceDay` (1–31) e `recurrenceMonth` (1–12) |
 | RN-005 | Dias inválidos no mês usam `clampDay` (ex.: 31 em fev → 28/29) |
 | RN-006 | Income recorrente: limite por `recurrenceCount` ou `endDate`; `endDate >= date` |
-| RN-007 | Fixed expense: valor efetivo = `amount * (1 + variationMargin / 100)` |
+| RN-007 | Fixed expense (teto): valor efetivo = `amount * (1 + abs(variationMargin) / 100)` |
 | RN-008 | Fixed expense paga no mês não aparece no calendário |
 
 ## Snapshot financeiro (RN-020 – RN-040)

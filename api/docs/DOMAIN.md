@@ -72,4 +72,4 @@ Dívida avulsa ou recorrente. `isPaid` remove da projeção.
 ## Ver também
 
 - [BUSINESS-RULES.md](./BUSINESS-RULES.md) — fórmulas e validações
-- Código legado: [../../nextjs/src/lib/finance.ts](../../nextjs/src/lib/finance.ts)
+- Código: [../src/domain/finance/](../src/domain/finance/)

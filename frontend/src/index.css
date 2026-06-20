@@ -1,3 +1,4 @@
+/* Design tokens — guia: docs/DESIGN-SYSTEM.md */
 @import "tailwindcss";
 @import "tw-animate-css";
 @import "shadcn/tailwind.css";
@@ -17,6 +18,13 @@
   --fynix-success: #d1fae5;
   --fynix-warning: #fef3c7;
   --fynix-danger: #fee2e2;
+  --fynix-success-fg: #047857;
+  --fynix-warning-fg: #b45309;
+  --fynix-danger-fg: #b91c1c;
+  --fynix-info-bg: var(--fynix-accent-muted);
+  --fynix-info-fg: var(--fynix-accent-dark);
+  --fynix-chart-income: var(--fynix-accent-dark);
+  --fynix-chart-expense: var(--fynix-accent-light);
   --fynix-radius: 14px;
   --fynix-radius-lg: 16px;
   --shadow-soft: 0 4px 24px rgba(15, 23, 42, 0.06);
@@ -219,26 +227,31 @@ button {
 
 .badge-success {
   background: var(--fynix-success);
-  color: #047857;
+  color: var(--fynix-success-fg);
 }
 
 .badge-warning {
   background: var(--fynix-warning);
-  color: #b45309;
+  color: var(--fynix-warning-fg);
 }
 
 .badge-danger {
   background: var(--fynix-danger);
-  color: #b91c1c;
+  color: var(--fynix-danger-fg);
 }
 
 .amount-positive {
-  color: #059669;
+  color: var(--fynix-accent-dark);
   font-weight: 600;
 }
 
 .amount-negative {
-  color: #dc2626;
+  color: var(--fynix-danger-fg);
+  font-weight: 600;
+}
+
+.amount-neutral {
+  color: var(--fynix-muted);
   font-weight: 600;
 }
 
@@ -282,12 +295,12 @@ button {
 
 .fynixToast--error .fynixToast__icon {
   background: var(--fynix-danger);
-  color: #b91c1c;
+  color: var(--fynix-danger-fg);
 }
 
 .fynixToast--info .fynixToast__icon {
-  background: #eff6ff;
-  color: #2563eb;
+  background: var(--fynix-info-bg);
+  color: var(--fynix-info-fg);
 }
 
 .fynixToast--loading .fynixToast__icon {

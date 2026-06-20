@@ -1,8 +1,8 @@
 # HATEOAS na UI
 
-## Formato consumido
-
 Espelha [`../../api/docs/HATEOAS.md`](../../api/docs/HATEOAS.md).
+
+## Formato consumido
 
 ```typescript
 type HateoasResponse<T> = {
@@ -13,34 +13,64 @@ type HateoasResponse<T> = {
 };
 ```
 
-## Padrões (Fase 4+)
+Tipos em [`src/types/hateoas.ts`](../src/types/hateoas.ts).
 
-### Botão de editar
+## Descoberta (`GET /api/v1/me`)
+
+Após autenticação, `ApiDiscoveryProvider` em [`ProtectedLayout`](../src/routes/ProtectedLayout.tsx) chama `getMe()` e expõe links via [`useApiDiscovery()`](../src/context/ApiDiscoveryContext.tsx).
+
+Componentes consomem `links.dashboard`, `links.categories`, `links.search`, etc. — sem paths hardcoded.
+
+## Clientes HTTP
+
+| Módulo | Uso |
+|--------|-----|
+| [`api-client.ts`](../src/lib/api-client.ts) | `apiGet`, `apiGetCollection`, `followLink`, `hasLink`, `getMe` |
+| [`hateoas-helpers.ts`](../src/lib/hateoas-helpers.ts) | `fetchCollection`, `itemCrudLinks`, `linkWithQuery`, `itemAllowsUpdate` |
+| [`api-helpers.ts`](../src/lib/api-helpers.ts) | `apiUpload`, `incomeRecurrenceLabel` (não-HATEOAS) |
+
+## Padrões
+
+### Leitura de coleção
 
 ```tsx
-{hasLink(links, "update") && (
-  <button onClick={() => openEditForm(resource)}>Editar</button>
-)}
+const { links: meLinks } = useApiDiscovery();
+const { data, links } = await fetchCollection<Category>(meLinks?.categories);
 ```
 
-### Mutação
+### Botão condicional
 
 ```tsx
-await followLink(resource._links.delete);
+{hasLink(links, "create") && <button onClick={onCreate}>Cadastrar</button>}
+```
+
+### Mutação via link
+
+```tsx
+await followLink(itemCrudLinks(collectionLinks, id).delete!);
 await reload();
 ```
 
 ### Ações dinâmicas
 
-Despesas fixas expõem `_actions` com `mark-payment`. Renderizar forms a partir de `action.fields`.
+Despesas fixas: `fixedExpensePaymentLink(collectionHref, id)` para marcar pagamento no mês.
 
-## Implementação atual (Fase 1)
+## Implementação
 
-- [`src/lib/api-client.ts`](../src/lib/api-client.ts) — `followLink`, `hasLink`
-- [`src/hooks/useHateoasActions.ts`](../src/hooks/useHateoasActions.ts)
-- [`src/components/HateoasActions.tsx`](../src/components/HateoasActions.tsx) — placeholder
+| Arquivo | Papel |
+|---------|------|
+| [`src/context/ApiDiscoveryContext.tsx`](../src/context/ApiDiscoveryContext.tsx) | `getMe()` + links globais |
+| [`src/hooks/useApiQuery.ts`](../src/hooks/useApiQuery.ts) | GET com loading/error + links (uso pontual) |
+| [`src/hooks/useHateoasActions.ts`](../src/hooks/useHateoasActions.ts) | `canCreate`, `canUpdate`, `canDelete` |
+| [`src/components/templates/FinanceDashboard.tsx`](../src/components/templates/FinanceDashboard.tsx) | CRUD via discovery + `followLink` |
 
 ## Proibido
 
-- Hardcodar `/api/v1/categories/:id` para CRUD
+- Hardcodar `/api/v1/...` para CRUD ou agregados em código novo
 - Recalcular saldo, projeção ou calendário no browser
+
+## Links por item em listas
+
+A API retorna `_links` na coleção (`create`, `self`), não em cada item. O frontend deriva `update`/`delete` com `itemCrudLinks(collectionLinks, id)` a partir do `self` da coleção — alinhado aos presenters da API.
+
+Condições de negócio (fatura `PAGA`, dívida paga) são checadas em `itemAllowsUpdate` / `itemAllowsDelete`.

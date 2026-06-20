@@ -1,4 +1,5 @@
 import { Cell, Pie, PieChart, ResponsiveContainer, Tooltip } from "recharts";
+import { formatCurrency } from "@/lib/format";
 import styles from "./dashboard.module.css";
 
 type CategorySlice = {
@@ -7,11 +8,6 @@ type CategorySlice = {
   color: string;
   spent: number;
 };
-
-const currency = new Intl.NumberFormat("pt-BR", {
-  style: "currency",
-  currency: "BRL",
-});
 
 type CategoryDonutProps = {
   categories: CategorySlice[];
@@ -45,7 +41,7 @@ export function CategoryDonut({ categories }: CategoryDonutProps) {
                 <Cell fill={slice.color} key={slice.id} />
               ))}
             </Pie>
-            <Tooltip formatter={(value) => currency.format(Number(value ?? 0))} />
+            <Tooltip formatter={(value) => formatCurrency(Number(value ?? 0))} />
           </PieChart>
         </ResponsiveContainer>
       </div>

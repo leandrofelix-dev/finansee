@@ -1,12 +1,13 @@
 import { useState } from "react";
 import { Camera, Loader2, LogOut, User } from "lucide-react";
-import { toast, Toaster } from "react-hot-toast";
 import { authClient } from "@/lib/auth-client";
 import { apiUpload, resolveAssetUrl } from "@/lib/api-helpers";
+import { notify } from "@/components/organismos/AppToast";
 import { Button } from "@/components/atoms/Button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/atoms/card";
 import { Input } from "@/components/atoms/input";
 import { Label } from "@/components/atoms/label";
+import { PageHeader } from "@/components/moleculas/PageHeader";
 
 function ProfileEditForm({ user }: { user: { name: string; email: string; image?: string | null } }) {
   const [name, setName] = useState(user.name || "");
@@ -16,34 +17,45 @@ function ProfileEditForm({ user }: { user: { name: string; email: string; image?
   const handleUpdate = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!name.trim()) {
-      toast.error("O nome não pode ficar vazio.");
+      notify({ title: "O nome não pode ficar vazio.", type: "error" });
       return;
     }
 
     setUpdating(true);
+    const toastId = "profile-update";
+    notify({ id: toastId, title: "Salvando perfil...", type: "loading" });
+
     try {
       await authClient.updateUser(
         { name, image: avatar || undefined },
         {
           onSuccess: () => {
-            toast.success("Perfil atualizado com sucesso!");
+            notify({ id: toastId, title: "Perfil atualizado com sucesso!", type: "success" });
           },
           onError: (ctx) => {
-            toast.error(ctx.error.message || "Erro ao atualizar perfil.");
+            notify({
+              id: toastId,
+              title: ctx.error.message || "Erro ao atualizar perfil.",
+              type: "error",
+            });
           },
         }
       );
     } catch (err: unknown) {
-      toast.error(err instanceof Error ? err.message : "Erro ao atualizar perfil.");
+      notify({
+        id: toastId,
+        title: err instanceof Error ? err.message : "Erro ao atualizar perfil.",
+        type: "error",
+      });
     } finally {
       setUpdating(false);
     }
   };
 
   return (
-    <Card className="shadow-sm">
+    <Card className="shadow-[var(--shadow-card)]">
       <CardHeader>
-        <CardTitle className="flex items-center gap-2 text-lg font-semibold">
+        <CardTitle className="flex items-center gap-2 text-base font-bold">
           <User size={18} className="text-primary" />
           Editar Dados
         </CardTitle>
@@ -71,20 +83,29 @@ function ProfileEditForm({ user }: { user: { name: string; email: string; image?
                   onChange={async (e) => {
                     const file = e.target.files?.[0];
                     if (!file) return;
-                    const toastId = toast.loading("Enviando foto...");
+                    const toastId = "profile-upload";
+                    notify({ id: toastId, title: "Enviando foto...", type: "loading" });
                     try {
                       const url = await apiUpload(file);
                       setAvatar(url);
-                      toast.success("Foto carregada! Clique em Salvar para atualizar.", { id: toastId });
+                      notify({
+                        id: toastId,
+                        title: "Foto carregada! Clique em Salvar para atualizar.",
+                        type: "success",
+                      });
                     } catch (err: unknown) {
-                      toast.error(err instanceof Error ? err.message : "Erro no upload", { id: toastId });
+                      notify({
+                        id: toastId,
+                        title: err instanceof Error ? err.message : "Erro no upload",
+                        type: "error",
+                      });
                     }
                   }}
                 />
                 {avatar ? (
                   <img src={resolveAssetUrl(avatar)} alt="Avatar" className="size-24 rounded-full border-2 border-primary object-cover shadow-sm" />
                 ) : (
-                  <div className="flex size-24 items-center justify-center rounded-full border-2 border-primary/20 bg-primary/10 text-3xl font-bold text-primary shadow-sm">
+                  <div className="flex size-24 items-center justify-center rounded-full border-2 border-primary/20 bg-accent text-3xl font-bold text-accent-foreground shadow-sm">
                     {name ? name.charAt(0).toUpperCase() : "?"}
                   </div>
                 )}
@@ -127,21 +148,21 @@ export function ProfilePage() {
 
   return (
     <div className="mx-auto max-w-2xl space-y-6">
-      <Toaster position="top-right" />
+      <PageHeader eyebrow="Conta" title="Perfil" />
       <div className="flex flex-col items-center gap-6 border-b border-border pb-6 md:flex-row">
         {session.user.image ? (
           <img
             src={resolveAssetUrl(session.user.image)}
             alt={session.user.name}
-            className="size-24 rounded-full border-2 border-primary object-cover shadow-md"
+            className="size-24 rounded-full border-2 border-primary object-cover shadow-[var(--shadow-card)]"
           />
         ) : (
-          <div className="flex size-24 items-center justify-center rounded-full border-2 border-primary/20 bg-primary/10 text-3xl font-bold text-primary shadow-md">
+          <div className="flex size-24 items-center justify-center rounded-full border-2 border-primary/20 bg-accent text-3xl font-bold text-accent-foreground shadow-[var(--shadow-card)]">
             {session.user.name?.charAt(0).toUpperCase() ?? "?"}
           </div>
         )}
         <div className="space-y-1 text-center md:text-left">
-          <h1 className="text-2xl font-bold">{session.user.name}</h1>
+          <h2 className="text-xl font-bold text-foreground">{session.user.name}</h2>
           <p className="text-sm text-muted-foreground">{session.user.email}</p>
         </div>
       </div>
@@ -150,9 +171,9 @@ export function ProfilePage() {
         <div className="md:col-span-2">
           <ProfileEditForm key={session.user.name + (session.user.image || "")} user={session.user} />
         </div>
-        <Card className="h-fit border-destructive/20 bg-destructive/5 shadow-sm">
+        <Card className="h-fit border-destructive/20 bg-destructive/5 shadow-[var(--shadow-card)]">
           <CardHeader>
-            <CardTitle className="flex items-center gap-2 text-lg font-semibold text-destructive">
+            <CardTitle className="flex items-center gap-2 text-base font-bold text-destructive-foreground">
               <LogOut size={18} />
               Sair da Conta
             </CardTitle>

@@ -69,8 +69,10 @@ A API usa JSON customizado inspirado em HAL. O frontend **não decide** quais a�
 ## Entry points
 
 - `GET /api/v1` — descoberta da API (links para health, openapi, coleções)
-- `GET /api/v1/me` — usuário autenticado + links das coleções (Fase 2)
+- `GET /api/v1/me` — usuário autenticado + links das coleções
 
 ## Implementação
 
-Tipos em [../src/http/hateoas/types.ts](../src/http/hateoas/types.ts). Presenters por entidade serão adicionados na Fase 4.
+- Tipos: [../src/http/hateoas/types.ts](../src/http/hateoas/types.ts)
+- Presenters por entidade: [../src/http/presenters/](../src/http/presenters/)
+- OpenAPI: `GET /api/v1/openapi.json`

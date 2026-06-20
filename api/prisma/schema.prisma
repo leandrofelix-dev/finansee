@@ -13,6 +13,11 @@ enum InvoiceStatus {
   PAGA
 }
 
+enum PaymentMethod {
+  CASH
+  CARD
+}
+
 // -------------------------------------------------
 // Usuário
 // -------------------------------------------------
@@ -159,22 +164,24 @@ model Debt {
 }
 
 model Installment {
-  id                   String   @id @default(uuid())
-  description          String
-  totalAmount          Float    // Total price of purchase
-  totalInstallments    Int      // Total number of installments (e.g., 12)
-  currentInstallment   Int      @default(1) // Current starting installment index
-  amountPerInstallment Float    // Amount of each installment (totalAmount / totalInstallments)
-  startDate            DateTime // Date of the first installment
-  cardId               String
-  card                 Card     @relation(fields: [cardId], references: [id], onDelete: Cascade)
-  categoryId           String
-  category             Category @relation(fields: [categoryId], references: [id])
-  userId               String
-  user                 User     @relation(fields: [userId], references: [id])
-  transactions         Transaction[]
-  createdAt            DateTime @default(now())
-  updatedAt            DateTime @updatedAt
+  id                       String        @id @default(uuid())
+  description              String
+  totalAmount              Float         // Total price of purchase
+  totalInstallments        Int           // Total number of installments (e.g., 12)
+  currentInstallment       Int           @default(1) // Current starting installment index
+  amountPerInstallment     Float         // Amount of each installment (totalAmount / totalInstallments)
+  startDate                DateTime      // Date of the first installment
+  paymentMethod            PaymentMethod @default(CARD)
+  paymentMethodDescription String?
+  cardId                   String?
+  card                     Card?         @relation(fields: [cardId], references: [id], onDelete: SetNull)
+  categoryId               String
+  category                 Category      @relation(fields: [categoryId], references: [id])
+  userId                   String
+  user                     User          @relation(fields: [userId], references: [id])
+  transactions             Transaction[]
+  createdAt                DateTime      @default(now())
+  updatedAt                DateTime      @updatedAt
 }
 
 model Transaction {

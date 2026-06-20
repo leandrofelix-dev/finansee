@@ -4,7 +4,7 @@ import { invoiceLinks } from "../../hateoas/resources.js";
 import { collectionResponse, resourceResponse } from "../../hateoas/types.js";
 import { requireAuth } from "../../middleware/require-auth.js";
 import { AppError } from "../../middleware/error-handler.js";
-import { asyncHandler, paramId, serialize, toBool } from "../../utils/helpers.js";
+import { asyncHandler, serialize, toBool } from "../../utils/helpers.js";
 
 export const invoicesRouter = Router();
 
@@ -77,7 +77,7 @@ invoicesRouter.put(
     }
 
     const invoice = await prisma.cardInvoice.update({
-      where: { id: paramId(req.params.id), userId: req.user!.id },
+      where: { id: req.params.id, userId: req.user!.id },
       data: {
         cardId,
         month: Number.parseInt(String(month), 10),
@@ -95,7 +95,7 @@ invoicesRouter.put(
 invoicesRouter.delete(
   "/:id",
   asyncHandler(async (req, res) => {
-    await prisma.cardInvoice.delete({ where: { id: paramId(req.params.id), userId: req.user!.id } });
+    await prisma.cardInvoice.delete({ where: { id: req.params.id, userId: req.user!.id } });
     res.json(resourceResponse({ success: true }, invoiceLinks()));
   })
 );

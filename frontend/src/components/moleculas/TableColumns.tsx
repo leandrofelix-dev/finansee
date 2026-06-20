@@ -159,8 +159,8 @@ export function MoneyCell({
     <TableCell
       className={cn(
         "font-medium tabular-nums",
-        tone === "positive" && "text-emerald-600",
-        tone === "negative" && "text-red-400",
+        tone === "positive" && "amount-positive",
+        tone === "negative" && "amount-negative",
         className
       )}
     >

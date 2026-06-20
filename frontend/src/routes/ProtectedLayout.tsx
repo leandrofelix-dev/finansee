@@ -3,13 +3,15 @@ import { AppHeader } from "@/components/organismos/AppHeader";
 import { BottomDock } from "@/components/organismos/BottomDock";
 import { Sidebar } from "@/components/organismos/Sidebar";
 import { AppToaster } from "@/components/organismos/AppToast";
+import { ApiDiscoveryProvider } from "@/context/ApiDiscoveryContext";
 import { DashboardNavigationProvider } from "@/context/DashboardNavigationContext";
 import { Outlet } from "react-router-dom";
 
 export function ProtectedLayout() {
   return (
     <AuthGuard>
-      <DashboardNavigationProvider>
+      <ApiDiscoveryProvider>
+        <DashboardNavigationProvider>
         <div className="app-shell">
           <Sidebar />
           <div className="app-main">
@@ -21,7 +23,8 @@ export function ProtectedLayout() {
           <BottomDock />
         </div>
         <AppToaster />
-      </DashboardNavigationProvider>
+        </DashboardNavigationProvider>
+      </ApiDiscoveryProvider>
     </AuthGuard>
   );
 }
