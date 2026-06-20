@@ -5,7 +5,7 @@ import { collectionResponse, resourceResponse } from "../../hateoas/types.js";
 import { requireAuth } from "../../middleware/require-auth.js";
 import { AppError } from "../../middleware/error-handler.js";
 import { asyncHandler, optionalId, serialize, toBool } from "../../utils/helpers.js";
-import { getQueryString, textContains } from "../../utils/collection-filters.js";
+import { getQueryString, getQueryStringList, categoryIdFilter, textContains } from "../../utils/collection-filters.js";
 
 export const debtsRouter = Router();
 
@@ -15,14 +15,14 @@ debtsRouter.get(
   "/",
   asyncHandler(async (req, res) => {
     const q = getQueryString(req, "q");
-    const categoryId = getQueryString(req, "categoryId");
+    const categoryIds = getQueryStringList(req, "categoryId");
     const status = getQueryString(req, "status");
     const type = getQueryString(req, "type");
 
     const debts = await prisma.debt.findMany({
       where: {
         userId: req.user!.id,
-        ...(categoryId ? { categoryId } : {}),
+        ...categoryIdFilter(categoryIds),
         ...(status === "true" ? { isPaid: true } : status === "false" ? { isPaid: false } : {}),
         ...(type === "true" ? { isRecurring: true } : type === "false" ? { isRecurring: false } : {}),
         ...(q

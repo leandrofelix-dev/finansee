@@ -1,0 +1,49 @@
+.trigger {
+  display: inline-flex;
+  width: fit-content;
+  align-items: center;
+  gap: 0.375rem;
+  border: 1px solid transparent;
+  border-radius: 999px;
+  font-size: 0.75rem;
+  font-weight: 600;
+  padding: 0.125rem 0.5rem;
+  cursor: pointer;
+  transition: background 160ms ease, border-color 160ms ease, color 160ms ease, filter 160ms ease;
+}
+
+.trigger:hover {
+  filter: brightness(0.97);
+}
+
+.triggerPending {
+  border-color: color-mix(in srgb, rgb(240, 179, 45) 42%, var(--fynix-warning));
+  background: var(--fynix-warning);
+  color: var(--fynix-warning-fg);
+}
+
+.triggerPaid {
+  border-color: color-mix(in srgb, var(--fynix-success) 80%, var(--fynix-accent));
+  background: var(--fynix-success);
+  color: var(--fynix-success-fg);
+}
+
+.triggerIconPending {
+  color: rgb(240, 179, 45);
+}
+
+.triggerIconPaid {
+  color: rgb(38, 253, 192);
+}
+
+.chevron {
+  opacity: 0.85;
+}
+
+.optionIconPending {
+  color: rgb(245, 196, 86);
+}
+
+.optionIconPaid {
+  color: rgb(38, 253, 192);
+}

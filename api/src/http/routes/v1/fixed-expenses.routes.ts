@@ -8,7 +8,7 @@ import { collectionResponse, resourceResponse } from "../../hateoas/types.js";
 import { requireAuth } from "../../middleware/require-auth.js";
 import { AppError } from "../../middleware/error-handler.js";
 import { asyncHandler, paramId, serialize, toBool } from "../../utils/helpers.js";
-import { getQueryString, textContains } from "../../utils/collection-filters.js";
+import { getQueryString, getQueryStringList, categoryIdFilter, textContains } from "../../utils/collection-filters.js";
 
 export const fixedExpensesRouter = Router();
 
@@ -42,13 +42,13 @@ fixedExpensesRouter.get(
   asyncHandler(async (req, res) => {
     const { paymentKey } = await getUserFinancialPeriod(req.user!.id);
     const q = getQueryString(req, "q");
-    const categoryId = getQueryString(req, "categoryId");
+    const categoryIds = getQueryStringList(req, "categoryId");
     const active = getQueryString(req, "active");
 
     const fixedExpenses = await prisma.fixedExpense.findMany({
       where: {
         userId: req.user!.id,
-        ...(categoryId ? { categoryId } : {}),
+        ...categoryIdFilter(categoryIds),
         ...(active === "true" ? { isActive: true } : active === "false" ? { isActive: false } : {}),
         ...(q
           ? {

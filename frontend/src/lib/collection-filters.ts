@@ -23,7 +23,7 @@ export function filtersToQuery(resource: CrudResourceKey, filters: ResourceFilte
   const q = filters.q.trim();
 
   if (q) query.q = q;
-  if (filters.categoryId) query.categoryId = filters.categoryId;
+  if (filters.categoryId.trim()) query.categoryId = filters.categoryId.trim();
   if (filters.cardId) query.cardId = filters.cardId;
   if (filters.type) query.type = filters.type;
   if (filters.status) query.status = filters.status;
@@ -31,6 +31,17 @@ export function filtersToQuery(resource: CrudResourceKey, filters: ResourceFilte
   if (resource === "transactions") query.miscOnly = "true";
 
   return query;
+}
+
+export function parseCategoryIds(categoryId: string) {
+  return categoryId
+    .split(",")
+    .map((id) => id.trim())
+    .filter(Boolean);
+}
+
+export function joinCategoryIds(categoryIds: string[]) {
+  return categoryIds.join(",");
 }
 
 export function filtersAreActive(filters: ResourceFilters) {

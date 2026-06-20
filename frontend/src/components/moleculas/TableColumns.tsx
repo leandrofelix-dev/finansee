@@ -110,7 +110,7 @@ export function ColumnHead({
   align?: "left" | "right";
   className?: string;
 }) {
-  const resolvedAlign = kind === "actions" ? "right" : align;
+  const resolvedAlign = kind === "actions" ? "left" : align;
 
   return (
     <TableHead
@@ -230,7 +230,7 @@ export function CategoryTag({
 }) {
   return (
     <span
-      className="inline-flex w-fit items-center gap-1.5 rounded-full border border-transparent px-2 py-0.5 text-xs font-semibold text-white shadow-sm"
+      className="inline-flex w-fit items-center gap-1.5 rounded-full border border-transparent px-2 py-0.5 text-xs font-semibold text-white"
       style={{ backgroundColor: color ?? "var(--primary)" }}
     >
       <Icon className="shrink-0" size={12} />

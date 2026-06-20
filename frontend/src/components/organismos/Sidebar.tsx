@@ -70,8 +70,6 @@ function NavSection({
   open: boolean;
   onToggle: (id: string) => void;
 }) {
-  const hasActiveLink = links.some((link) => isLinkActive(pathname, link.href));
-
   return (
     <div className="grid gap-1">
       <button
@@ -79,7 +77,7 @@ function NavSection({
         className={cn(
           navItemClassName,
           "w-full appearance-none border-0 bg-transparent text-left",
-          navItemStateClassName(hasActiveLink)
+          navItemStateClassName(false)
         )}
         onClick={() => onToggle(id)}
         type="button"

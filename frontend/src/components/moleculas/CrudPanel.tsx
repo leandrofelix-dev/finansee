@@ -40,7 +40,7 @@ export function CrudPanel({
   canCreate?: boolean;
 }) {
   return (
-    <Card className="gap-0 overflow-hidden rounded-[var(--fynix-radius-lg)] border border-border bg-card p-0 shadow-sm">
+    <Card className="gap-0 overflow-hidden rounded-[8px] border border-border bg-card p-0 ring-0 shadow-none">
       <div className="flex items-center justify-between gap-3 border-b border-border px-5 py-4">
         <div>
           <h2 className="m-0 text-base font-bold text-foreground">{title}</h2>
@@ -61,7 +61,7 @@ export function CrudPanel({
           onFilter();
         }}
       >
-        <div className="grid gap-2 md:grid-cols-2 xl:grid-cols-4">
+        <div className="grid items-start gap-2 md:grid-cols-2 xl:grid-cols-4">
           <Field label="Buscar">
             <StyledInput
               onChange={(event) => onQueryChange(event.target.value)}

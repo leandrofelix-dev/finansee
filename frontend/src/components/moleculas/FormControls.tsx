@@ -16,18 +16,13 @@ import {
 import { cn } from "@/lib/utils";
 
 export function Form({ className, ...props }: React.ComponentProps<"form">) {
-  return (
-    <form
-      className={cn("grid gap-2.5 rounded-[var(--radius)] border border-border bg-background p-3.5", className)}
-      {...props}
-    />
-  );
+  return <form className={cn("grid gap-4", className)} {...props} />;
 }
 
 export function FieldGroup({ className, ...props }: React.ComponentProps<"div">) {
   return (
     <div
-      className={cn("grid grid-cols-2 gap-2 max-[720px]:grid-cols-1", className)}
+      className={cn("grid grid-cols-2 items-start gap-x-6 gap-y-4 max-[720px]:grid-cols-1", className)}
       {...props}
     />
   );
@@ -36,7 +31,7 @@ export function FieldGroup({ className, ...props }: React.ComponentProps<"div">)
 export function FullWidthField({ className, ...props }: React.ComponentProps<"label">) {
   return (
     <Label
-      className={cn("col-span-full grid gap-1.5 text-[0.78rem] font-semibold text-muted-foreground", className)}
+      className={cn("col-span-full grid items-start gap-2 text-sm font-semibold text-foreground", className)}
       {...props}
     />
   );
@@ -105,9 +100,13 @@ export function DateInput({
           render={
             <Button
               aria-required={required}
-              className={cn("h-9 w-full justify-start gap-2 px-3 font-normal", !selectedDate && "text-muted-foreground", className)}
+              className={cn(
+                "h-10 w-full justify-start gap-2 rounded-[8px] border-border bg-card px-4 font-normal hover:bg-card aria-expanded:border-primary aria-expanded:ring-2 aria-expanded:ring-primary/20 aria-expanded:bg-card",
+                !selectedDate && "text-muted-foreground",
+                className
+              )}
               type="button"
-              variant="secondary"
+              variant="outline"
             />
           }
         >
@@ -199,7 +198,7 @@ export function StyledSelect({
 }
 
 function FieldLabel({ className, ...props }: React.ComponentProps<"label">) {
-  return <Label className={cn("grid gap-1.5 text-[0.78rem] font-semibold text-muted-foreground", className)} {...props} />;
+  return <Label className={cn("grid items-start gap-2 text-sm font-semibold text-foreground", className)} {...props} />;
 }
 
 function AdornedInputWrap({ className, ...props }: React.ComponentProps<"span">) {
@@ -210,8 +209,8 @@ function InputAdornment({ className, side, ...props }: React.ComponentProps<"spa
   return (
     <span
       className={cn(
-        "pointer-events-none absolute top-1/2 -translate-y-1/2 text-[0.82rem] font-bold text-muted-foreground",
-        side === "left" ? "left-2.5" : "right-2.5",
+        "pointer-events-none absolute top-1/2 -translate-y-1/2 text-[0.82rem] font-semibold text-muted-foreground",
+        side === "left" ? "left-3.5" : "right-3.5",
         className
       )}
       {...props}
@@ -222,7 +221,7 @@ function InputAdornment({ className, side, ...props }: React.ComponentProps<"spa
 function NumberInput({ className, prefix, suffix, ...props }: React.ComponentProps<typeof Input> & { prefix?: string; suffix?: string }) {
   return (
     <Input
-      className={cn(prefix && "pl-9", suffix && "pr-8", className)}
+      className={cn(prefix && "pl-10", suffix && "pr-10", className)}
       type="number"
       {...props}
     />
@@ -230,7 +229,7 @@ function NumberInput({ className, prefix, suffix, ...props }: React.ComponentPro
 }
 
 function Actions({ className, ...props }: React.ComponentProps<"div">) {
-  return <div className={cn("flex flex-wrap items-center gap-2", className)} {...props} />;
+  return <div className={cn("flex flex-wrap items-center gap-3 pt-1", className)} {...props} />;
 }
 
 type FieldProps = {

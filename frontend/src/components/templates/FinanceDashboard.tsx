@@ -18,29 +18,11 @@ import { useCallback, useEffect, useMemo, useState, type FormEvent } from "react
 import { Link as RouterLink, useNavigate } from "react-router-dom";
 import {
   CalendarDays,
-  Car,
   CheckCircle2,
   ChevronDown,
   ChevronLeft,
   ChevronRight,
-  CircleDollarSign,
-  CreditCard,
-  Dumbbell,
-  Gamepad2,
-  Gift,
-  GraduationCap,
-  HeartPulse,
-  House,
-  Landmark,
-  PiggyBank,
-  Plane,
-  Shirt,
-  ShoppingCart,
-  Smartphone,
   Tag,
-  Utensils,
-  Zap,
-  type LucideIcon,
 } from "lucide-react";
 import { Card as UiCard, CardContent, CardHeader, CardTitle } from "@/components/atoms/card";
 import { Button } from "@/components/atoms/Button";
@@ -78,6 +60,8 @@ import {
 } from "@/components/moleculas/TableColumns";
 import { formatDate } from "@/lib/format";
 import { ColorPicker } from "@/components/moleculas/ColorPicker";
+import { CategoryMultiSelect } from "@/components/moleculas/CategoryMultiSelect";
+import { PaymentStatusSelect } from "@/components/moleculas/PaymentStatusSelect";
 import {
   Table,
   TableBody,
@@ -110,7 +94,9 @@ import {
 import { incomeHasUpcomingReceipt, buildIncomeInstallments, incomeIsInstallmentPlan, compareIncomesByRecurrenceType, incomeInstallmentPlanTotal, incomeInstallmentRemainingTotal } from "@/lib/income-receipts";
 import type { Link } from "@/types/hateoas";
 import { hrefForTab, type DashboardTab } from "@/lib/navigation";
+import { getInstallmentProgress, installmentIsFinished } from "@/lib/installment-progress";
 import { paymentMethodLabel, type PaymentMethod } from "@/lib/payment-method";
+import { categoryIconOptions, getCategoryIcon } from "@/lib/category-icons";
 import { cn } from "@/lib/utils";
 import styles from "./FinanceDashboard.module.css";
 
@@ -375,27 +361,6 @@ function toCrudPagination<T>(pagination: ReturnType<typeof usePagination<T>>): C
   };
 }
 
-const categoryIconOptions: Array<{ name: string; label: string; icon: LucideIcon }> = [
-  { name: "CircleDollarSign", label: "Dinheiro", icon: CircleDollarSign },
-  { name: "ShoppingCart", label: "Mercado", icon: ShoppingCart },
-  { name: "Utensils", label: "Comida", icon: Utensils },
-  { name: "House", label: "Casa", icon: House },
-  { name: "Car", label: "Carro", icon: Car },
-  { name: "HeartPulse", label: "Saúde", icon: HeartPulse },
-  { name: "GraduationCap", label: "Estudos", icon: GraduationCap },
-  { name: "Gamepad2", label: "Lazer", icon: Gamepad2 },
-  { name: "Plane", label: "Viagem", icon: Plane },
-  { name: "Shirt", label: "Roupas", icon: Shirt },
-  { name: "Dumbbell", label: "Fitness", icon: Dumbbell },
-  { name: "PiggyBank", label: "Reserva", icon: PiggyBank },
-  { name: "Landmark", label: "Banco", icon: Landmark },
-  { name: "CreditCard", label: "Cartão", icon: CreditCard },
-  { name: "Smartphone", label: "Serviços", icon: Smartphone },
-  { name: "Zap", label: "Contas", icon: Zap },
-  { name: "Gift", label: "Presentes", icon: Gift },
-  { name: "Tag", label: "Outros", icon: Tag },
-];
-
 const categoryColorOptions = [
   "#10b981",
   "#14b8a6",
@@ -502,10 +467,6 @@ function invoiceDueDate(invoice: Invoice) {
   return new Date(invoice.year, monthIndex, dueDay, 12, 0, 0, 0);
 }
 
-function iconForCategory(category?: Pick<Category, "icon"> | null) {
-  return categoryIconOptions.find((option) => option.name === category?.icon)?.icon ?? Tag;
-}
-
 function asRecord(item: unknown): Record<string, unknown> {
   return item && typeof item === "object" ? (item as Record<string, unknown>) : {};
 }
@@ -539,6 +500,7 @@ export function FinanceDashboard({ initialTab = "overview" }: { initialTab?: Tab
   const [appliedFilters, setAppliedFilters] = useState<Partial<Record<CrudResource, ResourceFilters>>>({});
   const [filteringResource, setFilteringResource] = useState<CrudResource | null>(null);
   const [showPastIncomes, setShowPastIncomes] = useState(false);
+  const [showFinishedInstallments, setShowFinishedInstallments] = useState(false);
   const [invoiceMonth, setInvoiceMonth] = useState(() => {
     const today = new Date();
     return new Date(today.getFullYear(), today.getMonth(), 1);
@@ -756,14 +718,18 @@ export function FinanceDashboard({ initialTab = "overview" }: { initialTab?: Tab
     notify({ title: "Registro excluído", type: "success" });
   }
 
-  async function toggleFixedExpensePayment(expense: FixedExpense) {
+  async function setFixedExpensePayment(expense: FixedExpense, nextIsPaid: boolean) {
     const currentDate = new Date();
     const month = currentDate.getMonth() + 1;
     const year = currentDate.getFullYear();
     const currentPayment = expense.payments?.find(
       (payment) => payment.month === month && payment.year === year
     );
-    const nextIsPaid = !currentPayment?.isPaid;
+
+    if (Boolean(currentPayment?.isPaid) === nextIsPaid) {
+      return;
+    }
+
     const toastId = `fixed-payment-${expense.id}`;
 
     const paymentLink = fixedExpensePaymentLink(meLinks?.[COLLECTION_REL.fixed]?.href, expense.id);
@@ -858,7 +824,6 @@ export function FinanceDashboard({ initialTab = "overview" }: { initialTab?: Tab
     [data.advice?.categoryAllocations, totals?.balanceNow]
   );
 
-  const activeTabLabel = tabs.find((tab) => tab.id === activeTab)?.label ?? "Dashboard";
   const activeFormResource = editing?.resource ?? creating;
   const shouldShowFormScreen = Boolean(activeFormResource);
 
@@ -879,6 +844,15 @@ export function FinanceDashboard({ initialTab = "overview" }: { initialTab?: Tab
     [data.incomes, showPastIncomes]
   );
 
+  const visibleInstallments = useMemo(
+    () =>
+      data.installments.filter(
+        (installment) =>
+          showFinishedInstallments || !installmentIsFinished(installment, data.invoices)
+      ),
+    [data.installments, data.invoices, showFinishedInstallments]
+  );
+
   const timelineInvoices = useMemo(
     () =>
       data.invoices
@@ -891,27 +865,37 @@ export function FinanceDashboard({ initialTab = "overview" }: { initialTab?: Tab
     [data.invoices, invoiceMonth]
   );
 
-  const cardsPagination = usePagination(data.cards, { resetKey: collectionFilterResetKey(resourceAppliedFilters("cards")) });
+  const cardsPagination = usePagination(data.cards, {
+    resetKey: collectionFilterResetKey(resourceAppliedFilters("cards")),
+    screenKey: "cards",
+  });
   const categoriesPagination = usePagination(data.categories, {
     resetKey: collectionFilterResetKey(resourceAppliedFilters("categories")),
+    screenKey: "categories",
   });
   const incomesPagination = usePagination(visibleIncomes, {
     resetKey: `${collectionFilterResetKey(resourceAppliedFilters("incomes"))}&past=${showPastIncomes}`,
+    screenKey: "incomes",
   });
   const transactionsPagination = usePagination(data.transactions, {
     resetKey: collectionFilterResetKey(resourceAppliedFilters("transactions")),
+    screenKey: "transactions",
   });
   const fixedPagination = usePagination(data.fixedExpenses, {
     resetKey: collectionFilterResetKey(resourceAppliedFilters("fixed")),
+    screenKey: "fixed",
   });
-  const installmentsPagination = usePagination(data.installments, {
-    resetKey: collectionFilterResetKey(resourceAppliedFilters("installments")),
+  const installmentsPagination = usePagination(visibleInstallments, {
+    resetKey: `${collectionFilterResetKey(resourceAppliedFilters("installments"))}&finished=${showFinishedInstallments}`,
+    screenKey: "installments",
   });
   const invoicesPagination = usePagination(timelineInvoices, {
     resetKey: `${collectionFilterResetKey(resourceAppliedFilters("invoices"))}&month=${invoiceMonth.getFullYear()}-${invoiceMonth.getMonth()}`,
+    screenKey: "invoices",
   });
   const debtsPagination = usePagination(data.debts, {
     resetKey: collectionFilterResetKey(resourceAppliedFilters("debts")),
+    screenKey: "debts",
   });
 
   const fixedExpensesSummary = useMemo(
@@ -985,19 +969,7 @@ export function FinanceDashboard({ initialTab = "overview" }: { initialTab?: Tab
 
   return (
     <div className={styles.page}>
-      <div className={styles.pageHeader}>
-        <div>
-          <div className={styles.eyebrow}>{activeTab === "overview" ? "Dashboard" : activeTabLabel}</div>
-          <h1 className={styles.title}>{activeTab === "overview" ? "Visão geral" : activeTabLabel}</h1>
-        </div>
-      </div>
-
-      {shouldShowFormScreen && activeFormResource ? (
-        <Modal onClose={closeForm}>
-          <FormScreen onBack={closeForm}>{renderForm(activeFormResource)}</FormScreen>
-        </Modal>
-      ) : (
-        <>
+      <>
       {activeTab === "overview" && totals ? (
         <section className={dashboardStyles.topRow}>
           <BalanceHero
@@ -1166,7 +1138,7 @@ export function FinanceDashboard({ initialTab = "overview" }: { initialTab?: Tab
                 </StyledSelect>
               </Field>
               <Field label="Categoria">
-                <CategorySelect categories={data.categories} onChange={(categoryId) => updateDraftFilters("transactions", { categoryId })} value={transactionsFilter.categoryId} />
+                <CategoryMultiSelect categories={data.categories} onChange={(categoryId) => updateDraftFilters("transactions", { categoryId })} value={transactionsFilter.categoryId} />
               </Field>
             </>
           }
@@ -1195,7 +1167,7 @@ export function FinanceDashboard({ initialTab = "overview" }: { initialTab?: Tab
           extraFilters={
             <>
               <Field label="Categoria">
-                <CategorySelect categories={data.categories} onChange={(categoryId) => updateDraftFilters("debts", { categoryId })} value={debtsFilter.categoryId} />
+                <CategoryMultiSelect categories={data.categories} onChange={(categoryId) => updateDraftFilters("debts", { categoryId })} value={debtsFilter.categoryId} />
               </Field>
               <Field label="Status">
                 <StyledSelect
@@ -1266,7 +1238,7 @@ export function FinanceDashboard({ initialTab = "overview" }: { initialTab?: Tab
                 <CardSelect cards={data.cards} onChange={(cardId) => updateDraftFilters("installments", { cardId })} value={installmentsFilter.cardId} />
               </Field>
               <Field label="Categoria">
-                <CategorySelect categories={data.categories} onChange={(categoryId) => updateDraftFilters("installments", { categoryId })} value={installmentsFilter.categoryId} />
+                <CategoryMultiSelect categories={data.categories} onChange={(categoryId) => updateDraftFilters("installments", { categoryId })} value={installmentsFilter.categoryId} />
               </Field>
             </>
           }
@@ -1278,11 +1250,43 @@ export function FinanceDashboard({ initialTab = "overview" }: { initialTab?: Tab
           onQueryChange={(query) => updateDraftFilters("installments", { q: query })}
           pagination={toCrudPagination(installmentsPagination)}
           query={installmentsFilter.q}
+          recordsToolbar={
+            <button
+              aria-checked={showFinishedInstallments}
+              aria-label="Mostrar finalizadas"
+              className="inline-flex items-center gap-2"
+              onClick={() => setShowFinishedInstallments((current) => !current)}
+              role="switch"
+              type="button"
+            >
+              <span
+                aria-hidden
+                className={cn(
+                  "relative inline-flex h-5 w-9 shrink-0 rounded-full transition-colors",
+                  showFinishedInstallments ? "bg-primary" : "bg-muted"
+                )}
+              >
+                <span
+                  className={cn(
+                    "absolute top-0.5 left-0.5 size-4 rounded-full bg-background shadow transition-transform",
+                    showFinishedInstallments && "translate-x-4"
+                  )}
+                />
+              </span>
+              <span className="text-sm text-muted-foreground">Mostrar finalizadas</span>
+            </button>
+          }
           title="Parcelamentos"
         >
           <InstallmentsTable
             collectionLinks={collectionLinks.installments}
+            emptyMessage={
+              visibleInstallments.length === 0 && data.installments.length > 0 && !showFinishedInstallments
+                ? "Nenhum parcelamento ativo. Ative «Mostrar finalizadas» para ver os concluídos."
+                : undefined
+            }
             installments={installmentsPagination.pageItems}
+            invoices={data.invoices}
             onEdit={(item) => edit("installments", asRecord(item))}
             onDelete={(id) => remove("installments", id)}
           />
@@ -1296,17 +1300,7 @@ export function FinanceDashboard({ initialTab = "overview" }: { initialTab?: Tab
           extraFilters={
             <>
               <Field label="Categoria">
-                <CategorySelect categories={data.categories} onChange={(categoryId) => updateDraftFilters("fixed", { categoryId })} value={fixedFilter.categoryId} />
-              </Field>
-              <Field label="Status">
-                <StyledSelect
-                                    onChange={(event) => updateDraftFilters("fixed", { active: event.target.value })}
-                  value={fixedFilter.active}
-                >
-                  <option value="">Todos</option>
-                  <option value="true">Ativo</option>
-                  <option value="false">Inativo</option>
-                </StyledSelect>
+                <CategoryMultiSelect categories={data.categories} onChange={(categoryId) => updateDraftFilters("fixed", { categoryId })} value={fixedFilter.categoryId} />
               </Field>
             </>
           }
@@ -1326,7 +1320,7 @@ export function FinanceDashboard({ initialTab = "overview" }: { initialTab?: Tab
             markPaymentAvailable={fixedPaymentAvailable}
             onEdit={(item) => edit("fixed", asRecord(item))}
             onDelete={(id) => remove("fixed", id)}
-            onTogglePaid={toggleFixedExpensePayment}
+            onPaymentChange={setFixedExpensePayment}
             summary={fixedExpensesSummary}
           />
         </CrudPanel>
@@ -1402,8 +1396,13 @@ export function FinanceDashboard({ initialTab = "overview" }: { initialTab?: Tab
           />
         </CrudPanel>
       ) : null}
-        </>
-      )}
+      </>
+
+      {shouldShowFormScreen && activeFormResource ? (
+        <Modal onClose={closeForm}>
+          <FormScreen onBack={closeForm}>{renderForm(activeFormResource)}</FormScreen>
+        </Modal>
+      ) : null}
     </div>
   );
 }
@@ -1423,9 +1422,18 @@ function Overview({
   collectionLinks: CollectionLinksState;
   onEdit: (resource: Tab, item: unknown) => void;
 }) {
-  const transactionsPagination = usePagination(transactions, { resetKey: "overview-transactions" });
-  const invoicesPagination = usePagination(invoices, { resetKey: "overview-invoices" });
-  const installmentsPagination = usePagination(installments, { resetKey: "overview-installments" });
+  const transactionsPagination = usePagination(transactions, {
+    resetKey: "overview-transactions",
+    screenKey: "overview-transactions",
+  });
+  const invoicesPagination = usePagination(invoices, {
+    resetKey: "overview-invoices",
+    screenKey: "overview-invoices",
+  });
+  const installmentsPagination = usePagination(installments, {
+    resetKey: "overview-installments",
+    screenKey: "overview-installments",
+  });
 
   return (
     <div className={styles.overviewStack}>
@@ -1538,6 +1546,7 @@ function Overview({
               collectionLinks={collectionLinks.installments}
               compact
               installments={installmentsPagination.pageItems}
+              invoices={invoices}
               onEdit={(item) => onEdit("installments", item)}
             />
             <TablePagination
@@ -1700,7 +1709,10 @@ function IncomeForm(props: {
   return (
     <Form key={text(editing, "id", "new")} onSubmit={handleSubmit}>
       <input name="isRecurring" type="hidden" value={recurrenceType === "NONE" ? "false" : "true"} />
-      <Field label="Nome"><StyledInput name="description" defaultValue={text(editing, "description")} required /></Field>
+      <FieldGroup>
+        <Field label="Nome"><StyledInput name="description" defaultValue={text(editing, "description")} required /></Field>
+        <Field label="Valor"><MoneyInput name="amount" step="0.01" defaultValue={numberText(editing, "amount")} required /></Field>
+      </FieldGroup>
       <Field fullWidth label="Descrição (opcional)">
         <Textarea
           className="min-h-20 resize-y"
@@ -1710,7 +1722,6 @@ function IncomeForm(props: {
         />
       </Field>
       <FieldGroup>
-        <Field label="Valor"><MoneyInput name="amount" step="0.01" defaultValue={numberText(editing, "amount")} required /></Field>
         <Field label="Recorrência">
           <StyledSelect
                         name="recurrenceType"
@@ -1724,11 +1735,11 @@ function IncomeForm(props: {
             <option value="YEARLY">Anual</option>
           </StyledSelect>
         </Field>
-      </FieldGroup>
-      <FieldGroup>
         {recurrenceType === "NONE" ? (
           <Field label="Data"><StyledInput name="date" type="date" defaultValue={dateInput(text(editing, "date"))} required /></Field>
         ) : null}
+      </FieldGroup>
+      <FieldGroup>
         {showGenericStart ? (
           <Field label={recurrenceType === "WEEKLY" ? weeklyStartLabel : "Início"}>
             <StyledInput name="date" type="date" defaultValue={dateInput(text(editing, "date"))} required />
@@ -2207,7 +2218,7 @@ function CategoriesTable({
       <TableBody>
         {categories.map((category) => {
           const allocation = allocations.find((item) => item.id === category.id);
-          const CategoryIcon = iconForCategory(category);
+          const CategoryIcon = getCategoryIcon(category.icon);
           return (
             <TableRow key={category.id}>
               <TextCell>
@@ -2472,7 +2483,7 @@ function TransactionsTable({
               {transaction.category ? (
                 <CategoryTag
                   color={transaction.category.color}
-                  icon={iconForCategory(transaction.category)}
+                  icon={getCategoryIcon(transaction.category?.icon)}
                   name={transaction.category.name}
                 />
               ) : (
@@ -2525,7 +2536,7 @@ function FixedExpensesTable({
   markPaymentAvailable,
   onEdit,
   onDelete,
-  onTogglePaid,
+  onPaymentChange,
   summary,
 }: {
   expenses: FixedExpense[];
@@ -2533,7 +2544,7 @@ function FixedExpensesTable({
   markPaymentAvailable: boolean;
   onEdit: (item: FixedExpense) => void;
   onDelete: (id: string) => void;
-  onTogglePaid: (item: FixedExpense) => void;
+  onPaymentChange: (item: FixedExpense, isPaid: boolean) => void;
   summary?: { count: number; total: number };
 }) {
   const total = summary?.total ?? expenses.reduce((sum, expense) => sum + fixedExpenseEffectiveAmount(expense), 0);
@@ -2578,7 +2589,7 @@ function FixedExpensesTable({
               <TextCell>
                 <CategoryTag
                   color={expense.category.color}
-                  icon={iconForCategory(expense.category)}
+                  icon={getCategoryIcon(expense.category?.icon)}
                   name={expense.category.name}
                 />
               </TextCell>
@@ -2592,15 +2603,10 @@ function FixedExpensesTable({
               </TextCell>
               <TableCell>
                 {markPaymentAvailable && canMarkFixedPayment(expense) ? (
-                  <Button
-                    className={`${styles.paymentToggle} ${isPaid ? styles.paymentTogglePaid : ""}`}
-                    onClick={() => onTogglePaid(expense)}
-                    type="button"
-                    variant={isPaid ? "secondary" : "alert"}
-                  >
-                    <CheckCircle2 size={14} />
-                    {isPaid ? "Pago" : "Pendente"}
-                  </Button>
+                  <PaymentStatusSelect
+                    isPaid={isPaid}
+                    onChange={(nextIsPaid) => onPaymentChange(expense, nextIsPaid)}
+                  />
                 ) : (
                   <span className={isPaid ? "badge badge-success" : "badge badge-warning"}>
                     {isPaid ? "Pago" : "Pendente"}
@@ -2653,22 +2659,20 @@ function InstallmentPaymentCell({ installment }: { installment: Installment }) {
 
   return (
     <TextCell>
-      <span className="badge">{paymentMethodLabel(installment.paymentMethod)}</span>
+      <CardTag color="#111827" name={paymentMethodLabel(installment.paymentMethod)} />
       {note ? <div className="mt-1 max-w-[11rem] text-xs leading-snug text-muted-foreground">{note}</div> : null}
     </TextCell>
   );
 }
 
 function InstallmentProgressCell({
-  current,
-  total,
+  installment,
+  invoices,
 }: {
-  current: number;
-  total: number;
+  installment: Installment;
+  invoices: Invoice[];
 }) {
-  const paid = Math.max(0, current - 1);
-  const remaining = Math.max(0, total - current + 1);
-  const progress = total > 0 ? Math.min(100, (paid / total) * 100) : 0;
+  const { current, total, remaining, progress } = getInstallmentProgress(installment, invoices);
 
   return (
     <TextCell>
@@ -2689,18 +2693,22 @@ function InstallmentProgressCell({
 
 function InstallmentsTable({
   installments,
+  invoices,
   collectionLinks,
   compact,
+  emptyMessage,
   onEdit,
   onDelete,
 }: {
   installments: Installment[];
+  invoices: Invoice[];
   collectionLinks?: Record<string, Link>;
   compact?: boolean;
+  emptyMessage?: string;
   onEdit: (item: Installment) => void;
   onDelete?: (id: string) => void;
 }) {
-  if (!installments.length) return <EmptyTableState />;
+  if (!installments.length) return <EmptyTableState message={emptyMessage} />;
   return (
     <Table>
       <TableHeader>
@@ -2726,7 +2734,7 @@ function InstallmentsTable({
               <TextCell>
                 <CategoryTag
                   color={installment.category.color}
-                  icon={iconForCategory(installment.category)}
+                  icon={getCategoryIcon(installment.category?.icon)}
                   name={installment.category.name}
                 />
               </TextCell>
@@ -2736,11 +2744,8 @@ function InstallmentsTable({
                 value={installment.amountPerInstallment}
               />
               <InstallmentPaymentCell installment={installment} />
-              <InstallmentProgressCell
-                current={installment.currentInstallment}
-                total={installment.totalInstallments}
-              />
-              <DateCell value={end.toISOString()} />
+              <InstallmentProgressCell installment={installment} invoices={invoices} />
+              <MonthYearCell month={end.getMonth() + 1} year={end.getFullYear()} />
               <ActionsCell
                 onDelete={
                   compact || !onDelete || !collectionLinks || !itemAllowsDelete("installments", asRecord(installment), collectionLinks)
@@ -2982,7 +2987,7 @@ function DebtsTable({
               {debt.category ? (
                 <CategoryTag
                   color={debt.category.color}
-                  icon={iconForCategory(debt.category)}
+                  icon={getCategoryIcon(debt.category?.icon)}
                   name={debt.category.name}
                 />
               ) : (

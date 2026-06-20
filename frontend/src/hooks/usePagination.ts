@@ -1,15 +1,35 @@
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 
-import { DEFAULT_PAGE_SIZE, getTotalPages, paginateSlice } from "@/lib/pagination";
+import {
+  DEFAULT_PAGE_SIZE,
+  getTotalPages,
+  paginateSlice,
+  readStoredPageSize,
+  writeStoredPageSize,
+} from "@/lib/pagination";
 
 type UsePaginationOptions = {
   pageSize?: number;
   resetKey?: string;
+  screenKey?: string;
 };
 
 export function usePagination<T>(items: T[], options?: UsePaginationOptions) {
   const [page, setPage] = useState(1);
-  const [pageSize, setPageSize] = useState(options?.pageSize ?? DEFAULT_PAGE_SIZE);
+  const [pageSize, setPageSizeState] = useState(() => {
+    const fallback = options?.pageSize ?? DEFAULT_PAGE_SIZE;
+    return options?.screenKey ? readStoredPageSize(options.screenKey, fallback) : fallback;
+  });
+
+  const setPageSize = useCallback(
+    (nextPageSize: number) => {
+      setPageSizeState(nextPageSize);
+      if (options?.screenKey) {
+        writeStoredPageSize(options.screenKey, nextPageSize);
+      }
+    },
+    [options?.screenKey]
+  );
 
   useEffect(() => {
     setPage(1);

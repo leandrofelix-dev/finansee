@@ -5,7 +5,7 @@ import { collectionResponse, resourceResponse } from "../../hateoas/types.js";
 import { requireAuth } from "../../middleware/require-auth.js";
 import { AppError } from "../../middleware/error-handler.js";
 import { asyncHandler, optionalId, serialize, toBool } from "../../utils/helpers.js";
-import { getQueryString, textContains } from "../../utils/collection-filters.js";
+import { getQueryString, getQueryStringList, categoryIdFilter, textContains } from "../../utils/collection-filters.js";
 
 export const transactionsRouter = Router();
 
@@ -17,7 +17,7 @@ transactionsRouter.get(
     const miscOnly = toBool(req.query.miscOnly);
     const q = getQueryString(req, "q");
     const type = getQueryString(req, "type");
-    const categoryId = getQueryString(req, "categoryId");
+    const categoryIds = getQueryStringList(req, "categoryId");
     const cardId = getQueryString(req, "cardId");
 
     const transactions = await prisma.transaction.findMany({
@@ -25,7 +25,7 @@ transactionsRouter.get(
         userId: req.user!.id,
         ...(miscOnly ? { installmentId: null } : {}),
         ...(type ? { type: type as "INFLOW" | "OUTFLOW" } : {}),
-        ...(categoryId ? { categoryId } : {}),
+        ...categoryIdFilter(categoryIds),
         ...(cardId ? { cardId } : {}),
         ...(q
           ? {
