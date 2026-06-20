@@ -1,3 +1,4 @@
+import type { InstallmentParcel } from "@/lib/installment-progress";
 import type { PaymentMethod } from "@/lib/payment-method";
 
 export type InstallmentTimelineItem = {
@@ -13,6 +14,7 @@ export type InstallmentTimelineItem = {
   cardId?: string | null;
   card?: { name: string; color: string; dueDay?: number } | null;
   category: { name: string; color: string };
+  parcels?: InstallmentParcel[];
 };
 
 export type InstallmentSpan = {
@@ -136,7 +138,58 @@ export function getYearMonths(year: number): TimelineMonthColumn[] {
   }));
 }
 
-export function layoutInstallmentInYear(span: InstallmentSpan, year: number): YearBarLayout {
+function parcelMonthIndex(parcel: InstallmentParcel) {
+  return parcel.year * 12 + (parcel.month - 1);
+}
+
+function findParcelForMonthIndex(parcels: InstallmentParcel[], index: number) {
+  return parcels.find((parcel) => parcelMonthIndex(parcel) === index);
+}
+
+function buildSegmentsFromParcels(
+  parcels: InstallmentParcel[],
+  visibleStart: number,
+  visibleEnd: number,
+  year: number
+) {
+  const yearStart = monthIndex(new Date(year, 0, 1));
+  const segments: YearBarSegment[] = [];
+  let currentKind: YearBarSegment["kind"] | null = null;
+  let segmentStart = visibleStart;
+
+  for (let index = visibleStart; index <= visibleEnd; index += 1) {
+    const parcel = findParcelForMonthIndex(parcels, index);
+    const kind: YearBarSegment["kind"] = parcel?.isPaid ? "paid" : "remaining";
+
+    if (currentKind !== kind) {
+      if (currentKind !== null && segmentStart <= index - 1) {
+        segments.push({
+          colStart: segmentStart - yearStart + 1,
+          colEnd: index - yearStart + 1,
+          kind: currentKind,
+        });
+      }
+      currentKind = kind;
+      segmentStart = index;
+    }
+  }
+
+  if (currentKind !== null && segmentStart <= visibleEnd) {
+    segments.push({
+      colStart: segmentStart - yearStart + 1,
+      colEnd: visibleEnd - yearStart + 2,
+      kind: currentKind,
+    });
+  }
+
+  return segments;
+}
+
+export function layoutInstallmentInYear(
+  span: InstallmentSpan,
+  year: number,
+  parcels: InstallmentParcel[] = []
+): YearBarLayout {
   const yearStart = monthIndex(new Date(year, 0, 1));
   const yearEnd = monthIndex(new Date(year, 11, 1));
   const firstIndex = monthIndex(span.firstMonth);
@@ -154,6 +207,19 @@ export function layoutInstallmentInYear(span: InstallmentSpan, year: number): Ye
 
   const visibleStart = clampMonthToYear(span.firstMonth, year);
   const visibleEnd = clampMonthToYear(span.lastMonth, year);
+
+  if (parcels.length > 0) {
+    const paidCount = parcels.filter((parcel) => parcel.isPaid).length;
+    const remainingCount = parcels.length - paidCount;
+
+    return {
+      span,
+      visible: true,
+      segments: buildSegmentsFromParcels(parcels, visibleStart, visibleEnd, year),
+      progressLabel: `${paidCount} pagas · ${remainingCount} restantes`,
+    };
+  }
+
   const paidEnd = Math.min(visibleEnd, remainingIndex - 1);
   const segments: YearBarSegment[] = [];
 
@@ -206,8 +272,10 @@ export function monthlyCommitmentInYear(installments: InstallmentTimelineItem[],
 }
 
 export function activeInstallmentsInYear(installments: InstallmentTimelineItem[], year: number) {
-  return installments.filter((installment) => layoutInstallmentInYear(getInstallmentSpan(installment), year).visible)
-    .length;
+  return installments.filter(
+    (installment) =>
+      layoutInstallmentInYear(getInstallmentSpan(installment), year, installment.parcels ?? []).visible
+  ).length;
 }
 
 export function formatMonthYearShort(date: Date) {

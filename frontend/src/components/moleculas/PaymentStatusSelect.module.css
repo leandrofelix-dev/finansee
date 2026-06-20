@@ -16,6 +16,14 @@
   filter: brightness(0.97);
 }
 
+.triggerReadOnly {
+  cursor: default;
+}
+
+.triggerReadOnly:hover {
+  filter: none;
+}
+
 .triggerPending {
   border-color: color-mix(in srgb, rgb(240, 179, 45) 42%, var(--fynix-warning));
   background: var(--fynix-warning);

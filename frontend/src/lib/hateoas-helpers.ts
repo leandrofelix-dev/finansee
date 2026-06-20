@@ -35,6 +35,12 @@ export function itemCrudLinks(collectionLinks: Record<string, Link> | undefined,
   };
 }
 
+export function installmentPaymentLink(collectionHref: string | undefined, id: string): Link | null {
+  const base = collectionHref?.replace(/\/$/, "");
+  if (!base) return null;
+  return { href: `${base}/${id}/payments`, method: "PUT" };
+}
+
 export function fixedExpensePaymentLink(collectionHref: string | undefined, id: string): Link | null {
   const base = collectionHref?.replace(/\/$/, "");
   if (!base) return null;
@@ -60,6 +66,10 @@ export function canItemDelete(resource: CrudResourceKey, item: Record<string, un
   if (resource === "invoices" && item.status === "PAGA") return false;
   if (resource === "debts" && item.isPaid === true) return false;
   return true;
+}
+
+export function canMarkInstallmentPayment(item: { paymentMethod?: string }) {
+  return item.paymentMethod === "CASH";
 }
 
 export function canMarkFixedPayment(item: { isActive?: boolean }) {

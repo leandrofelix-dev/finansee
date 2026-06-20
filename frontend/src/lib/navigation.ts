@@ -49,6 +49,23 @@ export function hrefForTab(tab: DashboardTab) {
   return tabToHref[tab];
 }
 
+export function hrefForInvoice(params: {
+  invoiceId: string;
+  month: number;
+  year: number;
+  cardId?: string | null;
+}) {
+  const search = new URLSearchParams({
+    invoiceId: params.invoiceId,
+    month: String(params.month),
+    year: String(params.year),
+  });
+  if (params.cardId) {
+    search.set("cardId", params.cardId);
+  }
+  return `${tabToHref.invoices}?${search.toString()}`;
+}
+
 export function isLinkActive(pathname: string, href: string, exact = false) {
   if (href === "/" || exact) {
     return pathname === href;

@@ -77,6 +77,9 @@ export const openapiSpec = {
       put: { tags: ["Installments"], summary: "Update installment" },
       delete: { tags: ["Installments"], summary: "Delete installment" },
     },
+    "/installments/{id}/payments": {
+      put: { tags: ["Installments"], summary: "Mark cash installment parcel as paid or pending" },
+    },
     "/invoices": {
       get: { tags: ["Invoices"], summary: "List invoices" },
       post: { tags: ["Invoices"], summary: "Upsert invoice" },

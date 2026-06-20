@@ -15,15 +15,36 @@ const options = [
 export function PaymentStatusSelect({
   isPaid,
   onChange,
+  readOnly = false,
 }: {
   isPaid: boolean;
-  onChange: (isPaid: boolean) => void;
+  onChange?: (isPaid: boolean) => void;
+  readOnly?: boolean;
 }) {
   const [open, setOpen] = useState(false);
   const currentLabel = isPaid ? "Pago" : "Pendente";
 
+  if (readOnly) {
+    return (
+      <span
+        aria-label={`Status: ${currentLabel}`}
+        className={cn(
+          styles.trigger,
+          isPaid ? styles.triggerPaid : styles.triggerPending,
+          styles.triggerReadOnly
+        )}
+      >
+        <CheckCircle2
+          className={isPaid ? styles.triggerIconPaid : styles.triggerIconPending}
+          size={12}
+        />
+        <span>{currentLabel}</span>
+      </span>
+    );
+  }
+
   function selectStatus(nextIsPaid: boolean) {
-    onChange(nextIsPaid);
+    onChange?.(nextIsPaid);
     setOpen(false);
   }
 

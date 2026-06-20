@@ -67,6 +67,25 @@ export function installmentLinks(id?: string): Record<string, ReturnType<typeof 
   return crudLinks("/installments", id);
 }
 
+export function installmentResource(id: string, paymentMethod: string) {
+  const links = installmentLinks(id);
+  const actions: Action[] = [];
+
+  if (paymentMethod === "CASH") {
+    actions.push({
+      name: "mark-payment",
+      href: apiPath(`/installments/${id}/payments`),
+      method: "PUT",
+      fields: [
+        { name: "installmentNumber", type: "integer", required: true },
+        { name: "isPaid", type: "boolean", required: true },
+      ],
+    });
+  }
+
+  return { links, actions };
+}
+
 export function fixedExpenseResource(id: string, isActive = true) {
   const self = apiPath(`/fixed-expenses/${id}`);
   const links = {

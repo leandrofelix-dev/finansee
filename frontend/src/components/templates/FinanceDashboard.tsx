@@ -2,10 +2,12 @@ import { followLink } from "@/lib/api-client";
 import {
   COLLECTION_REL,
   canMarkFixedPayment,
+  canMarkInstallmentPayment,
   collectionAllowsCreate,
   fetchCollection,
   fetchResource,
   fixedExpensePaymentLink,
+  installmentPaymentLink,
   itemAllowsDelete,
   itemAllowsUpdate,
   itemCrudLinks,
@@ -15,7 +17,7 @@ import {
 import { apiFetchJson } from "@/lib/api-helpers";
 import { useApiDiscovery } from "@/context/ApiDiscoveryContext";
 import { useCallback, useEffect, useMemo, useState, type FormEvent } from "react";
-import { Link as RouterLink, useNavigate } from "react-router-dom";
+import { Link as RouterLink, useNavigate, useSearchParams } from "react-router-dom";
 import {
   CalendarDays,
   CheckCircle2,
@@ -58,7 +60,7 @@ import {
   StatusCell,
   TextCell,
 } from "@/components/moleculas/TableColumns";
-import { formatDate } from "@/lib/format";
+import { formatDate, formatMonthYear } from "@/lib/format";
 import { ColorPicker } from "@/components/moleculas/ColorPicker";
 import { CategoryMultiSelect } from "@/components/moleculas/CategoryMultiSelect";
 import { PaymentStatusSelect } from "@/components/moleculas/PaymentStatusSelect";
@@ -93,8 +95,13 @@ import {
 } from "@/lib/collection-filters";
 import { incomeHasUpcomingReceipt, buildIncomeInstallments, incomeIsInstallmentPlan, compareIncomesByRecurrenceType, incomeInstallmentPlanTotal, incomeInstallmentRemainingTotal } from "@/lib/income-receipts";
 import type { Link } from "@/types/hateoas";
-import { hrefForTab, type DashboardTab } from "@/lib/navigation";
-import { getInstallmentProgress, installmentIsFinished } from "@/lib/installment-progress";
+import { hrefForInvoice, hrefForTab, type DashboardTab } from "@/lib/navigation";
+import {
+  getInstallmentParcels,
+  getInstallmentProgress,
+  installmentIsFinished,
+  type InstallmentParcel,
+} from "@/lib/installment-progress";
 import { paymentMethodLabel, type PaymentMethod } from "@/lib/payment-method";
 import { categoryIconOptions, getCategoryIcon } from "@/lib/category-icons";
 import { cn } from "@/lib/utils";
@@ -172,6 +179,7 @@ type Installment = {
   card?: Card | null;
   categoryId: string;
   category: Category;
+  parcels?: InstallmentParcel[];
 };
 
 type Transaction = {
@@ -489,6 +497,7 @@ function booleanText(item: Record<string, unknown>, key: string, fallback = "fal
 
 export function FinanceDashboard({ initialTab = "overview" }: { initialTab?: Tab }) {
   const navigate = useNavigate();
+  const [searchParams, setSearchParams] = useSearchParams();
   const navigation = useDashboardNavigation();
   const { links: meLinks, reload: reloadDiscovery } = useApiDiscovery();
   const [activeTab, setActiveTab] = useState<Tab>(() => visibleTabFor(initialTab));
@@ -505,6 +514,7 @@ export function FinanceDashboard({ initialTab = "overview" }: { initialTab?: Tab
     const today = new Date();
     return new Date(today.getFullYear(), today.getMonth(), 1);
   });
+  const [highlightedInvoiceId, setHighlightedInvoiceId] = useState<string | null>(null);
   const [, setLoading] = useState(true);
 
   const navigateToTab = useCallback((tab: DashboardTab) => {
@@ -595,7 +605,7 @@ export function FinanceDashboard({ initialTab = "overview" }: { initialTab?: Tab
       });
     } catch {
       notify({
-        description: "Rode npm run db:setup na API e recarregue a página.",
+        description: "Se o schema mudou, rode `npx prisma db push` na API (não use db:setup — ele apaga os dados). Depois recarregue a página.",
         title: "Não foi possível carregar os dados",
         type: "error",
       });
@@ -767,6 +777,52 @@ export function FinanceDashboard({ initialTab = "overview" }: { initialTab?: Tab
     });
   }
 
+  async function setInstallmentParcelPayment(
+    installment: Installment,
+    installmentNumber: number,
+    nextIsPaid: boolean
+  ) {
+    const currentParcel = installment.parcels?.find((parcel) => parcel.number === installmentNumber);
+    if (Boolean(currentParcel?.isPaid) === nextIsPaid) {
+      return;
+    }
+
+    const toastId = `installment-payment-${installment.id}-${installmentNumber}`;
+    const paymentLink = installmentPaymentLink(meLinks?.[COLLECTION_REL.installments]?.href, installment.id);
+    if (!paymentLink) {
+      notify({
+        id: toastId,
+        title: "Não foi possível atualizar a parcela",
+        type: "error",
+      });
+      return;
+    }
+
+    notify({
+      id: toastId,
+      title: nextIsPaid ? "Marcando parcela como paga..." : "Marcando parcela como pendente...",
+      type: "loading",
+    });
+
+    try {
+      await followLink(paymentLink, { installmentNumber, isPaid: nextIsPaid });
+    } catch {
+      notify({
+        id: toastId,
+        title: "Não foi possível atualizar a parcela",
+        type: "error",
+      });
+      return;
+    }
+
+    await reloadAfterMutation();
+    notify({
+      id: toastId,
+      title: nextIsPaid ? "Parcela marcada como paga" : "Parcela marcada como pendente",
+      type: "success",
+    });
+  }
+
   function edit(resource: Tab, item: Record<string, unknown>) {
     if (resource === "overview") return;
 
@@ -789,6 +845,7 @@ export function FinanceDashboard({ initialTab = "overview" }: { initialTab?: Tab
   }
 
   const fixedPaymentAvailable = Boolean(meLinks?.[COLLECTION_REL.fixed]?.href);
+  const installmentPaymentAvailable = Boolean(meLinks?.[COLLECTION_REL.installments]?.href);
 
   function resourceDraftFilters(resource: CrudResource) {
     return draftFilters[resource] ?? emptyResourceFilters;
@@ -847,10 +904,9 @@ export function FinanceDashboard({ initialTab = "overview" }: { initialTab?: Tab
   const visibleInstallments = useMemo(
     () =>
       data.installments.filter(
-        (installment) =>
-          showFinishedInstallments || !installmentIsFinished(installment, data.invoices)
+        (installment) => showFinishedInstallments || !installmentIsFinished(installment)
       ),
-    [data.installments, data.invoices, showFinishedInstallments]
+    [data.installments, showFinishedInstallments]
   );
 
   const timelineInvoices = useMemo(
@@ -897,6 +953,64 @@ export function FinanceDashboard({ initialTab = "overview" }: { initialTab?: Tab
     resetKey: collectionFilterResetKey(resourceAppliedFilters("debts")),
     screenKey: "debts",
   });
+
+  useEffect(() => {
+    const invoiceId = searchParams.get("invoiceId");
+    if (!invoiceId || activeTab !== "invoices" || !data.invoices.length) {
+      return;
+    }
+
+    const invoice = data.invoices.find((item) => item.id === invoiceId);
+    const monthParam = searchParams.get("month");
+    const yearParam = searchParams.get("year");
+
+    if (invoice) {
+      const targetMonth = new Date(invoice.year, invoice.month - 1, 1);
+      setInvoiceMonth((current) => {
+        if (
+          current.getFullYear() === targetMonth.getFullYear() &&
+          current.getMonth() === targetMonth.getMonth()
+        ) {
+          return current;
+        }
+        return targetMonth;
+      });
+      return;
+    }
+
+    if (monthParam && yearParam) {
+      const month = Number.parseInt(monthParam, 10);
+      const year = Number.parseInt(yearParam, 10);
+      if (month >= 1 && month <= 12 && year >= 2000) {
+        setInvoiceMonth(new Date(year, month - 1, 1));
+      }
+    }
+  }, [searchParams, activeTab, data.invoices]);
+
+  useEffect(() => {
+    const invoiceId = searchParams.get("invoiceId");
+    if (!invoiceId || activeTab !== "invoices") {
+      return;
+    }
+
+    const index = timelineInvoices.findIndex((item) => item.id === invoiceId);
+    if (index < 0) {
+      return;
+    }
+
+    const targetPage = Math.floor(index / invoicesPagination.pageSize) + 1;
+    if (invoicesPagination.page !== targetPage) {
+      invoicesPagination.setPage(targetPage);
+    }
+    setHighlightedInvoiceId(invoiceId);
+  }, [
+    searchParams,
+    activeTab,
+    timelineInvoices,
+    invoicesPagination.page,
+    invoicesPagination.pageSize,
+    invoicesPagination.setPage,
+  ]);
 
   const fixedExpensesSummary = useMemo(
     () => ({
@@ -964,6 +1078,8 @@ export function FinanceDashboard({ initialTab = "overview" }: { initialTab?: Tab
   }
 
   function shiftInvoiceMonth(months: number) {
+    setHighlightedInvoiceId(null);
+    setSearchParams({});
     setInvoiceMonth((current) => new Date(current.getFullYear(), current.getMonth() + months, 1));
   }
 
@@ -1002,6 +1118,8 @@ export function FinanceDashboard({ initialTab = "overview" }: { initialTab?: Tab
           collectionLinks={collectionLinks}
           invoices={data.invoices}
           installments={data.installments}
+          installmentPaymentAvailable={installmentPaymentAvailable}
+          onInstallmentParcelPayment={setInstallmentParcelPayment}
           onEdit={(resource, item) => edit(resource, asRecord(item))}
           transactions={data.transactions}
         />
@@ -1286,7 +1404,8 @@ export function FinanceDashboard({ initialTab = "overview" }: { initialTab?: Tab
                 : undefined
             }
             installments={installmentsPagination.pageItems}
-            invoices={data.invoices}
+            installmentPaymentAvailable={installmentPaymentAvailable}
+            onParcelPaymentChange={setInstallmentParcelPayment}
             onEdit={(item) => edit("installments", asRecord(item))}
             onDelete={(id) => remove("installments", id)}
           />
@@ -1383,6 +1502,7 @@ export function FinanceDashboard({ initialTab = "overview" }: { initialTab?: Tab
           <InvoiceTimeline
             allInvoices={timelineInvoices}
             collectionLinks={collectionLinks.invoices}
+            highlightedInvoiceId={highlightedInvoiceId}
             invoices={invoicesPagination.pageItems}
             monthLabel={monthFormatter.format(invoiceMonth)}
             onDelete={(id) => remove("invoices", id)}
@@ -1411,16 +1531,20 @@ function Overview({
   advice,
   invoices,
   installments,
+  installmentPaymentAvailable,
   transactions,
   collectionLinks,
   onEdit,
+  onInstallmentParcelPayment,
 }: {
   advice: Advice | null;
   invoices: Invoice[];
   installments: Installment[];
+  installmentPaymentAvailable: boolean;
   transactions: Transaction[];
   collectionLinks: CollectionLinksState;
   onEdit: (resource: Tab, item: unknown) => void;
+  onInstallmentParcelPayment: (installment: Installment, installmentNumber: number, isPaid: boolean) => void;
 }) {
   const transactionsPagination = usePagination(transactions, {
     resetKey: "overview-transactions",
@@ -1545,9 +1669,10 @@ function Overview({
             <InstallmentsTable
               collectionLinks={collectionLinks.installments}
               compact
+              installmentPaymentAvailable={installmentPaymentAvailable}
               installments={installmentsPagination.pageItems}
-              invoices={invoices}
               onEdit={(item) => onEdit("installments", item)}
+              onParcelPaymentChange={onInstallmentParcelPayment}
             />
             <TablePagination
               onPageChange={installmentsPagination.setPage}
@@ -2013,7 +2138,14 @@ function InstallmentForm(props: {
         <Field label="Total de parcelas"><StyledInput name="totalInstallments" type="number" min="1" defaultValue={numberText(editing, "totalInstallments")} required /></Field>
       </FieldGroup>
       <FieldGroup>
-        <Field label="Parcela atual"><StyledInput name="currentInstallment" type="number" min="1" defaultValue={numberText(editing, "currentInstallment", "1")} /></Field>
+        <Field label="Parcela inicial (registro)">
+          <StyledInput
+            name="currentInstallment"
+            type="number"
+            min="1"
+            defaultValue={numberText(editing, "currentInstallment", "1")}
+          />
+        </Field>
         <Field label="Início"><StyledInput name="startDate" type="date" defaultValue={dateInput(text(editing, "startDate"))} required /></Field>
       </FieldGroup>
       <FieldGroup>
@@ -2665,21 +2797,15 @@ function InstallmentPaymentCell({ installment }: { installment: Installment }) {
   );
 }
 
-function InstallmentProgressCell({
-  installment,
-  invoices,
-}: {
-  installment: Installment;
-  invoices: Invoice[];
-}) {
-  const { current, total, remaining, progress } = getInstallmentProgress(installment, invoices);
+function InstallmentProgressCell({ installment }: { installment: Installment }) {
+  const { paid, total, remaining, progress } = getInstallmentProgress(installment);
 
   return (
     <TextCell>
       <div className={styles.installmentProgress}>
         <div className={styles.installmentProgressMeta}>
           <span className={styles.installmentProgressCount}>
-            {current}/{total}
+            {paid}/{total}
           </span>
           <span className={styles.installmentProgressRemaining}>{remaining} restantes</span>
         </div>
@@ -2691,22 +2817,171 @@ function InstallmentProgressCell({
   );
 }
 
+function InstallmentParcelGroup({
+  installment,
+  collectionLinks,
+  compact,
+  installmentPaymentAvailable,
+  onEdit,
+  onDelete,
+  onParcelPaymentChange,
+}: {
+  installment: Installment;
+  collectionLinks?: Record<string, Link>;
+  compact?: boolean;
+  installmentPaymentAvailable?: boolean;
+  onEdit: (item: Installment) => void;
+  onDelete?: (id: string) => void;
+  onParcelPaymentChange?: (installment: Installment, installmentNumber: number, isPaid: boolean) => void;
+}) {
+  const [open, setOpen] = useState(false);
+  const parcels = getInstallmentParcels(installment);
+  const pendingCount = parcels.filter((parcel) => !parcel.isPaid).length;
+  const canMarkPayment = Boolean(
+    installmentPaymentAvailable && canMarkInstallmentPayment(installment) && onParcelPaymentChange
+  );
+  const end = new Date(installment.startDate);
+  end.setMonth(end.getMonth() + installment.totalInstallments - installment.currentInstallment);
+  const purchaseNote = installmentPurchaseNote(installment);
+
+  return (
+    <>
+      <TableRow>
+        <DescriptionCell
+          subtitle={purchaseNote}
+          title={
+            <span className={styles.incomeExpandTitle}>
+              {installment.description}
+              <button
+                aria-expanded={open}
+                aria-label={open ? "Recolher parcelas" : "Expandir parcelas"}
+                className={styles.incomeExpandBtn}
+                onClick={() => setOpen((current) => !current)}
+                type="button"
+              >
+                {open ? <ChevronDown size={16} /> : <ChevronRight size={16} />}
+              </button>
+            </span>
+          }
+        />
+        <TextCell>
+          <CategoryTag
+            color={installment.category.color}
+            icon={getCategoryIcon(installment.category?.icon)}
+            name={installment.category.name}
+          />
+        </TextCell>
+        <MoneyCell
+          subtitle={`total ${formatCurrency(installment.totalAmount)}`}
+          tone="negative"
+          value={installment.amountPerInstallment}
+        />
+        <InstallmentPaymentCell installment={installment} />
+        <InstallmentProgressCell installment={installment} />
+        <MonthYearCell month={end.getMonth() + 1} year={end.getFullYear()} />
+        <ActionsCell
+          onDelete={
+            compact || !onDelete || !collectionLinks || !itemAllowsDelete("installments", asRecord(installment), collectionLinks)
+              ? undefined
+              : () => onDelete(installment.id)
+          }
+          onEdit={
+            !collectionLinks || !itemAllowsUpdate("installments", asRecord(installment), collectionLinks)
+              ? undefined
+              : () => onEdit(installment)
+          }
+        />
+      </TableRow>
+      {open
+        ? parcels.map((parcel) => (
+            <TableRow
+              className={parcel.isPaid ? styles.incomeInstallmentRowPaid : undefined}
+              key={`${installment.id}-${parcel.number}`}
+            >
+              <DescriptionCell
+                className={styles.incomeInstallmentCell}
+                subtitle={formatMonthYear(parcel.month, parcel.year)}
+                title={
+                  <span className={styles.incomeInstallmentTitle}>
+                    Parcela {parcel.number}
+                    {parcel.isPaid ? (
+                      <CheckCircle2
+                        aria-label="Paga"
+                        className={styles.incomeInstallmentPaidIcon}
+                        size={15}
+                        strokeWidth={2.25}
+                      />
+                    ) : null}
+                  </span>
+                }
+              />
+              <MoneyCell tone="negative" value={installment.amountPerInstallment} />
+              <TextCell>
+                <div className="flex flex-col items-start gap-1">
+                  {canMarkPayment ? (
+                    <PaymentStatusSelect
+                      isPaid={parcel.isPaid}
+                      onChange={(nextIsPaid) => onParcelPaymentChange!(installment, parcel.number, nextIsPaid)}
+                    />
+                  ) : (
+                    <PaymentStatusSelect isPaid={parcel.isPaid} readOnly />
+                  )}
+                  {installment.paymentMethod === "CARD" && parcel.invoiceId ? (
+                    <RouterLink
+                      className="text-[0.6875rem] font-medium text-muted-foreground underline underline-offset-2 hover:text-foreground"
+                      to={hrefForInvoice({
+                        invoiceId: parcel.invoiceId,
+                        month: parcel.month,
+                        year: parcel.year,
+                        cardId: installment.cardId,
+                      })}
+                    >
+                      Ver fatura
+                    </RouterLink>
+                  ) : null}
+                </div>
+              </TextCell>
+              <TableCell colSpan={3} />
+            </TableRow>
+          ))
+        : null}
+      {open && parcels.length > 0 ? (
+        <TableRow className={styles.incomeInstallmentSummary}>
+          <DescriptionCell
+            className={styles.incomeInstallmentCell}
+            subtitle={
+              pendingCount > 0
+                ? `${pendingCount} parcela${pendingCount > 1 ? "s" : ""} pendente${pendingCount > 1 ? "s" : ""}`
+                : "Todas as parcelas foram pagas"
+            }
+            title="Resumo"
+          />
+          <InstallmentProgressCell installment={installment} />
+          <TableCell colSpan={4} />
+        </TableRow>
+      ) : null}
+    </>
+  );
+}
+
 function InstallmentsTable({
   installments,
-  invoices,
   collectionLinks,
   compact,
   emptyMessage,
+  installmentPaymentAvailable,
   onEdit,
   onDelete,
+  onParcelPaymentChange,
 }: {
   installments: Installment[];
-  invoices: Invoice[];
   collectionLinks?: Record<string, Link>;
   compact?: boolean;
   emptyMessage?: string;
+  installmentPaymentAvailable?: boolean;
   onEdit: (item: Installment) => void;
   onDelete?: (id: string) => void;
+  onParcelPaymentChange?: (installment: Installment, installmentNumber: number, isPaid: boolean) => void;
 }) {
   if (!installments.length) return <EmptyTableState message={emptyMessage} />;
   return (
@@ -2723,44 +2998,18 @@ function InstallmentsTable({
         </TableRow>
       </TableHeader>
       <TableBody>
-        {installments.map((installment) => {
-          const end = new Date(installment.startDate);
-          end.setMonth(end.getMonth() + installment.totalInstallments - installment.currentInstallment);
-          const purchaseNote = installmentPurchaseNote(installment);
-
-          return (
-            <TableRow key={installment.id}>
-              <DescriptionCell subtitle={purchaseNote} title={installment.description} />
-              <TextCell>
-                <CategoryTag
-                  color={installment.category.color}
-                  icon={getCategoryIcon(installment.category?.icon)}
-                  name={installment.category.name}
-                />
-              </TextCell>
-              <MoneyCell
-                subtitle={`total ${formatCurrency(installment.totalAmount)}`}
-                tone="negative"
-                value={installment.amountPerInstallment}
-              />
-              <InstallmentPaymentCell installment={installment} />
-              <InstallmentProgressCell installment={installment} invoices={invoices} />
-              <MonthYearCell month={end.getMonth() + 1} year={end.getFullYear()} />
-              <ActionsCell
-                onDelete={
-                  compact || !onDelete || !collectionLinks || !itemAllowsDelete("installments", asRecord(installment), collectionLinks)
-                    ? undefined
-                    : () => onDelete(installment.id)
-                }
-                onEdit={
-                  !collectionLinks || !itemAllowsUpdate("installments", asRecord(installment), collectionLinks)
-                    ? undefined
-                    : () => onEdit(installment)
-                }
-              />
-            </TableRow>
-          );
-        })}
+        {installments.map((installment) => (
+          <InstallmentParcelGroup
+            collectionLinks={collectionLinks}
+            compact={compact}
+            installment={installment}
+            installmentPaymentAvailable={installmentPaymentAvailable}
+            key={installment.id}
+            onDelete={onDelete}
+            onEdit={onEdit}
+            onParcelPaymentChange={onParcelPaymentChange}
+          />
+        ))}
       </TableBody>
     </Table>
   );
@@ -2770,6 +3019,7 @@ function InvoiceTimeline({
   invoices,
   allInvoices,
   collectionLinks,
+  highlightedInvoiceId,
   monthLabel,
   onDelete,
   onEdit,
@@ -2780,6 +3030,7 @@ function InvoiceTimeline({
   invoices: Invoice[];
   allInvoices?: Invoice[];
   collectionLinks: Record<string, Link>;
+  highlightedInvoiceId?: string | null;
   monthLabel: string;
   onDelete: (id: string) => void;
   onEdit: (item: Invoice) => void;
@@ -2790,6 +3041,23 @@ function InvoiceTimeline({
   const statsInvoices = allInvoices ?? invoices;
   const paidCount = statsInvoices.filter((invoice) => invoice.status === "PAGA").length;
   const openCount = statsInvoices.length - paidCount;
+
+  useEffect(() => {
+    if (!highlightedInvoiceId) {
+      return;
+    }
+
+    const frame = window.requestAnimationFrame(() => {
+      const element = document.getElementById(`invoice-${highlightedInvoiceId}`);
+      if (!element) {
+        return;
+      }
+
+      element.scrollIntoView({ behavior: "smooth", block: "center" });
+    });
+
+    return () => window.cancelAnimationFrame(frame);
+  }, [highlightedInvoiceId, invoices]);
 
   return (
     <div className="grid gap-4">
@@ -2837,7 +3105,14 @@ function InvoiceTimeline({
       {invoices.length ? (
         <div className="relative grid gap-3 pl-5 before:absolute before:bottom-2 before:left-2 before:top-2 before:w-px before:bg-border">
           {invoices.map((invoice) => (
-            <div className="relative rounded-xl border border-border bg-card p-4 shadow-sm" key={invoice.id}>
+            <div
+              className={cn(
+                "relative rounded-xl border border-border bg-card p-4 shadow-sm",
+                highlightedInvoiceId === invoice.id && styles.invoiceTimelineHighlight
+              )}
+              id={`invoice-${invoice.id}`}
+              key={invoice.id}
+            >
               <span className="absolute -left-[1.1rem] top-5 size-3 rounded-full border-2 border-background bg-primary" />
               <div className="flex flex-wrap items-start justify-between gap-3">
                 <div>

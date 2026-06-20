@@ -510,6 +510,11 @@
   white-space: nowrap;
 }
 
+.invoiceTimelineHighlight {
+  border-color: var(--primary);
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--primary) 24%, transparent);
+}
+
 .installmentsTimelineLink:hover {
   text-decoration: underline;
 }

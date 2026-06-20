@@ -3,129 +3,59 @@ import {
   countPaidInstallments,
   getInstallmentProgress,
   installmentIsFinished,
-  installmentNumberForMonth,
-  invoiceMonthForInstallmentNumber,
 } from "@/lib/installment-progress";
 
-describe("installmentNumberForMonth", () => {
-  it("computes installment number from start date", () => {
-    const start = new Date(2026, 0, 15);
-    const month = new Date(2026, 2, 1);
-    expect(installmentNumberForMonth(start, 1, month)).toBe(3);
-  });
-});
+const sampleParcels = [
+  { number: 1, isPaid: true, month: 1, year: 2026, invoiceId: null },
+  { number: 2, isPaid: true, month: 2, year: 2026, invoiceId: null },
+  { number: 3, isPaid: false, month: 3, year: 2026, invoiceId: null },
+  { number: 4, isPaid: false, month: 4, year: 2026, invoiceId: null },
+];
 
 describe("countPaidInstallments", () => {
-  it("uses current installment for cash payments", () => {
+  it("counts paid parcels from API payload", () => {
     expect(
-      countPaidInstallments(
-        {
-          paymentMethod: "CASH",
-          startDate: "2026-01-10",
-          currentInstallment: 3,
-          totalInstallments: 7,
-        },
-        []
-      )
+      countPaidInstallments({
+        totalInstallments: 4,
+        parcels: sampleParcels,
+      })
     ).toBe(2);
   });
 
-  it("counts only paid card invoices", () => {
-    const installment = {
-      paymentMethod: "CARD" as const,
-      cardId: "card-1",
-      startDate: "2026-03-01",
-      currentInstallment: 1,
-      totalInstallments: 4,
-    };
-
-    const invoices = [
-      { cardId: "card-1", month: 3, year: 2026, status: "PAGA" },
-      { cardId: "card-1", month: 4, year: 2026, status: "ABERTA" },
-      { cardId: "card-1", month: 5, year: 2026, status: "PAGA" },
-    ];
-
-    expect(countPaidInstallments(installment, invoices)).toBe(2);
-  });
-
-  it("ignores open invoices even when current installment is advanced", () => {
-    expect(
-      countPaidInstallments(
-        {
-          paymentMethod: "CARD",
-          cardId: "card-1",
-          startDate: "2026-03-01",
-          currentInstallment: 3,
-          totalInstallments: 4,
-        },
-        [{ cardId: "card-1", month: 3, year: 2026, status: "ABERTA" }]
-      )
-    ).toBe(0);
-  });
-});
-
-describe("invoiceMonthForInstallmentNumber", () => {
-  it("maps installment numbers to invoice months", () => {
-    const installment = {
-      paymentMethod: "CARD" as const,
-      cardId: "card-1",
-      startDate: "2026-03-15",
-      currentInstallment: 2,
-      totalInstallments: 6,
-    };
-
-    expect(invoiceMonthForInstallmentNumber(installment, 1)).toEqual({ month: 2, year: 2026 });
-    expect(invoiceMonthForInstallmentNumber(installment, 2)).toEqual({ month: 3, year: 2026 });
-    expect(invoiceMonthForInstallmentNumber(installment, 3)).toEqual({ month: 4, year: 2026 });
+  it("returns zero when parcels are missing", () => {
+    expect(countPaidInstallments({ totalInstallments: 4 })).toBe(0);
   });
 });
 
 describe("installmentIsFinished", () => {
-  it("returns true when all installments are paid", () => {
+  it("returns true when every parcel is paid", () => {
     expect(
-      installmentIsFinished(
-        {
-          paymentMethod: "CASH",
-          startDate: "2026-01-10",
-          currentInstallment: 4,
-          totalInstallments: 3,
-        },
-        []
-      )
+      installmentIsFinished({
+        totalInstallments: 2,
+        parcels: [
+          { number: 1, isPaid: true, month: 1, year: 2026 },
+          { number: 2, isPaid: true, month: 2, year: 2026 },
+        ],
+      })
     ).toBe(true);
   });
 
-  it("returns false when installments remain", () => {
+  it("returns false when any parcel remains unpaid", () => {
     expect(
-      installmentIsFinished(
-        {
-          paymentMethod: "CARD",
-          cardId: "card-1",
-          startDate: "2026-01-10",
-          currentInstallment: 1,
-          totalInstallments: 4,
-        },
-        [{ cardId: "card-1", month: 1, year: 2026, status: "PAGA" }]
-      )
+      installmentIsFinished({
+        totalInstallments: 4,
+        parcels: sampleParcels,
+      })
     ).toBe(false);
   });
 });
 
 describe("getInstallmentProgress", () => {
-  it("derives bar fill and labels from paid installments", () => {
-    const progress = getInstallmentProgress(
-      {
-        paymentMethod: "CARD",
-        cardId: "card-1",
-        startDate: "2026-01-10",
-        currentInstallment: 1,
-        totalInstallments: 4,
-      },
-      [
-        { cardId: "card-1", month: 1, year: 2026, status: "PAGA" },
-        { cardId: "card-1", month: 2, year: 2026, status: "PAGA" },
-      ]
-    );
+  it("derives bar fill and labels from parcels", () => {
+    const progress = getInstallmentProgress({
+      totalInstallments: 4,
+      parcels: sampleParcels,
+    });
 
     expect(progress).toEqual({
       paid: 2,

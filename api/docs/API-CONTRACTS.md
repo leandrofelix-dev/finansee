@@ -62,8 +62,9 @@ Requer sessão. Retorna usuário + links das coleções disponíveis. Ver [HATEO
 | GET/POST | `/fixed-expenses` | CRUD despesas fixas |
 | GET/PUT/DELETE | `/fixed-expenses/:id` | |
 | PUT | `/fixed-expenses/:id/payments` | Marcar pagamento no mês |
-| GET/POST | `/installments` | CRUD parcelamentos |
+| GET/POST | `/installments` | CRUD parcelamentos (lista inclui `parcels[]` por item) |
 | GET/PUT/DELETE | `/installments/:id` | |
+| PUT | `/installments/:id/payments` | Marcar parcela em dinheiro (`installmentNumber`, `isPaid`) |
 | GET/POST | `/invoices` | Listar / upsert faturas (`expectedAmount`, `realAmountOverridden`) |
 | POST | `/invoices/recalculate` | Recalcular `expectedAmount` (`?from&to&cardId`) |
 | GET/PUT/DELETE | `/invoices/:id` | |

@@ -183,7 +183,9 @@ export function InstallmentTimeline() {
 
   const layouts = useMemo(() => {
     return filteredInstallments
-      .map((installment) => layoutInstallmentInYear(getInstallmentSpan(installment), year))
+      .map((installment) =>
+        layoutInstallmentInYear(getInstallmentSpan(installment), year, installment.parcels ?? [])
+      )
       .filter((layout) => layout.visible)
       .sort(
         (left, right) =>

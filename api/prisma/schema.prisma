@@ -186,8 +186,22 @@ model Installment {
   userId                   String
   user                     User          @relation(fields: [userId], references: [id])
   transactions             Transaction[]
+  payments                 InstallmentPayment[]
   createdAt                DateTime      @default(now())
   updatedAt                DateTime      @updatedAt
+}
+
+model InstallmentPayment {
+  id                String      @id @default(uuid())
+  installmentId     String
+  installment       Installment @relation(fields: [installmentId], references: [id], onDelete: Cascade)
+  installmentNumber Int
+  isPaid            Boolean     @default(false)
+  paidAt            DateTime?
+  createdAt         DateTime    @default(now())
+  updatedAt         DateTime    @updatedAt
+
+  @@unique([installmentId, installmentNumber])
 }
 
 model Transaction {
