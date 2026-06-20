@@ -1,5 +1,6 @@
 import { Router } from "express";
 import { buildFixedExpenseData } from "../../../domain/fixed-expense/index.js";
+import { getUserFinancialPeriod } from "../../../domain/user/preferences.js";
 import { prisma } from "../../../infrastructure/prisma/client.js";
 import { fixedExpenseLinks, fixedExpenseResource } from "../../hateoas/resources.js";
 import { collectionResponse, resourceResponse } from "../../hateoas/types.js";
@@ -21,14 +22,14 @@ function presentFixedExpense(
 fixedExpensesRouter.get(
   "/",
   asyncHandler(async (req, res) => {
-    const now = new Date();
+    const { paymentKey } = await getUserFinancialPeriod(req.user!.id);
     const fixedExpenses = await prisma.fixedExpense.findMany({
       where: { userId: req.user!.id },
       orderBy: { dueDay: "asc" },
       include: {
         category: true,
         payments: {
-          where: { month: now.getMonth() + 1, year: now.getFullYear() },
+          where: { month: paymentKey.month, year: paymentKey.year },
         },
       },
     });
@@ -84,13 +85,15 @@ fixedExpensesRouter.delete(
 fixedExpensesRouter.put(
   "/:id/payments",
   asyncHandler(async (req, res) => {
-    const now = new Date();
-    const month = req.body.month !== undefined && req.body.month !== ""
-      ? Number.parseInt(String(req.body.month), 10)
-      : now.getMonth() + 1;
-    const year = req.body.year !== undefined && req.body.year !== ""
-      ? Number.parseInt(String(req.body.year), 10)
-      : now.getFullYear();
+    const { paymentKey } = await getUserFinancialPeriod(req.user!.id);
+    const month =
+      req.body.month !== undefined && req.body.month !== ""
+        ? Number.parseInt(String(req.body.month), 10)
+        : paymentKey.month;
+    const year =
+      req.body.year !== undefined && req.body.year !== ""
+        ? Number.parseInt(String(req.body.year), 10)
+        : paymentKey.year;
     const isPaid = toBool(req.body.isPaid);
 
     if (month < 1 || month > 12 || year < 2000) {

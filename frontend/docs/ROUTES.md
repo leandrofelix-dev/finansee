@@ -7,7 +7,7 @@
 | `/categories` | CategoriesPage | `GET /api/v1/categories` |
 | `/incomes` | IncomesPage | `GET /api/v1/incomes` |
 | `/fixed` | FixedPage | `GET /api/v1/fixed-expenses` |
-| `/transactions` | TransactionsPage | `GET /api/v1/transactions` |
+| `/transactions` | TransactionsPage (gastos avulsos) | `GET /api/v1/transactions?miscOnly=true` |
 | `/debts` | DebtsPage | `GET /api/v1/debts` |
 | `/installments` | InstallmentsPage | `GET /api/v1/installments` |
 | `/installments/timeline` | InstallmentsTimelinePage | `GET /api/v1/installments` |
@@ -15,7 +15,7 @@
 | `/calendar` | CalendarPage | `GET /api/v1/calendar` |
 | `/projections` | ProjectionsPage | `GET /api/v1/projections` |
 | *(header)* | AppHeader (busca) | `GET /api/v1/search?q` |
-| `/profile` | ProfilePage | better-auth + `POST /api/v1/upload` |
+| `/profile` | ProfilePage | better-auth + `GET/PUT /api/v1/me/preferences` + `POST /api/v1/upload` |
 | `/auth/login` | LoginPage | better-auth |
 | `/auth/register` | RegisterPage | better-auth |
 | `/404` | NotFoundPage | — |

@@ -1,7 +1,8 @@
 import { Router } from "express";
+import { recalculateInvoicesExpected } from "../../../domain/invoice/recalculate.js";
 import { prisma } from "../../../infrastructure/prisma/client.js";
 import { invoiceLinks } from "../../hateoas/resources.js";
-import { collectionResponse, resourceResponse } from "../../hateoas/types.js";
+import { collectionResponse, link, resourceResponse } from "../../hateoas/types.js";
 import { requireAuth } from "../../middleware/require-auth.js";
 import { AppError } from "../../middleware/error-handler.js";
 import { asyncHandler, serialize, toBool } from "../../utils/helpers.js";
@@ -23,15 +24,38 @@ invoicesRouter.get(
 );
 
 invoicesRouter.post(
+  "/recalculate",
+  asyncHandler(async (req, res) => {
+    const { from, to, cardId } = req.query;
+    const result = await recalculateInvoicesExpected({
+      userId: req.user!.id,
+      from: from ? new Date(String(from)) : undefined,
+      to: to ? new Date(String(to)) : undefined,
+      cardId: cardId ? String(cardId) : undefined,
+    });
+
+    res.json(
+      resourceResponse(serialize(result), {
+        self: link("/api/v1/invoices/recalculate", "POST"),
+        collection: link("/api/v1/invoices"),
+      })
+    );
+  })
+);
+
+invoicesRouter.post(
   "/",
   asyncHandler(async (req, res) => {
-    const { cardId, month, year, realAmount, status, isPaid } = req.body;
+    const { cardId, month, year, realAmount, expectedAmount, status, isPaid, realAmountOverridden } =
+      req.body;
 
     if (!cardId || month === undefined || year === undefined || realAmount === undefined) {
       throw new AppError(400, "Missing required fields");
     }
 
     const invoiceStatus = status ?? (toBool(isPaid) ? "PAGA" : "ABERTA");
+    const overridden =
+      realAmountOverridden !== undefined ? toBool(realAmountOverridden) : true;
 
     const card = await prisma.card.findFirst({
       where: { id: cardId, userId: req.user!.id },
@@ -39,6 +63,12 @@ invoicesRouter.post(
     if (!card) {
       throw new AppError(404, "Card Not Found");
     }
+
+    const parsedRealAmount = Number.parseFloat(String(realAmount));
+    const parsedExpected =
+      expectedAmount !== undefined && expectedAmount !== ""
+        ? Number.parseFloat(String(expectedAmount))
+        : null;
 
     const invoice = await prisma.cardInvoice.upsert({
       where: {
@@ -49,15 +79,19 @@ invoicesRouter.post(
         },
       },
       update: {
-        realAmount: Number.parseFloat(String(realAmount)),
+        realAmount: parsedRealAmount,
+        realAmountOverridden: overridden,
         status: invoiceStatus,
+        ...(parsedExpected !== null ? { expectedAmount: parsedExpected } : {}),
       },
       create: {
         cardId,
         userId: req.user!.id,
         month: Number.parseInt(String(month), 10),
         year: Number.parseInt(String(year), 10),
-        realAmount: Number.parseFloat(String(realAmount)),
+        realAmount: parsedRealAmount,
+        expectedAmount: parsedExpected,
+        realAmountOverridden: overridden,
         status: invoiceStatus,
       },
       include: { card: true },
@@ -70,7 +104,7 @@ invoicesRouter.post(
 invoicesRouter.put(
   "/:id",
   asyncHandler(async (req, res) => {
-    const { cardId, month, year, realAmount, status } = req.body;
+    const { cardId, month, year, realAmount, expectedAmount, status, realAmountOverridden } = req.body;
 
     if (!cardId || month === undefined || year === undefined || realAmount === undefined || !status) {
       throw new AppError(400, "Missing required fields");
@@ -83,7 +117,12 @@ invoicesRouter.put(
         month: Number.parseInt(String(month), 10),
         year: Number.parseInt(String(year), 10),
         realAmount: Number.parseFloat(String(realAmount)),
+        realAmountOverridden:
+          realAmountOverridden !== undefined ? toBool(realAmountOverridden) : true,
         status,
+        ...(expectedAmount !== undefined && expectedAmount !== ""
+          ? { expectedAmount: Number.parseFloat(String(expectedAmount)) }
+          : {}),
       },
       include: { card: true },
     });

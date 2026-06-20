@@ -67,7 +67,7 @@ export const incomeLinks: NavLinkItem[] = [{ href: "/incomes", label: "Entradas"
 
 export const outcomeLinks: NavLinkItem[] = [
   { href: "/fixed", label: "Fixos", icon: WalletCards },
-  { href: "/transactions", label: "Gastos", icon: ShoppingBag },
+  { href: "/transactions", label: "Gastos avulsos", icon: ShoppingBag },
   { href: "/installments", label: "Parcelamentos", icon: ShoppingBag, exact: true },
   { href: "/installments/timeline", label: "Timeline", icon: ChartGantt },
 ];
@@ -84,7 +84,7 @@ export const managementLinks: NavLinkItem[] = [
 
 export const dockPrimaryLinks: NavLinkItem[] = [
   { href: "/", label: "Início", icon: LayoutDashboard },
-  { href: "/transactions", label: "Gastos", icon: ShoppingBag },
+  { href: "/transactions", label: "Gastos avulsos", icon: ShoppingBag },
   { href: "/cards", label: "Cartões", icon: CreditCard },
   { href: "/projections", label: "Projeções", icon: BarChart3 },
   { href: "/profile", label: "Perfil", icon: User },

@@ -50,20 +50,22 @@ Requer sessão. Retorna usuário + links das coleções disponíveis. Ver [HATEO
 |--------|------|-----------|
 | * | `/auth/*` | better-auth (sign-in, sign-up, session) |
 | GET | `/me` | Usuário autenticado + descoberta HATEOAS |
+| GET/PUT | `/me/preferences` | Período financeiro (`financialPeriodStartDay`) |
 | GET/POST | `/categories` | CRUD categorias |
 | GET/PUT/DELETE | `/categories/:id` | |
 | GET/POST | `/cards` | CRUD cartões |
 | GET/PUT/DELETE | `/cards/:id` | |
 | GET/POST | `/incomes` | CRUD receitas |
 | GET/PUT/DELETE | `/incomes/:id` | |
-| GET/POST | `/transactions` | CRUD transações |
+| GET/POST | `/transactions` | CRUD transações (`?miscOnly=true` exclui parcelamentos) |
 | GET/PUT/DELETE | `/transactions/:id` | |
 | GET/POST | `/fixed-expenses` | CRUD despesas fixas |
 | GET/PUT/DELETE | `/fixed-expenses/:id` | |
 | PUT | `/fixed-expenses/:id/payments` | Marcar pagamento no mês |
 | GET/POST | `/installments` | CRUD parcelamentos |
 | GET/PUT/DELETE | `/installments/:id` | |
-| GET/POST | `/invoices` | Listar / upsert faturas |
+| GET/POST | `/invoices` | Listar / upsert faturas (`expectedAmount`, `realAmountOverridden`) |
+| POST | `/invoices/recalculate` | Recalcular `expectedAmount` (`?from&to&cardId`) |
 | GET/PUT/DELETE | `/invoices/:id` | |
 | GET/POST | `/debts` | CRUD dívidas |
 | GET/PUT/DELETE | `/debts/:id` | |

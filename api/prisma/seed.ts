@@ -19,7 +19,8 @@ async function main() {
     data: {
       name: "Usuário Teste",
       email: "teste@example.com",
-    }
+      financialPeriodStartDay: 5,
+    },
   });
 
   console.log("Criando categorias...");
@@ -32,7 +33,7 @@ async function main() {
   const catLeisure = await prisma.category.create({
     data: { name: "Lazer", color: "#ffd8a8", icon: "Smile", allocationPercentage: 15.0, userId: user.id },
   });
-  await prisma.category.create({
+  const catReserve = await prisma.category.create({
     data: { name: "Investimentos/Reserva", color: "#b2f2bb", icon: "TrendingUp", allocationPercentage: 20.0, userId: user.id },
   });
   const catShopping = await prisma.category.create({
@@ -97,6 +98,18 @@ async function main() {
   });
 
   console.log("Criando despesas fixas...");
+  await prisma.fixedExpense.create({
+    data: {
+      description: "Reserva de emergência",
+      amount: 550.0,
+      variationMargin: 0.0,
+      dueDay: 5,
+      categoryId: catReserve.id,
+      startDate: new Date("2026-06-01T00:00:00.000Z"),
+      isEmergencyReserve: true,
+      userId: user.id,
+    },
+  });
   await prisma.fixedExpense.create({
     data: {
       description: "Aluguel & Condomínio",
@@ -286,7 +299,9 @@ async function main() {
       cardId: cardNubank.id,
       month: 6,
       year: 2026,
-      realAmount: 750.0, // Usuário cadastrou o valor que viu no app da Nubank
+      expectedAmount: 600.0,
+      realAmount: 750.0,
+      realAmountOverridden: true,
       status: "FECHADA",
       userId: user.id,
     },

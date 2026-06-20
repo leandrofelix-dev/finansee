@@ -11,6 +11,7 @@ type FixedExpensePayload = {
   startDate?: string;
   endDate?: string;
   isActive?: string | boolean;
+  isEmergencyReserve?: string | boolean;
 };
 
 function toInt(value: string | number | undefined) {
@@ -84,5 +85,9 @@ export function buildFixedExpenseData(body: FixedExpensePayload) {
     startDate: new Date(startDate),
     endDate: body.endDate ? new Date(body.endDate) : null,
     isActive: body.isActive !== undefined ? body.isActive === true || body.isActive === "true" : true,
+    isEmergencyReserve:
+      body.isEmergencyReserve !== undefined
+        ? body.isEmergencyReserve === true || body.isEmergencyReserve === "true"
+        : false,
   };
 }

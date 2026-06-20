@@ -4,7 +4,7 @@ import { transactionLinks } from "../../hateoas/resources.js";
 import { collectionResponse, resourceResponse } from "../../hateoas/types.js";
 import { requireAuth } from "../../middleware/require-auth.js";
 import { AppError } from "../../middleware/error-handler.js";
-import { asyncHandler, optionalId, serialize } from "../../utils/helpers.js";
+import { asyncHandler, optionalId, serialize, toBool } from "../../utils/helpers.js";
 
 export const transactionsRouter = Router();
 
@@ -13,8 +13,12 @@ transactionsRouter.use(requireAuth);
 transactionsRouter.get(
   "/",
   asyncHandler(async (req, res) => {
+    const miscOnly = toBool(req.query.miscOnly);
     const transactions = await prisma.transaction.findMany({
-      where: { userId: req.user!.id },
+      where: {
+        userId: req.user!.id,
+        ...(miscOnly ? { installmentId: null } : {}),
+      },
       orderBy: { date: "desc" },
       include: { category: true, card: true },
     });
@@ -31,6 +35,9 @@ transactionsRouter.post(
     if (!description || amount === undefined || !date || !type) {
       throw new AppError(400, "Missing required fields");
     }
+    if (installmentId) {
+      throw new AppError(400, "Misc transactions cannot be linked to installments");
+    }
     const transaction = await prisma.transaction.create({
       data: {
         userId: req.user!.id,
@@ -40,7 +47,7 @@ transactionsRouter.post(
         type,
         categoryId: optionalId(categoryId),
         cardId: optionalId(cardId),
-        installmentId: optionalId(installmentId),
+        installmentId: null,
       },
     });
     res.status(201).json(resourceResponse(serialize(transaction), transactionLinks(transaction.id)));
@@ -54,6 +61,9 @@ transactionsRouter.put(
     if (!description || amount === undefined || !date || !type) {
       throw new AppError(400, "Missing required fields");
     }
+    if (installmentId) {
+      throw new AppError(400, "Misc transactions cannot be linked to installments");
+    }
     const transaction = await prisma.transaction.update({
       where: { id: req.params.id, userId: req.user!.id },
       data: {
@@ -63,7 +73,7 @@ transactionsRouter.put(
         type,
         categoryId: optionalId(categoryId),
         cardId: optionalId(cardId),
-        installmentId: optionalId(installmentId),
+        installmentId: null,
       },
     });
     res.json(resourceResponse(serialize(transaction), transactionLinks(transaction.id)));

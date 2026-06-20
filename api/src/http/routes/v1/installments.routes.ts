@@ -1,5 +1,6 @@
 import { Router } from "express";
 import { buildInstallmentData } from "../../../domain/installment/index.js";
+import { recalculateInvoicesForInstallmentChange } from "../../../domain/invoice/recalculate.js";
 import { prisma } from "../../../infrastructure/prisma/client.js";
 import { installmentLinks } from "../../hateoas/resources.js";
 import { collectionResponse, resourceResponse } from "../../hateoas/types.js";
@@ -53,6 +54,8 @@ installmentsRouter.post(
       },
     });
 
+    await recalculateInvoicesForInstallmentChange(req.user!.id, data.cardId ?? null);
+
     res.status(201).json(resourceResponse(serialize(installment), installmentLinks(installment.id)));
   })
 );
@@ -73,6 +76,8 @@ installmentsRouter.put(
       include: { card: true, category: true },
     });
 
+    await recalculateInvoicesForInstallmentChange(req.user!.id, data.cardId ?? null);
+
     res.json(resourceResponse(serialize(installment), installmentLinks(installment.id)));
   })
 );
@@ -80,7 +85,11 @@ installmentsRouter.put(
 installmentsRouter.delete(
   "/:id",
   asyncHandler(async (req, res) => {
+    const existing = await prisma.installment.findFirst({
+      where: { id: paramId(req.params.id), userId: req.user!.id },
+    });
     await prisma.installment.delete({ where: { id: paramId(req.params.id), userId: req.user!.id } });
+    await recalculateInvoicesForInstallmentChange(req.user!.id, existing?.cardId ?? null);
     res.json(resourceResponse({ success: true }, installmentLinks()));
   })
 );

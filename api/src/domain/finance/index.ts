@@ -6,7 +6,11 @@ export {
   installmentNumberForMonth,
   startOfDay,
   getMonthRange,
+  getFinancialPeriodRange,
 } from "./finance.js";
+
+export { formatPeriodLabel } from "./financial-period.js";
+export type { WorkflowStep } from "./workflow.js";
 
 export type {
   CalendarDayItem,

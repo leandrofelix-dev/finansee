@@ -11,6 +11,10 @@ Monorepo com API REST HATEOAS e frontend SPA. Toda regra de negócio vive na API
 
 Documentação compartilhada: [`docs/README.md`](./docs/README.md).
 
+## Fluxo financeiro mensal
+
+Após configurar o **dia de início do período** no perfil (`GET/PUT /api/v1/me/preferences`), o dashboard orienta o ciclo: receita → reserva (fixo `isEmergencyReserve`) → demais fixos → faturas (esperado das parcelas + real editável) → gastos avulsos. Regras RN-120–RN-125 em [`api/docs/BUSINESS-RULES.md`](./api/docs/BUSINESS-RULES.md).
+
 ## Início rápido
 
 Requisitos: Node.js **24.16.0** (`.nvmrc` em cada pacote), Docker (PostgreSQL).

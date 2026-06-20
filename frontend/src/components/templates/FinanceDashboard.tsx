@@ -9,8 +9,10 @@ import {
   itemAllowsDelete,
   itemAllowsUpdate,
   itemCrudLinks,
+  linkWithQuery,
   type CrudResourceKey,
 } from "@/lib/hateoas-helpers";
+import { apiFetchJson } from "@/lib/api-helpers";
 import { useApiDiscovery } from "@/context/ApiDiscoveryContext";
 import { useCallback, useEffect, useMemo, useState, type FormEvent } from "react";
 import { Link as RouterLink, useNavigate } from "react-router-dom";
@@ -46,6 +48,7 @@ import { CashflowChart, type CashflowPoint } from "@/components/organismos/dashb
 import { CategoryDonut } from "@/components/organismos/dashboard/CategoryDonut";
 import { computeFinanceScore } from "@/components/organismos/dashboard/FinanceScore";
 import { MetricCards } from "@/components/organismos/dashboard/MetricCards";
+import { PeriodWorkflowCard } from "@/components/organismos/dashboard/PeriodWorkflowCard";
 import { RecentTransactionsTable } from "@/components/organismos/dashboard/RecentTransactionsTable";
 import { dismissToast, notify } from "@/components/organismos/AppToast";
 import { CrudPanel } from "@/components/moleculas/CrudPanel";
@@ -143,6 +146,7 @@ type FixedExpense = {
   startDate: string;
   endDate?: string | null;
   isActive: boolean;
+  isEmergencyReserve?: boolean;
   payments?: Array<{
     id: string;
     isPaid: boolean;
@@ -199,6 +203,8 @@ type Invoice = {
   month: number;
   year: number;
   realAmount: number;
+  expectedAmount?: number | null;
+  realAmountOverridden?: boolean;
   status: "ABERTA" | "FECHADA" | "PAGA";
   card: Card;
 };
@@ -218,6 +224,19 @@ type CategoryAllocation = {
 type Advice = {
   daysRemaining: number;
   healthyDailySpend: number;
+  period?: {
+    start: string;
+    end: string;
+    label: string;
+    startDay: number;
+  };
+  workflowSteps?: Array<{
+    id: string;
+    label: string;
+    done: boolean;
+    hint?: string;
+    amount?: number;
+  }>;
   totals: {
     spendableIncome: number;
     incomeToDate: number;
@@ -227,6 +246,9 @@ type Advice = {
     outflowToDate: number;
     balanceNow: number;
     projectedMonthEnd: number;
+    availableForMisc?: number;
+    miscDailyAllowance?: number;
+    miscSpentToDate?: number;
   };
   categoryAllocations: CategoryAllocation[];
   monthlyCashflow?: CashflowPoint[];
@@ -311,11 +333,11 @@ const tabs: Array<{ id: Tab; label: string }> = [
   { id: "cards", label: "Cartões" },
   { id: "categories", label: "Categorias" },
   { id: "incomes", label: "Entradas" },
-  { id: "transactions", label: "Gastos" },
+  { id: "transactions", label: "Gastos avulsos" },
   { id: "fixed", label: "Fixos" },
   { id: "installments", label: "Parcelamentos" },
   { id: "invoices", label: "Faturas (cartões)" },
-  { id: "debts", label: "Gastos" },
+  { id: "debts", label: "Dívidas" },
 ];
 
 const hashToTab: Record<string, Tab> = {
@@ -330,7 +352,7 @@ const hashToTab: Record<string, Tab> = {
 };
 
 function visibleTabFor(tab: Tab): Tab {
-  return tab === "debts" ? "transactions" : tab;
+  return tab;
 }
 
 function matchesTextQuery(query: string, values: Array<string | number | boolean | null | undefined>) {
@@ -472,7 +494,9 @@ export function FinanceDashboard({ initialTab = "overview" }: { initialTab?: Tab
           fetchCollection<Income>(meLinks[COLLECTION_REL.incomes]),
           fetchCollection<FixedExpense>(meLinks[COLLECTION_REL.fixed]),
           fetchCollection<Installment>(meLinks[COLLECTION_REL.installments]),
-          fetchCollection<Transaction>(meLinks[COLLECTION_REL.transactions]),
+          fetchCollection<Transaction>(
+            linkWithQuery(meLinks[COLLECTION_REL.transactions], { miscOnly: "true" })
+          ),
           fetchCollection<Debt>(meLinks[COLLECTION_REL.debts]),
           fetchCollection<Invoice>(meLinks[COLLECTION_REL.invoices]),
         ]);
@@ -842,7 +866,7 @@ export function FinanceDashboard({ initialTab = "overview" }: { initialTab?: Tab
     }
 
     if (resource === "transactions") {
-      return <TransactionForm cards={data.cards} categories={data.categories} editing={formEditing} onSubmit={(event) => submit("transactions", event)} onCancel={onCancel} />;
+      return <TransactionForm categories={data.categories} editing={formEditing} onSubmit={(event) => submit("transactions", event)} onCancel={onCancel} />;
     }
 
     if (resource === "fixed") {
@@ -902,6 +926,15 @@ export function FinanceDashboard({ initialTab = "overview" }: { initialTab?: Tab
             projected={totals.projectedMonthEnd}
           />
         </section>
+      ) : null}
+
+      {activeTab === "overview" && data.advice?.workflowSteps?.length ? (
+        <PeriodWorkflowCard
+          availableForMisc={data.advice.totals.availableForMisc}
+          miscDailyAllowance={data.advice.totals.miscDailyAllowance}
+          periodLabel={data.advice.period?.label}
+          steps={data.advice.workflowSteps}
+        />
       ) : null}
 
       {activeTab === "overview" ? (
@@ -989,87 +1022,85 @@ export function FinanceDashboard({ initialTab = "overview" }: { initialTab?: Tab
       ) : null}
 
       {activeTab === "transactions" ? (
-        <div className={styles.unifiedStack}>
-          <CrudPanel
-            canCreate={canCreateResource("transactions")}
-            extraFilters={
-              <>
-                <Field label="Tipo">
-                  <StyledSelect
-                                        onChange={(event) => updateFilters("transactions", { type: event.target.value })}
-                    value={transactionsFilter.type}
-                  >
-                    <option value="">Todos</option>
-                    <option value="OUTFLOW">Saída</option>
-                    <option value="INFLOW">Entrada</option>
-                  </StyledSelect>
-                </Field>
-                <Field label="Categoria">
-                  <CategorySelect categories={data.categories} onChange={(categoryId) => updateFilters("transactions", { categoryId })} value={transactionsFilter.categoryId} />
-                </Field>
-                <Field label="Cartão">
-                  <CardSelect cards={data.cards} onChange={(cardId) => updateFilters("transactions", { cardId })} value={transactionsFilter.cardId} />
-                </Field>
-              </>
-            }
-            hasActiveFilters={Object.values(transactionsFilter).some(Boolean)}
-            onClear={() => clearFilters("transactions")}
-            onCreate={() => create("transactions")}
-            onQueryChange={(query) => updateFilters("transactions", { q: query })}
-            query={transactionsFilter.q}
-            title="Compras e movimentações"
-          >
-            <TransactionsTable
-              collectionLinks={collectionLinks.transactions}
-              transactions={filteredTransactions}
-              onEdit={(item) => edit("transactions", asRecord(item))}
-              onDelete={(id) => remove("transactions", id)}
-            />
-          </CrudPanel>
-          <CrudPanel
-            canCreate={canCreateResource("debts")}
-            extraFilters={
-              <>
-                <Field label="Categoria">
-                  <CategorySelect categories={data.categories} onChange={(categoryId) => updateFilters("debts", { categoryId })} value={debtsFilter.categoryId} />
-                </Field>
-                <Field label="Status">
-                  <StyledSelect
-                                        onChange={(event) => updateFilters("debts", { status: event.target.value })}
-                    value={debtsFilter.status}
-                  >
-                    <option value="">Todos</option>
-                    <option value="false">Pendente</option>
-                    <option value="true">Paga</option>
-                  </StyledSelect>
-                </Field>
-                <Field label="Recorrência">
-                  <StyledSelect
-                                        onChange={(event) => updateFilters("debts", { type: event.target.value })}
-                    value={debtsFilter.type}
-                  >
-                    <option value="">Todas</option>
-                    <option value="false">Isolada</option>
-                    <option value="true">Recorrente</option>
-                  </StyledSelect>
-                </Field>
-              </>
-            }
-            hasActiveFilters={Object.values(debtsFilter).some(Boolean)}
-            onClear={() => clearFilters("debts")}
-            onCreate={() => create("debts")}
-            onQueryChange={(query) => updateFilters("debts", { q: query })}
-            query={debtsFilter.q}
-            title="Dívidas"
-          >
-            <DebtsTable
-              collectionLinks={collectionLinks.debts}
-              debts={filteredDebts}
-              onEdit={(item) => edit("debts", asRecord(item))}
-              onDelete={(id) => remove("debts", id)}
-            />
-          </CrudPanel>
-        </div>
+        <CrudPanel
+          canCreate={canCreateResource("transactions")}
+          extraFilters={
+            <>
+              <Field label="Tipo">
+                <StyledSelect
+                  onChange={(event) => updateFilters("transactions", { type: event.target.value })}
+                  value={transactionsFilter.type}
+                >
+                  <option value="">Todos</option>
+                  <option value="OUTFLOW">Saída</option>
+                  <option value="INFLOW">Entrada</option>
+                </StyledSelect>
+              </Field>
+              <Field label="Categoria">
+                <CategorySelect categories={data.categories} onChange={(categoryId) => updateFilters("transactions", { categoryId })} value={transactionsFilter.categoryId} />
+              </Field>
+            </>
+          }
+          hasActiveFilters={Object.values(transactionsFilter).some(Boolean)}
+          onClear={() => clearFilters("transactions")}
+          onCreate={() => create("transactions")}
+          onQueryChange={(query) => updateFilters("transactions", { q: query })}
+          query={transactionsFilter.q}
+          title="Gastos avulsos"
+        >
+          <TransactionsTable
+            collectionLinks={collectionLinks.transactions}
+            transactions={filteredTransactions}
+            onEdit={(item) => edit("transactions", asRecord(item))}
+            onDelete={(id) => remove("transactions", id)}
+          />
+        </CrudPanel>
+      ) : null}
+
+      {activeTab === "debts" ? (
+        <CrudPanel
+          canCreate={canCreateResource("debts")}
+          extraFilters={
+            <>
+              <Field label="Categoria">
+                <CategorySelect categories={data.categories} onChange={(categoryId) => updateFilters("debts", { categoryId })} value={debtsFilter.categoryId} />
+              </Field>
+              <Field label="Status">
+                <StyledSelect
+                  onChange={(event) => updateFilters("debts", { status: event.target.value })}
+                  value={debtsFilter.status}
+                >
+                  <option value="">Todos</option>
+                  <option value="false">Pendente</option>
+                  <option value="true">Paga</option>
+                </StyledSelect>
+              </Field>
+              <Field label="Recorrência">
+                <StyledSelect
+                  onChange={(event) => updateFilters("debts", { type: event.target.value })}
+                  value={debtsFilter.type}
+                >
+                  <option value="">Todas</option>
+                  <option value="false">Isolada</option>
+                  <option value="true">Recorrente</option>
+                </StyledSelect>
+              </Field>
+            </>
+          }
+          hasActiveFilters={Object.values(debtsFilter).some(Boolean)}
+          onClear={() => clearFilters("debts")}
+          onCreate={() => create("debts")}
+          onQueryChange={(query) => updateFilters("debts", { q: query })}
+          query={debtsFilter.q}
+          title="Dívidas"
+        >
+          <DebtsTable
+            collectionLinks={collectionLinks.debts}
+            debts={filteredDebts}
+            onEdit={(item) => edit("debts", asRecord(item))}
+            onDelete={(id) => remove("debts", id)}
+          />
+        </CrudPanel>
       ) : null}
 
       {activeTab === "installments" ? (
@@ -1169,7 +1200,7 @@ export function FinanceDashboard({ initialTab = "overview" }: { initialTab?: Tab
               </Field>
               <Field label="Status">
                 <StyledSelect
-                                    onChange={(event) => updateFilters("invoices", { status: event.target.value })}
+                  onChange={(event) => updateFilters("invoices", { status: event.target.value })}
                   value={invoicesFilter.status}
                 >
                   <option value="">Todos</option>
@@ -1187,6 +1218,29 @@ export function FinanceDashboard({ initialTab = "overview" }: { initialTab?: Tab
           query={invoicesFilter.q}
           title="Faturas (cartões)"
         >
+          <div className="mb-3 flex justify-end">
+            <Button
+              onClick={async () => {
+                const toastId = "recalculate-invoices";
+                notify({ id: toastId, title: "Recalculando faturas...", type: "loading" });
+                try {
+                  await apiFetchJson("/api/v1/invoices/recalculate", { method: "POST" });
+                  notify({ id: toastId, title: "Valores esperados atualizados.", type: "success" });
+                  await loadData();
+                } catch (error) {
+                  notify({
+                    id: toastId,
+                    title: error instanceof Error ? error.message : "Erro ao recalcular",
+                    type: "error",
+                  });
+                }
+              }}
+              type="button"
+              variant="secondary"
+            >
+              Recalcular esperado
+            </Button>
+          </div>
           <InvoiceTimeline
             collectionLinks={collectionLinks.invoices}
             invoices={timelineInvoices}
@@ -1195,7 +1249,10 @@ export function FinanceDashboard({ initialTab = "overview" }: { initialTab?: Tab
             onEdit={(item) => edit("invoices", asRecord(item))}
             onNextMonth={() => shiftInvoiceMonth(1)}
             onPreviousMonth={() => shiftInvoiceMonth(-1)}
-            totalAmount={timelineInvoices.reduce((sum, invoice) => sum + invoice.realAmount, 0)}
+            totalAmount={timelineInvoices.reduce(
+              (sum, invoice) => sum + (invoice.realAmountOverridden ? invoice.realAmount : invoice.expectedAmount ?? invoice.realAmount),
+              0
+            )}
           />
         </CrudPanel>
       ) : null}
@@ -1655,13 +1712,18 @@ function FixedExpenseForm(props: {
           <option value="false">Inativo</option>
         </StyledSelect>
       </Field>
+      <Field label="Reserva de emergência">
+        <StyledSelect name="isEmergencyReserve" defaultValue={booleanText(editing, "isEmergencyReserve", "false")}>
+          <option value="false">Não</option>
+          <option value="true">Sim — prioridade no fluxo mensal</option>
+        </StyledSelect>
+      </Field>
       <FormActions editing={Boolean(props.editing)} onCancel={props.onCancel} />
     </Form>
   );
 }
 
 function TransactionForm(props: {
-  cards: Card[];
   categories: Category[];
   editing: Record<string, unknown> | null;
   onSubmit: (event: FormEvent<HTMLFormElement>) => void;
@@ -1682,9 +1744,8 @@ function TransactionForm(props: {
             <option value="INFLOW">Entrada</option>
           </StyledSelect>
         </Field>
-        <Field label="Categoria"><CategorySelect categories={props.categories} defaultValue={text(editing, "categoryId")} /></Field>
+        <Field label="Categoria"><CategorySelect categories={props.categories} defaultValue={text(editing, "categoryId")} required /></Field>
       </FieldGroup>
-      <Field label="Cartão opcional"><CardSelect cards={props.cards} defaultValue={text(editing, "cardId")} /></Field>
       <FormActions editing={Boolean(props.editing)} onCancel={props.onCancel} />
     </Form>
   );
@@ -1798,15 +1859,22 @@ function InvoiceForm(props: {
         <Field label="Ano"><StyledInput name="year" type="number" min="2000" defaultValue={numberText(editing, "year", String(new Date().getFullYear()))} required /></Field>
       </FieldGroup>
       <FieldGroup>
+        <Field label="Valor esperado"><MoneyInput name="expectedAmount" step="0.01" defaultValue={numberText(editing, "expectedAmount")} /></Field>
         <Field label="Valor real"><MoneyInput name="realAmount" step="0.01" defaultValue={numberText(editing, "realAmount")} required /></Field>
-        <Field label="Status">
-          <StyledSelect name="status" defaultValue={text(editing, "status", "ABERTA")}>
-            <option value="ABERTA">Aberta</option>
-            <option value="FECHADA">Fechada</option>
-            <option value="PAGA">Paga</option>
-          </StyledSelect>
-        </Field>
       </FieldGroup>
+      <Field label="Valor real confirmado pelo usuário">
+        <StyledSelect name="realAmountOverridden" defaultValue={booleanText(editing, "realAmountOverridden", "true")}>
+          <option value="true">Sim — prevalece na projeção</option>
+          <option value="false">Não — usar esperado quando disponível</option>
+        </StyledSelect>
+      </Field>
+      <Field label="Status">
+        <StyledSelect name="status" defaultValue={text(editing, "status", "ABERTA")}>
+          <option value="ABERTA">Aberta</option>
+          <option value="FECHADA">Fechada</option>
+          <option value="PAGA">Paga</option>
+        </StyledSelect>
+      </Field>
       <FormActions editing={Boolean(props.editing)} onCancel={props.onCancel} />
     </Form>
   );
@@ -2388,7 +2456,17 @@ function InvoiceTimeline({
                   </p>
                 </div>
                 <div className="text-right">
+                  <div className="text-xs text-muted-foreground">Esperado</div>
+                  <div className="text-sm font-semibold text-foreground">
+                    {invoice.expectedAmount != null ? formatCurrency(invoice.expectedAmount) : "—"}
+                  </div>
+                  <div className="mt-2 text-xs text-muted-foreground">Real</div>
                   <div className="text-lg font-bold text-foreground">{formatCurrency(invoice.realAmount)}</div>
+                  {invoice.expectedAmount != null ? (
+                    <div className="mt-1 text-xs text-muted-foreground">
+                      Dif. {formatCurrency(invoice.realAmount - invoice.expectedAmount)}
+                    </div>
+                  ) : null}
                   <Actions
                     onDelete={
                       itemAllowsDelete("invoices", asRecord(invoice), collectionLinks)

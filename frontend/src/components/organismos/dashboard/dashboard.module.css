@@ -356,6 +356,64 @@
   padding: 8px 0;
 }
 
+.workflowList {
+  display: grid;
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.workflowItem {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  gap: 12px;
+  align-items: start;
+  padding: 12px 14px;
+  border: 1px solid var(--fynix-border);
+  border-radius: var(--fynix-radius-md);
+  background: color-mix(in srgb, var(--fynix-surface) 92%, var(--fynix-accent) 8%);
+}
+
+.workflowContent {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+}
+
+.workflowContent span {
+  color: var(--fynix-muted);
+  font-size: 0.82rem;
+}
+
+.workflowAmount {
+  font-size: 0.88rem;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.workflowIconDone {
+  color: var(--fynix-accent);
+  flex-shrink: 0;
+}
+
+.workflowIconPending {
+  color: var(--fynix-muted);
+  flex-shrink: 0;
+}
+
+.workflowAvailable {
+  display: grid;
+  gap: 2px;
+  text-align: right;
+}
+
+.workflowAvailableLabel,
+.workflowAvailableHint {
+  color: var(--fynix-muted);
+  font-size: 0.76rem;
+}
+
 @media (max-width: 1180px) {
   .topRow,
   .middleRow,

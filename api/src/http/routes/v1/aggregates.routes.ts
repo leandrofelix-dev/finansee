@@ -31,6 +31,12 @@ aggregatesRouter.get(
             start: snapshot.month.start.toISOString(),
             end: snapshot.month.end.toISOString(),
           },
+          period: {
+            start: snapshot.period.start.toISOString(),
+            end: snapshot.period.end.toISOString(),
+            label: snapshot.periodLabel,
+            startDay: snapshot.financialPeriodStartDay,
+          },
           daysRemaining: snapshot.daysRemaining,
           totals: {
             spendableIncome: snapshot.spendableIncome,
@@ -43,12 +49,18 @@ aggregatesRouter.get(
             outflowToDate: snapshot.outflowToDate,
             balanceNow: snapshot.balanceNow,
             projectedMonthEnd: snapshot.projectedMonthEnd,
+            availableForMisc: snapshot.availableForMisc,
+            miscDailyAllowance: snapshot.miscDailyAllowance,
+            miscSpentToDate: snapshot.miscSpentToDate,
           },
           healthyDailySpend: snapshot.healthyDailySpend,
+          workflowSteps: snapshot.workflowSteps,
           categoryAllocations: snapshot.categoryAllocations,
           monthlyDebts: snapshot.monthlyDebts,
           invoices: snapshot.invoices,
-          recentTransactions: snapshot.transactions.slice(0, 8),
+          recentTransactions: snapshot.transactions
+            .filter((transaction) => !transaction.installmentId)
+            .slice(0, 8),
           monthlyCashflow,
         }),
         {

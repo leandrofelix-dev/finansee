@@ -1,7 +1,7 @@
-import { useState } from "react";
-import { Camera, Loader2, LogOut, User } from "lucide-react";
+import { useCallback, useEffect, useState } from "react";
+import { Camera, CalendarRange, Loader2, LogOut, User } from "lucide-react";
 import { authClient } from "@/lib/auth-client";
-import { apiUpload, resolveAssetUrl } from "@/lib/api-helpers";
+import { apiFetchJson, apiUpload, resolveAssetUrl } from "@/lib/api-helpers";
 import { notify } from "@/components/organismos/AppToast";
 import { Button } from "@/components/atoms/Button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/atoms/card";
@@ -124,6 +124,103 @@ function ProfileEditForm({ user }: { user: { name: string; email: string; image?
   );
 }
 
+function FinancialPreferencesCard() {
+  const [startDay, setStartDay] = useState("1");
+  const [periodLabel, setPeriodLabel] = useState("");
+  const [loading, setLoading] = useState(true);
+  const [saving, setSaving] = useState(false);
+
+  const loadPreferences = useCallback(async () => {
+    setLoading(true);
+    try {
+      const data = await apiFetchJson<{
+        financialPeriodStartDay: number;
+        periodLabel: string;
+      }>("/api/v1/me/preferences");
+      setStartDay(String(data.financialPeriodStartDay));
+      setPeriodLabel(data.periodLabel);
+    } catch {
+      notify({ title: "Não foi possível carregar preferências financeiras.", type: "error" });
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    void loadPreferences();
+  }, [loadPreferences]);
+
+  const handleSave = async (event: React.FormEvent) => {
+    event.preventDefault();
+    setSaving(true);
+    const toastId = "financial-preferences";
+    notify({ id: toastId, title: "Salvando período financeiro...", type: "loading" });
+    try {
+      const data = await apiFetchJson<{
+        financialPeriodStartDay: number;
+        periodLabel: string;
+      }>("/api/v1/me/preferences", {
+        method: "PUT",
+        body: { financialPeriodStartDay: Number.parseInt(startDay, 10) },
+      });
+      setPeriodLabel(data.periodLabel);
+      notify({ id: toastId, title: "Período financeiro atualizado.", type: "success" });
+    } catch (error) {
+      notify({
+        id: toastId,
+        title: error instanceof Error ? error.message : "Erro ao salvar preferências.",
+        type: "error",
+      });
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  return (
+    <Card className="shadow-[var(--shadow-card)]">
+      <CardHeader>
+        <CardTitle className="flex items-center gap-2 text-base font-bold">
+          <CalendarRange size={18} className="text-primary" />
+          Período financeiro
+        </CardTitle>
+        <CardDescription>
+          Define quando começa e termina seu ciclo mensal (ex.: dia do pagamento → véspera do próximo).
+        </CardDescription>
+      </CardHeader>
+      <CardContent>
+        {loading ? (
+          <div className="flex justify-center py-6">
+            <Loader2 className="size-6 animate-spin text-primary" />
+          </div>
+        ) : (
+          <form className="space-y-4" onSubmit={handleSave}>
+            <div className="space-y-1">
+              <Label htmlFor="financial-period-start">Dia de início (1–31)</Label>
+              <Input
+                id="financial-period-start"
+                type="number"
+                min={1}
+                max={31}
+                value={startDay}
+                onChange={(event) => setStartDay(event.target.value)}
+                required
+              />
+            </div>
+            {periodLabel ? (
+              <p className="text-sm text-muted-foreground">
+                Período atual: <strong>{periodLabel}</strong>
+              </p>
+            ) : null}
+            <Button type="submit" loading={saving}>
+              Salvar período
+            </Button>
+          </form>
+        )}
+      </CardContent>
+    </Card>
+  );
+}
+
 export function ProfilePage() {
   const { data: session, isPending } = authClient.useSession();
 
@@ -168,8 +265,9 @@ export function ProfilePage() {
       </div>
 
       <div className="grid gap-6 md:grid-cols-3">
-        <div className="md:col-span-2">
+        <div className="md:col-span-2 space-y-6">
           <ProfileEditForm key={session.user.name + (session.user.image || "")} user={session.user} />
+          <FinancialPreferencesCard />
         </div>
         <Card className="h-fit border-destructive/20 bg-destructive/5 shadow-[var(--shadow-card)]">
           <CardHeader>

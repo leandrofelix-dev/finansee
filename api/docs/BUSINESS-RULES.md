@@ -64,3 +64,18 @@ Documento **fonte da verdade** para LLMs. Cada regra tem ID único. Implementaç
 | ID | Regra |
 |----|-------|
 | RN-110 | Todo recurso filtrado por `userId`; retornar 404 se não pertencer ao usuário autenticado |
+
+## Período financeiro e fluxo mensal (RN-120 – RN-125)
+
+| ID | Regra |
+|----|-------|
+| RN-120 | Período financeiro: intervalo `[startDay do mês M, startDay−1 do mês M+1)` conforme `User.financialPeriodStartDay` (padrão 1) |
+| RN-121 | Dias inválidos no período (ex.: 31 em fevereiro) usam `clampDay` — mesma regra de RN-005 |
+| RN-122 | `expectedAmount` da fatura = soma de `amountPerInstallment` de parcelamentos `CARD` ativos cuja parcela cai no mês de faturamento `(month, year)` |
+| RN-123 | `realAmount` informado pelo usuário prevalece na projeção quando `realAmountOverridden = true`; recalcular só atualiza `expectedAmount` nesse caso |
+| RN-124 | Gastos avulsos = `Transaction` com `installmentId IS NULL`; listagem via `GET /transactions?miscOnly=true` |
+| RN-125 | Disponível avulsos = renda do período − fixos comprometidos − faturas (real ou esperado) − gastos avulsos já registrados; meta diária = restante ÷ dias do período |
+
+Pagamentos de fixos (`FixedExpensePayment`) usam chave `(month, year)` do **início** do período financeiro atual, não do mês calendário.
+
+Fixos com `isEmergencyReserve = true` aparecem como passo prioritário no checklist do dashboard (reserva de emergência).
