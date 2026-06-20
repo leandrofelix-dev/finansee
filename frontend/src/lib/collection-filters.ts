@@ -1,0 +1,50 @@
+import type { CrudResourceKey } from "@/lib/hateoas-helpers";
+
+export type ResourceFilters = {
+  q: string;
+  categoryId: string;
+  cardId: string;
+  type: string;
+  status: string;
+  active: string;
+};
+
+export const emptyResourceFilters: ResourceFilters = {
+  q: "",
+  categoryId: "",
+  cardId: "",
+  type: "",
+  status: "",
+  active: "",
+};
+
+export function filtersToQuery(resource: CrudResourceKey, filters: ResourceFilters) {
+  const query: Record<string, string> = {};
+  const q = filters.q.trim();
+
+  if (q) query.q = q;
+  if (filters.categoryId) query.categoryId = filters.categoryId;
+  if (filters.cardId) query.cardId = filters.cardId;
+  if (filters.type) query.type = filters.type;
+  if (filters.status) query.status = filters.status;
+  if (filters.active) query.active = filters.active;
+  if (resource === "transactions") query.miscOnly = "true";
+
+  return query;
+}
+
+export function filtersAreActive(filters: ResourceFilters) {
+  return Object.values(filters).some(Boolean);
+}
+
+export function filtersAreEqual(left: ResourceFilters, right: ResourceFilters) {
+  return (Object.keys(emptyResourceFilters) as Array<keyof ResourceFilters>).every(
+    (key) => left[key] === right[key]
+  );
+}
+
+export function filterResetKey(filters: ResourceFilters) {
+  return (Object.keys(emptyResourceFilters) as Array<keyof ResourceFilters>)
+    .map((key) => `${key}=${filters[key]}`)
+    .join("&");
+}

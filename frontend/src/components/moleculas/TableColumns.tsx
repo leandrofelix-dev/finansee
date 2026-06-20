@@ -14,6 +14,7 @@ import {
   TrendingDown,
   Type,
   WalletCards,
+  Settings2,
   type LucideIcon,
 } from "lucide-react";
 
@@ -36,7 +37,7 @@ export type ColumnKind =
   | "percent"
   | "actions";
 
-const columnMeta: Record<Exclude<ColumnKind, "actions">, { icon: LucideIcon; label: string }> = {
+const columnMeta: Record<ColumnKind, { icon: LucideIcon; label: string }> = {
   description: { icon: Type, label: "Descrição" },
   money: { icon: Banknote, label: "Valor" },
   date: { icon: CalendarDays, label: "Data" },
@@ -48,6 +49,7 @@ const columnMeta: Record<Exclude<ColumnKind, "actions">, { icon: LucideIcon; lab
   recurrence: { icon: Repeat, label: "Recorrência" },
   installment: { icon: Hash, label: "Parcela" },
   percent: { icon: Percent, label: "Meta" },
+  actions: { icon: Settings2, label: "Ações" },
 };
 
 const columnIcons = {
@@ -78,10 +80,6 @@ export function ColumnHeader({
   label?: string;
   align?: "left" | "right";
 }) {
-  if (kind === "actions") {
-    return null;
-  }
-
   const meta = columnMeta[kind];
   const Icon = icon ?? meta.icon;
   const text = label ?? meta.label;
@@ -112,13 +110,17 @@ export function ColumnHead({
   align?: "left" | "right";
   className?: string;
 }) {
-  if (kind === "actions") {
-    return <TableHead className={cn("w-[1%]", className)} />;
-  }
+  const resolvedAlign = kind === "actions" ? "right" : align;
 
   return (
-    <TableHead className={cn(align === "right" && "text-right", className)}>
-      <ColumnHeader align={align} icon={icon} kind={kind} label={label} />
+    <TableHead
+      className={cn(
+        kind === "actions" && "w-[1%] whitespace-nowrap",
+        resolvedAlign === "right" && "text-right",
+        className
+      )}
+    >
+      <ColumnHeader align={resolvedAlign} icon={icon} kind={kind} label={label} />
     </TableHead>
   );
 }
@@ -265,7 +267,7 @@ export function ActionsCell({
   onDelete?: () => void;
 }) {
   return (
-    <TableCell className="text-right">
+    <TableCell className="whitespace-nowrap text-right">
       <TableActions onDelete={onDelete} onEdit={onEdit} />
     </TableCell>
   );

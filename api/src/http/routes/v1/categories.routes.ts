@@ -4,6 +4,7 @@ import { categoryLinks } from "../../hateoas/resources.js";
 import { collectionResponse, resourceResponse } from "../../hateoas/types.js";
 import { requireAuth } from "../../middleware/require-auth.js";
 import { asyncHandler, optionalFloat, serialize } from "../../utils/helpers.js";
+import { getQueryString, textContains } from "../../utils/collection-filters.js";
 import { AppError } from "../../middleware/error-handler.js";
 
 export const categoriesRouter = Router();
@@ -13,8 +14,12 @@ categoriesRouter.use(requireAuth);
 categoriesRouter.get(
   "/",
   asyncHandler(async (req, res) => {
+    const q = getQueryString(req, "q");
     const categories = await prisma.category.findMany({
-      where: { userId: req.user!.id },
+      where: {
+        userId: req.user!.id,
+        ...(q ? { name: textContains(q) } : {}),
+      },
       orderBy: { name: "asc" },
     });
     res.json(

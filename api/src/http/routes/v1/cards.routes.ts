@@ -4,6 +4,7 @@ import { cardLinks } from "../../hateoas/resources.js";
 import { collectionResponse, resourceResponse } from "../../hateoas/types.js";
 import { requireAuth } from "../../middleware/require-auth.js";
 import { asyncHandler, serialize } from "../../utils/helpers.js";
+import { getQueryString, textContains } from "../../utils/collection-filters.js";
 import { AppError } from "../../middleware/error-handler.js";
 
 export const cardsRouter = Router();
@@ -13,8 +14,12 @@ cardsRouter.use(requireAuth);
 cardsRouter.get(
   "/",
   asyncHandler(async (req, res) => {
+    const q = getQueryString(req, "q");
     const cards = await prisma.card.findMany({
-      where: { userId: req.user!.id },
+      where: {
+        userId: req.user!.id,
+        ...(q ? { name: textContains(q) } : {}),
+      },
       orderBy: { name: "asc" },
       include: { invoices: true },
     });

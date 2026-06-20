@@ -138,12 +138,14 @@ export function StyledSelect({
   defaultValue,
   name,
   onChange,
+  size = "default",
   value,
-}: Omit<React.ComponentProps<"select">, "className" | "children" | "defaultValue" | "onChange" | "value"> & {
+}: Omit<React.ComponentProps<"select">, "className" | "children" | "defaultValue" | "onChange" | "size" | "value"> & {
   children: ReactNode;
   className?: string;
   defaultValue?: string | number | readonly string[];
   onChange?: React.ChangeEventHandler<HTMLSelectElement>;
+  size?: "sm" | "default";
   value?: string | number | readonly string[];
 }) {
   const options = useMemo(
@@ -181,7 +183,7 @@ export function StyledSelect({
     <>
       {name ? <input name={name} type="hidden" value={selectedValue} /> : null}
       <Select onValueChange={updateValue} value={selectedValue}>
-        <SelectTrigger className={className}>
+        <SelectTrigger className={className} size={size}>
           <SelectValue>{selectedOption?.label ?? "Selecione"}</SelectValue>
         </SelectTrigger>
         <SelectContent>

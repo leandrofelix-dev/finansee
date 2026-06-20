@@ -243,7 +243,7 @@ button {
 }
 
 .amount-positive {
-  color: var(--fynix-accent-dark);
+  color: var(--primary);
   font-weight: 600;
 }
 

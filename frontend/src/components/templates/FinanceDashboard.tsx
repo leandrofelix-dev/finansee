@@ -53,7 +53,8 @@ import { MetricCards } from "@/components/organismos/dashboard/MetricCards";
 import { PeriodWorkflowCard } from "@/components/organismos/dashboard/PeriodWorkflowCard";
 import { RecentTransactionsTable } from "@/components/organismos/dashboard/RecentTransactionsTable";
 import { dismissToast, notify } from "@/components/organismos/AppToast";
-import { CrudPanel } from "@/components/moleculas/CrudPanel";
+import { TablePagination } from "@/components/moleculas/TablePagination";
+import { CrudPanel, type CrudPanelPagination } from "@/components/moleculas/CrudPanel";
 import { FormScreen } from "@/components/moleculas/FormScreen";
 import { Modal } from "@/components/moleculas/Modal";
 import { TableActions as Actions } from "@/components/moleculas/TableActions";
@@ -97,7 +98,15 @@ import {
 } from "@/components/moleculas/FormControls";
 import dashboardStyles from "@/components/organismos/dashboard/dashboard.module.css";
 import { useDashboardNavigation } from "@/context/DashboardNavigationContext";
+import { usePagination } from "@/hooks/usePagination";
 import { incomeRecurrenceLabel } from "@/lib/api-helpers";
+import {
+  emptyResourceFilters,
+  filterResetKey as collectionFilterResetKey,
+  filtersAreActive,
+  filtersToQuery,
+  type ResourceFilters,
+} from "@/lib/collection-filters";
 import { incomeHasUpcomingReceipt, buildIncomeInstallments, incomeIsInstallmentPlan, compareIncomesByRecurrenceType, incomeInstallmentPlanTotal, incomeInstallmentRemainingTotal } from "@/lib/income-receipts";
 import type { Link } from "@/types/hateoas";
 import { hrefForTab, type DashboardTab } from "@/lib/navigation";
@@ -280,24 +289,6 @@ type Editing = {
 
 type CrudResource = Exclude<Tab, "overview">;
 
-type ResourceFilters = {
-  q: string;
-  categoryId: string;
-  cardId: string;
-  type: string;
-  status: string;
-  active: string;
-};
-
-const emptyResourceFilters: ResourceFilters = {
-  q: "",
-  categoryId: "",
-  cardId: "",
-  type: "",
-  status: "",
-  active: "",
-};
-
 type DataState = {
   advice: Advice | null;
   cards: Card[];
@@ -309,6 +300,17 @@ type DataState = {
   debts: Debt[];
   invoices: Invoice[];
 };
+
+const RESOURCE_DATA_KEY = {
+  cards: "cards",
+  categories: "categories",
+  incomes: "incomes",
+  fixed: "fixedExpenses",
+  transactions: "transactions",
+  installments: "installments",
+  invoices: "invoices",
+  debts: "debts",
+} as const satisfies Record<CrudResource, keyof DataState>;
 
 const emptyData: DataState = {
   advice: null,
@@ -362,17 +364,15 @@ function visibleTabFor(tab: Tab): Tab {
   return tab;
 }
 
-function matchesTextQuery(query: string, values: Array<string | number | boolean | null | undefined>) {
-  const normalizedQuery = query.trim().toLowerCase();
-  if (!normalizedQuery) return true;
-
-  return values
-    .filter((value) => value !== null && value !== undefined)
-    .some((value) => String(value).toLowerCase().includes(normalizedQuery));
-}
-
-function matchesSelectFilter(selected: string, value: string) {
-  return !selected || selected === value;
+function toCrudPagination<T>(pagination: ReturnType<typeof usePagination<T>>): CrudPanelPagination {
+  return {
+    onPageChange: pagination.setPage,
+    onPageSizeChange: pagination.setPageSize,
+    page: pagination.page,
+    pageSize: pagination.pageSize,
+    totalItems: pagination.totalItems,
+    totalPages: pagination.totalPages,
+  };
 }
 
 const categoryIconOptions: Array<{ name: string; label: string; icon: LucideIcon }> = [
@@ -535,7 +535,9 @@ export function FinanceDashboard({ initialTab = "overview" }: { initialTab?: Tab
   const [collectionLinks, setCollectionLinks] = useState<CollectionLinksState>(emptyCollectionLinks);
   const [editing, setEditing] = useState<Editing>(null);
   const [creating, setCreating] = useState<CrudResource | null>(null);
-  const [filters, setFilters] = useState<Partial<Record<CrudResource, ResourceFilters>>>({});
+  const [draftFilters, setDraftFilters] = useState<Partial<Record<CrudResource, ResourceFilters>>>({});
+  const [appliedFilters, setAppliedFilters] = useState<Partial<Record<CrudResource, ResourceFilters>>>({});
+  const [filteringResource, setFilteringResource] = useState<CrudResource | null>(null);
   const [showPastIncomes, setShowPastIncomes] = useState(false);
   const [invoiceMonth, setInvoiceMonth] = useState(() => {
     const today = new Date();
@@ -556,6 +558,35 @@ export function FinanceDashboard({ initialTab = "overview" }: { initialTab?: Tab
     navigation?.setNavigateHandler(navigateToTab);
     return () => navigation?.setNavigateHandler(null);
   }, [navigation, navigateToTab]);
+
+  const loadResource = useCallback(
+    async (resource: CrudResource, filter: ResourceFilters = emptyResourceFilters) => {
+      if (!meLinks) return;
+
+      setFilteringResource(resource);
+      try {
+        const collectionLink = meLinks[COLLECTION_REL[resource]];
+        const query = filtersToQuery(resource, filter);
+        const link =
+          Object.keys(query).length > 0 ? linkWithQuery(collectionLink, query) : collectionLink;
+        const result = await fetchCollection(link);
+        const dataKey = RESOURCE_DATA_KEY[resource];
+
+        setData((current) => ({ ...current, [dataKey]: result.data }));
+        setCollectionLinks((current) => ({ ...current, [resource]: result.links }));
+        setAppliedFilters((current) => ({ ...current, [resource]: filter }));
+      } catch {
+        notify({
+          description: "Verifique os filtros e tente novamente.",
+          title: "Não foi possível filtrar os registros",
+          type: "error",
+        });
+      } finally {
+        setFilteringResource(null);
+      }
+    },
+    [meLinks]
+  );
 
   const loadData = useCallback(async () => {
     if (!meLinks) return;
@@ -610,6 +641,14 @@ export function FinanceDashboard({ initialTab = "overview" }: { initialTab?: Tab
       setLoading(false);
     }
   }, [meLinks]);
+
+  const reloadAfterMutation = useCallback(async () => {
+    await loadData();
+    const resource = activeTab === "overview" ? null : activeTab;
+    if (resource && filtersAreActive(appliedFilters[resource] ?? emptyResourceFilters)) {
+      await loadResource(resource, appliedFilters[resource] ?? emptyResourceFilters);
+    }
+  }, [activeTab, appliedFilters, loadData, loadResource]);
 
   useEffect(() => {
     void loadData();
@@ -672,7 +711,7 @@ export function FinanceDashboard({ initialTab = "overview" }: { initialTab?: Tab
     form.reset();
     setEditing(null);
     setCreating(null);
-    await loadData();
+    await reloadAfterMutation();
     await reloadDiscovery();
     notify({
       id: toastId,
@@ -711,7 +750,7 @@ export function FinanceDashboard({ initialTab = "overview" }: { initialTab?: Tab
     }
 
     if (editing?.id === id) setEditing(null);
-    await loadData();
+    await reloadAfterMutation();
     await reloadDiscovery();
     dismissToast(toastId);
     notify({ title: "Registro excluído", type: "success" });
@@ -754,7 +793,7 @@ export function FinanceDashboard({ initialTab = "overview" }: { initialTab?: Tab
       return;
     }
 
-    await loadData();
+    await reloadAfterMutation();
     notify({
       id: toastId,
       title: nextIsPaid ? "Gasto marcado como pago" : "Gasto marcado como pendente",
@@ -785,19 +824,28 @@ export function FinanceDashboard({ initialTab = "overview" }: { initialTab?: Tab
 
   const fixedPaymentAvailable = Boolean(meLinks?.[COLLECTION_REL.fixed]?.href);
 
-  function resourceFilters(resource: CrudResource) {
-    return filters[resource] ?? emptyResourceFilters;
+  function resourceDraftFilters(resource: CrudResource) {
+    return draftFilters[resource] ?? emptyResourceFilters;
   }
 
-  function updateFilters(resource: CrudResource, patch: Partial<ResourceFilters>) {
-    setFilters((current) => ({
+  function resourceAppliedFilters(resource: CrudResource) {
+    return appliedFilters[resource] ?? emptyResourceFilters;
+  }
+
+  function updateDraftFilters(resource: CrudResource, patch: Partial<ResourceFilters>) {
+    setDraftFilters((current) => ({
       ...current,
-      [resource]: { ...resourceFilters(resource), ...patch },
+      [resource]: { ...resourceDraftFilters(resource), ...patch },
     }));
   }
 
+  function applyFilters(resource: CrudResource) {
+    void loadResource(resource, resourceDraftFilters(resource));
+  }
+
   function clearFilters(resource: CrudResource) {
-    setFilters((current) => ({ ...current, [resource]: emptyResourceFilters }));
+    setDraftFilters((current) => ({ ...current, [resource]: emptyResourceFilters }));
+    void loadResource(resource, emptyResourceFilters);
   }
 
   const totals = data.advice?.totals;
@@ -814,111 +862,64 @@ export function FinanceDashboard({ initialTab = "overview" }: { initialTab?: Tab
   const activeFormResource = editing?.resource ?? creating;
   const shouldShowFormScreen = Boolean(activeFormResource);
 
-  const cardsFilter = resourceFilters("cards");
-  const categoriesFilter = resourceFilters("categories");
-  const incomesFilter = resourceFilters("incomes");
-  const transactionsFilter = resourceFilters("transactions");
-  const fixedFilter = resourceFilters("fixed");
-  const installmentsFilter = resourceFilters("installments");
-  const invoicesFilter = resourceFilters("invoices");
-  const debtsFilter = resourceFilters("debts");
+  const cardsFilter = resourceDraftFilters("cards");
+  const categoriesFilter = resourceDraftFilters("categories");
+  const incomesFilter = resourceDraftFilters("incomes");
+  const transactionsFilter = resourceDraftFilters("transactions");
+  const fixedFilter = resourceDraftFilters("fixed");
+  const installmentsFilter = resourceDraftFilters("installments");
+  const invoicesFilter = resourceDraftFilters("invoices");
+  const debtsFilter = resourceDraftFilters("debts");
 
-  const filteredCards = data.cards.filter((card) =>
-    matchesTextQuery(cardsFilter.q, [card.name, card.limit, card.closingDay, card.dueDay])
-  );
-  const filteredCategories = data.categories.filter((category) =>
-    matchesTextQuery(categoriesFilter.q, [category.name, category.allocationPercentage, category.maxLimit])
-  );
-  const filteredIncomes = data.incomes.filter((income) => {
-    const recurrence = income.isRecurring ? income.recurrenceType ?? "MONTHLY" : "NONE";
-    return (
-      matchesTextQuery(incomesFilter.q, [
-        income.description,
-        income.notes,
-        income.amount,
-        income.isRecurring ? "recorrente" : "isolada",
-        income.recurrenceType,
-        formatDate(income.date),
-      ]) && matchesSelectFilter(incomesFilter.type, recurrence)
-    );
-  });
   const visibleIncomes = useMemo(
     () =>
-      filteredIncomes
+      data.incomes
         .filter((income) => showPastIncomes || incomeHasUpcomingReceipt(income))
         .sort(compareIncomesByRecurrenceType),
-    [filteredIncomes, showPastIncomes]
+    [data.incomes, showPastIncomes]
   );
-  const filteredTransactions = data.transactions.filter((transaction) =>
-    matchesTextQuery(transactionsFilter.q, [
-      transaction.description,
-      transaction.amount,
-      transaction.type === "INFLOW" ? "entrada" : "saída",
-      transaction.category?.name,
-      transaction.card?.name,
-      formatDate(transaction.date),
-    ]) &&
-    matchesSelectFilter(transactionsFilter.type, transaction.type) &&
-    matchesSelectFilter(transactionsFilter.categoryId, transaction.categoryId ?? "") &&
-    matchesSelectFilter(transactionsFilter.cardId, transaction.cardId ?? "")
+
+  const timelineInvoices = useMemo(
+    () =>
+      data.invoices
+        .filter(
+          (invoice) =>
+            invoice.month === invoiceMonth.getMonth() + 1 &&
+            invoice.year === invoiceMonth.getFullYear()
+        )
+        .sort((a, b) => invoiceDueDate(a).getTime() - invoiceDueDate(b).getTime()),
+    [data.invoices, invoiceMonth]
   );
-  const filteredFixedExpenses = data.fixedExpenses.filter((expense) =>
-    matchesTextQuery(fixedFilter.q, [
-      expense.description,
-      expense.amount,
-      expense.variationMargin,
-      expense.category.name,
-      expense.isActive ? "ativa" : "inativa",
-    ]) &&
-    matchesSelectFilter(fixedFilter.categoryId, expense.categoryId) &&
-    matchesSelectFilter(fixedFilter.active, expense.isActive ? "true" : "false")
-  );
-  const filteredInstallments = data.installments.filter((installment) =>
-    matchesTextQuery(installmentsFilter.q, [
-      installment.description,
-      installment.totalAmount,
-      installment.amountPerInstallment,
-      installment.card?.name,
-      installment.paymentMethodDescription,
-      paymentMethodLabel(installment.paymentMethod),
-      installment.category.name,
-      `${installment.currentInstallment}/${installment.totalInstallments}`,
-    ]) &&
-    matchesSelectFilter(installmentsFilter.type, installment.paymentMethod) &&
-    matchesSelectFilter(installmentsFilter.cardId, installment.cardId ?? "") &&
-    matchesSelectFilter(installmentsFilter.categoryId, installment.categoryId)
-  );
-  const filteredInvoices = data.invoices.filter((invoice) =>
-    matchesTextQuery(invoicesFilter.q, [
-      invoice.card.name,
-      invoice.month,
-      invoice.year,
-      invoice.status,
-      invoice.realAmount,
-      `${String(invoice.month).padStart(2, "0")}/${invoice.year}`,
-    ]) &&
-    matchesSelectFilter(invoicesFilter.cardId, invoice.cardId) &&
-    matchesSelectFilter(invoicesFilter.status, invoice.status)
-  );
-  const timelineInvoices = filteredInvoices
-    .filter(
-      (invoice) =>
-        invoice.month === invoiceMonth.getMonth() + 1 &&
-        invoice.year === invoiceMonth.getFullYear()
-    )
-    .sort((a, b) => invoiceDueDate(a).getTime() - invoiceDueDate(b).getTime());
-  const filteredDebts = data.debts.filter((debt) =>
-    matchesTextQuery(debtsFilter.q, [
-      debt.description,
-      debt.amount,
-      debt.category?.name,
-      debt.isRecurring ? "recorrente" : "isolada",
-      debt.isPaid ? "paga" : "pendente",
-      formatDate(debt.date),
-    ]) &&
-    matchesSelectFilter(debtsFilter.categoryId, debt.categoryId ?? "") &&
-    matchesSelectFilter(debtsFilter.status, debt.isPaid ? "true" : "false") &&
-    matchesSelectFilter(debtsFilter.type, debt.isRecurring ? "true" : "false")
+
+  const cardsPagination = usePagination(data.cards, { resetKey: collectionFilterResetKey(resourceAppliedFilters("cards")) });
+  const categoriesPagination = usePagination(data.categories, {
+    resetKey: collectionFilterResetKey(resourceAppliedFilters("categories")),
+  });
+  const incomesPagination = usePagination(visibleIncomes, {
+    resetKey: `${collectionFilterResetKey(resourceAppliedFilters("incomes"))}&past=${showPastIncomes}`,
+  });
+  const transactionsPagination = usePagination(data.transactions, {
+    resetKey: collectionFilterResetKey(resourceAppliedFilters("transactions")),
+  });
+  const fixedPagination = usePagination(data.fixedExpenses, {
+    resetKey: collectionFilterResetKey(resourceAppliedFilters("fixed")),
+  });
+  const installmentsPagination = usePagination(data.installments, {
+    resetKey: collectionFilterResetKey(resourceAppliedFilters("installments")),
+  });
+  const invoicesPagination = usePagination(timelineInvoices, {
+    resetKey: `${collectionFilterResetKey(resourceAppliedFilters("invoices"))}&month=${invoiceMonth.getFullYear()}-${invoiceMonth.getMonth()}`,
+  });
+  const debtsPagination = usePagination(data.debts, {
+    resetKey: collectionFilterResetKey(resourceAppliedFilters("debts")),
+  });
+
+  const fixedExpensesSummary = useMemo(
+    () => ({
+      count: data.fixedExpenses.length,
+      total: data.fixedExpenses.reduce((sum, expense) => sum + fixedExpenseEffectiveAmount(expense), 0),
+    }),
+    [data.fixedExpenses]
   );
 
   function renderForm(resource: CrudResource) {
@@ -1037,15 +1038,18 @@ export function FinanceDashboard({ initialTab = "overview" }: { initialTab?: Tab
       {activeTab === "cards" ? (
         <CrudPanel
           canCreate={canCreateResource("cards")}
-          hasActiveFilters={Object.values(cardsFilter).some(Boolean)}
+          filtering={filteringResource === "cards"}
+          hasActiveFilters={filtersAreActive(resourceAppliedFilters("cards"))}
           onClear={() => clearFilters("cards")}
           onCreate={() => create("cards")}
-          onQueryChange={(query) => updateFilters("cards", { q: query })}
+          onFilter={() => applyFilters("cards")}
+          onQueryChange={(query) => updateDraftFilters("cards", { q: query })}
+          pagination={toCrudPagination(cardsPagination)}
           query={cardsFilter.q}
           title="Cartões"
         >
           <CardsTable
-            cards={filteredCards}
+            cards={cardsPagination.pageItems}
             collectionLinks={collectionLinks.cards}
             onEdit={(item) => edit("cards", asRecord(item))}
             onDelete={(id) => remove("cards", id)}
@@ -1056,16 +1060,19 @@ export function FinanceDashboard({ initialTab = "overview" }: { initialTab?: Tab
       {activeTab === "categories" ? (
         <CrudPanel
           canCreate={canCreateResource("categories")}
-          hasActiveFilters={Object.values(categoriesFilter).some(Boolean)}
+          filtering={filteringResource === "categories"}
+          hasActiveFilters={filtersAreActive(resourceAppliedFilters("categories"))}
           onClear={() => clearFilters("categories")}
           onCreate={() => create("categories")}
-          onQueryChange={(query) => updateFilters("categories", { q: query })}
+          onFilter={() => applyFilters("categories")}
+          onQueryChange={(query) => updateDraftFilters("categories", { q: query })}
+          pagination={toCrudPagination(categoriesPagination)}
           query={categoriesFilter.q}
           title="Categorias"
         >
           <CategoriesTable
             allocations={data.advice?.categoryAllocations ?? []}
-            categories={filteredCategories}
+            categories={categoriesPagination.pageItems}
             collectionLinks={collectionLinks.categories}
             onEdit={(item) => edit("categories", asRecord(item))}
             onDelete={(id) => remove("categories", id)}
@@ -1080,7 +1087,7 @@ export function FinanceDashboard({ initialTab = "overview" }: { initialTab?: Tab
             <>
               <Field label="Recorrência">
                 <StyledSelect
-                  onChange={(event) => updateFilters("incomes", { type: event.target.value })}
+                  onChange={(event) => updateDraftFilters("incomes", { type: event.target.value })}
                   value={incomesFilter.type}
                 >
                   <option value="">Todas</option>
@@ -1091,48 +1098,52 @@ export function FinanceDashboard({ initialTab = "overview" }: { initialTab?: Tab
                   <option value="YEARLY">Anual</option>
                 </StyledSelect>
               </Field>
-              <Field label="Histórico">
-                <button
-                  aria-checked={showPastIncomes}
-                  className="inline-flex h-10 items-center gap-3 rounded-[var(--radius)] border border-border bg-background px-3 text-left"
-                  onClick={() => setShowPastIncomes((current) => !current)}
-                  role="switch"
-                  type="button"
-                >
-                  <span
-                    aria-hidden
-                    className={cn(
-                      "relative inline-flex h-5 w-9 shrink-0 rounded-full transition-colors",
-                      showPastIncomes ? "bg-primary" : "bg-muted"
-                    )}
-                  >
-                    <span
-                      className={cn(
-                        "absolute top-0.5 left-0.5 size-4 rounded-full bg-background shadow transition-transform",
-                        showPastIncomes && "translate-x-4"
-                      )}
-                    />
-                  </span>
-                  <span className="text-sm font-medium text-foreground">Mostrar entradas passadas</span>
-                </button>
-              </Field>
             </>
           }
-          hasActiveFilters={Object.values(incomesFilter).some(Boolean)}
+          filtering={filteringResource === "incomes"}
+          hasActiveFilters={filtersAreActive(resourceAppliedFilters("incomes"))}
           onClear={() => clearFilters("incomes")}
           onCreate={() => create("incomes")}
-          onQueryChange={(query) => updateFilters("incomes", { q: query })}
+          onFilter={() => applyFilters("incomes")}
+          onQueryChange={(query) => updateDraftFilters("incomes", { q: query })}
+          pagination={toCrudPagination(incomesPagination)}
           query={incomesFilter.q}
+          recordsToolbar={
+            <button
+              aria-checked={showPastIncomes}
+              aria-label="Mostrar entradas passadas"
+              className="inline-flex items-center gap-2"
+              onClick={() => setShowPastIncomes((current) => !current)}
+              role="switch"
+              type="button"
+            >
+              <span
+                aria-hidden
+                className={cn(
+                  "relative inline-flex h-5 w-9 shrink-0 rounded-full transition-colors",
+                  showPastIncomes ? "bg-primary" : "bg-muted"
+                )}
+              >
+                <span
+                  className={cn(
+                    "absolute top-0.5 left-0.5 size-4 rounded-full bg-background shadow transition-transform",
+                    showPastIncomes && "translate-x-4"
+                  )}
+                />
+              </span>
+              <span className="text-sm text-muted-foreground">Mostrar entradas passadas</span>
+            </button>
+          }
           title="Entradas"
         >
           <IncomesTable
             collectionLinks={collectionLinks.incomes}
             emptyMessage={
-              visibleIncomes.length === 0 && filteredIncomes.length > 0 && !showPastIncomes
+              visibleIncomes.length === 0 && data.incomes.length > 0 && !showPastIncomes
                 ? "Nenhuma entrada futura. Ative «Mostrar entradas passadas» para ver o histórico."
                 : undefined
             }
-            incomes={visibleIncomes}
+            incomes={incomesPagination.pageItems}
             onEdit={(item) => edit("incomes", asRecord(item))}
             onDelete={(id) => remove("incomes", id)}
           />
@@ -1146,7 +1157,7 @@ export function FinanceDashboard({ initialTab = "overview" }: { initialTab?: Tab
             <>
               <Field label="Tipo">
                 <StyledSelect
-                  onChange={(event) => updateFilters("transactions", { type: event.target.value })}
+                  onChange={(event) => updateDraftFilters("transactions", { type: event.target.value })}
                   value={transactionsFilter.type}
                 >
                   <option value="">Todos</option>
@@ -1155,20 +1166,23 @@ export function FinanceDashboard({ initialTab = "overview" }: { initialTab?: Tab
                 </StyledSelect>
               </Field>
               <Field label="Categoria">
-                <CategorySelect categories={data.categories} onChange={(categoryId) => updateFilters("transactions", { categoryId })} value={transactionsFilter.categoryId} />
+                <CategorySelect categories={data.categories} onChange={(categoryId) => updateDraftFilters("transactions", { categoryId })} value={transactionsFilter.categoryId} />
               </Field>
             </>
           }
-          hasActiveFilters={Object.values(transactionsFilter).some(Boolean)}
+          filtering={filteringResource === "transactions"}
+          hasActiveFilters={filtersAreActive(resourceAppliedFilters("transactions"))}
           onClear={() => clearFilters("transactions")}
           onCreate={() => create("transactions")}
-          onQueryChange={(query) => updateFilters("transactions", { q: query })}
+          onFilter={() => applyFilters("transactions")}
+          onQueryChange={(query) => updateDraftFilters("transactions", { q: query })}
+          pagination={toCrudPagination(transactionsPagination)}
           query={transactionsFilter.q}
           title="Gastos avulsos"
         >
           <TransactionsTable
             collectionLinks={collectionLinks.transactions}
-            transactions={filteredTransactions}
+            transactions={transactionsPagination.pageItems}
             onEdit={(item) => edit("transactions", asRecord(item))}
             onDelete={(id) => remove("transactions", id)}
           />
@@ -1181,11 +1195,11 @@ export function FinanceDashboard({ initialTab = "overview" }: { initialTab?: Tab
           extraFilters={
             <>
               <Field label="Categoria">
-                <CategorySelect categories={data.categories} onChange={(categoryId) => updateFilters("debts", { categoryId })} value={debtsFilter.categoryId} />
+                <CategorySelect categories={data.categories} onChange={(categoryId) => updateDraftFilters("debts", { categoryId })} value={debtsFilter.categoryId} />
               </Field>
               <Field label="Status">
                 <StyledSelect
-                  onChange={(event) => updateFilters("debts", { status: event.target.value })}
+                  onChange={(event) => updateDraftFilters("debts", { status: event.target.value })}
                   value={debtsFilter.status}
                 >
                   <option value="">Todos</option>
@@ -1195,7 +1209,7 @@ export function FinanceDashboard({ initialTab = "overview" }: { initialTab?: Tab
               </Field>
               <Field label="Recorrência">
                 <StyledSelect
-                  onChange={(event) => updateFilters("debts", { type: event.target.value })}
+                  onChange={(event) => updateDraftFilters("debts", { type: event.target.value })}
                   value={debtsFilter.type}
                 >
                   <option value="">Todas</option>
@@ -1205,16 +1219,19 @@ export function FinanceDashboard({ initialTab = "overview" }: { initialTab?: Tab
               </Field>
             </>
           }
-          hasActiveFilters={Object.values(debtsFilter).some(Boolean)}
+          filtering={filteringResource === "debts"}
+          hasActiveFilters={filtersAreActive(resourceAppliedFilters("debts"))}
           onClear={() => clearFilters("debts")}
           onCreate={() => create("debts")}
-          onQueryChange={(query) => updateFilters("debts", { q: query })}
+          onFilter={() => applyFilters("debts")}
+          onQueryChange={(query) => updateDraftFilters("debts", { q: query })}
+          pagination={toCrudPagination(debtsPagination)}
           query={debtsFilter.q}
           title="Dívidas"
         >
           <DebtsTable
             collectionLinks={collectionLinks.debts}
-            debts={filteredDebts}
+            debts={debtsPagination.pageItems}
             onEdit={(item) => edit("debts", asRecord(item))}
             onDelete={(id) => remove("debts", id)}
           />
@@ -1237,7 +1254,7 @@ export function FinanceDashboard({ initialTab = "overview" }: { initialTab?: Tab
             <>
               <Field label="Método">
                 <StyledSelect
-                  onChange={(event) => updateFilters("installments", { type: event.target.value })}
+                  onChange={(event) => updateDraftFilters("installments", { type: event.target.value })}
                   value={installmentsFilter.type}
                 >
                   <option value="">Todos</option>
@@ -1246,23 +1263,26 @@ export function FinanceDashboard({ initialTab = "overview" }: { initialTab?: Tab
                 </StyledSelect>
               </Field>
               <Field label="Cartão">
-                <CardSelect cards={data.cards} onChange={(cardId) => updateFilters("installments", { cardId })} value={installmentsFilter.cardId} />
+                <CardSelect cards={data.cards} onChange={(cardId) => updateDraftFilters("installments", { cardId })} value={installmentsFilter.cardId} />
               </Field>
               <Field label="Categoria">
-                <CategorySelect categories={data.categories} onChange={(categoryId) => updateFilters("installments", { categoryId })} value={installmentsFilter.categoryId} />
+                <CategorySelect categories={data.categories} onChange={(categoryId) => updateDraftFilters("installments", { categoryId })} value={installmentsFilter.categoryId} />
               </Field>
             </>
           }
-          hasActiveFilters={Object.values(installmentsFilter).some(Boolean)}
+          filtering={filteringResource === "installments"}
+          hasActiveFilters={filtersAreActive(resourceAppliedFilters("installments"))}
           onClear={() => clearFilters("installments")}
           onCreate={() => create("installments")}
-          onQueryChange={(query) => updateFilters("installments", { q: query })}
+          onFilter={() => applyFilters("installments")}
+          onQueryChange={(query) => updateDraftFilters("installments", { q: query })}
+          pagination={toCrudPagination(installmentsPagination)}
           query={installmentsFilter.q}
           title="Parcelamentos"
         >
           <InstallmentsTable
             collectionLinks={collectionLinks.installments}
-            installments={filteredInstallments}
+            installments={installmentsPagination.pageItems}
             onEdit={(item) => edit("installments", asRecord(item))}
             onDelete={(id) => remove("installments", id)}
           />
@@ -1276,11 +1296,11 @@ export function FinanceDashboard({ initialTab = "overview" }: { initialTab?: Tab
           extraFilters={
             <>
               <Field label="Categoria">
-                <CategorySelect categories={data.categories} onChange={(categoryId) => updateFilters("fixed", { categoryId })} value={fixedFilter.categoryId} />
+                <CategorySelect categories={data.categories} onChange={(categoryId) => updateDraftFilters("fixed", { categoryId })} value={fixedFilter.categoryId} />
               </Field>
               <Field label="Status">
                 <StyledSelect
-                                    onChange={(event) => updateFilters("fixed", { active: event.target.value })}
+                                    onChange={(event) => updateDraftFilters("fixed", { active: event.target.value })}
                   value={fixedFilter.active}
                 >
                   <option value="">Todos</option>
@@ -1290,20 +1310,24 @@ export function FinanceDashboard({ initialTab = "overview" }: { initialTab?: Tab
               </Field>
             </>
           }
-          hasActiveFilters={Object.values(fixedFilter).some(Boolean)}
+          filtering={filteringResource === "fixed"}
+          hasActiveFilters={filtersAreActive(resourceAppliedFilters("fixed"))}
           onClear={() => clearFilters("fixed")}
           onCreate={() => create("fixed")}
-          onQueryChange={(query) => updateFilters("fixed", { q: query })}
+          onFilter={() => applyFilters("fixed")}
+          onQueryChange={(query) => updateDraftFilters("fixed", { q: query })}
+          pagination={toCrudPagination(fixedPagination)}
           query={fixedFilter.q}
           title="Fixos"
         >
           <FixedExpensesTable
             collectionLinks={collectionLinks.fixed}
-            expenses={filteredFixedExpenses}
+            expenses={fixedPagination.pageItems}
             markPaymentAvailable={fixedPaymentAvailable}
             onEdit={(item) => edit("fixed", asRecord(item))}
             onDelete={(id) => remove("fixed", id)}
             onTogglePaid={toggleFixedExpensePayment}
+            summary={fixedExpensesSummary}
           />
         </CrudPanel>
       ) : null}
@@ -1314,11 +1338,11 @@ export function FinanceDashboard({ initialTab = "overview" }: { initialTab?: Tab
           extraFilters={
             <>
               <Field label="Cartão">
-                <CardSelect cards={data.cards} onChange={(cardId) => updateFilters("invoices", { cardId })} value={invoicesFilter.cardId} />
+                <CardSelect cards={data.cards} onChange={(cardId) => updateDraftFilters("invoices", { cardId })} value={invoicesFilter.cardId} />
               </Field>
               <Field label="Status">
                 <StyledSelect
-                  onChange={(event) => updateFilters("invoices", { status: event.target.value })}
+                  onChange={(event) => updateDraftFilters("invoices", { status: event.target.value })}
                   value={invoicesFilter.status}
                 >
                   <option value="">Todos</option>
@@ -1329,10 +1353,13 @@ export function FinanceDashboard({ initialTab = "overview" }: { initialTab?: Tab
               </Field>
             </>
           }
-          hasActiveFilters={Object.values(invoicesFilter).some(Boolean)}
+          filtering={filteringResource === "invoices"}
+          hasActiveFilters={filtersAreActive(resourceAppliedFilters("invoices"))}
           onClear={() => clearFilters("invoices")}
           onCreate={() => create("invoices")}
-          onQueryChange={(query) => updateFilters("invoices", { q: query })}
+          onFilter={() => applyFilters("invoices")}
+          onQueryChange={(query) => updateDraftFilters("invoices", { q: query })}
+          pagination={toCrudPagination(invoicesPagination)}
           query={invoicesFilter.q}
           title="Faturas (cartões)"
         >
@@ -1344,7 +1371,7 @@ export function FinanceDashboard({ initialTab = "overview" }: { initialTab?: Tab
                 try {
                   await apiFetchJson("/api/v1/invoices/recalculate", { method: "POST" });
                   notify({ id: toastId, title: "Valores esperados atualizados.", type: "success" });
-                  await loadData();
+                  await reloadAfterMutation();
                 } catch (error) {
                   notify({
                     id: toastId,
@@ -1360,8 +1387,9 @@ export function FinanceDashboard({ initialTab = "overview" }: { initialTab?: Tab
             </Button>
           </div>
           <InvoiceTimeline
+            allInvoices={timelineInvoices}
             collectionLinks={collectionLinks.invoices}
-            invoices={timelineInvoices}
+            invoices={invoicesPagination.pageItems}
             monthLabel={monthFormatter.format(invoiceMonth)}
             onDelete={(id) => remove("invoices", id)}
             onEdit={(item) => edit("invoices", asRecord(item))}
@@ -1395,6 +1423,10 @@ function Overview({
   collectionLinks: CollectionLinksState;
   onEdit: (resource: Tab, item: unknown) => void;
 }) {
+  const transactionsPagination = usePagination(transactions, { resetKey: "overview-transactions" });
+  const invoicesPagination = usePagination(invoices, { resetKey: "overview-invoices" });
+  const installmentsPagination = usePagination(installments, { resetKey: "overview-installments" });
+
   return (
     <div className={styles.overviewStack}>
       <section className={dashboardStyles.middleRow}>
@@ -1418,7 +1450,15 @@ function Overview({
           <div className={dashboardStyles.cardBody}>
             <RecentTransactionsTable
               onEdit={(item) => onEdit("transactions", item)}
-              transactions={transactions.slice(0, 8)}
+              transactions={transactionsPagination.pageItems}
+            />
+            <TablePagination
+              onPageChange={transactionsPagination.setPage}
+              onPageSizeChange={transactionsPagination.setPageSize}
+              page={transactionsPagination.page}
+              pageSize={transactionsPagination.pageSize}
+              totalItems={transactionsPagination.totalItems}
+              totalPages={transactionsPagination.totalPages}
             />
           </div>
         </article>
@@ -1472,8 +1512,16 @@ function Overview({
             <InvoicesTable
               collectionLinks={collectionLinks.invoices}
               compact
-              invoices={invoices.slice(0, 4)}
+              invoices={invoicesPagination.pageItems}
               onEdit={(item) => onEdit("invoices", item)}
+            />
+            <TablePagination
+              onPageChange={invoicesPagination.setPage}
+              onPageSizeChange={invoicesPagination.setPageSize}
+              page={invoicesPagination.page}
+              pageSize={invoicesPagination.pageSize}
+              totalItems={invoicesPagination.totalItems}
+              totalPages={invoicesPagination.totalPages}
             />
           </div>
         </section>
@@ -1489,8 +1537,16 @@ function Overview({
             <InstallmentsTable
               collectionLinks={collectionLinks.installments}
               compact
-              installments={installments.slice(0, 4)}
+              installments={installmentsPagination.pageItems}
               onEdit={(item) => onEdit("installments", item)}
+            />
+            <TablePagination
+              onPageChange={installmentsPagination.setPage}
+              onPageSizeChange={installmentsPagination.setPageSize}
+              page={installmentsPagination.page}
+              pageSize={installmentsPagination.pageSize}
+              totalItems={installmentsPagination.totalItems}
+              totalPages={installmentsPagination.totalPages}
             />
           </div>
         </section>
@@ -2470,6 +2526,7 @@ function FixedExpensesTable({
   onEdit,
   onDelete,
   onTogglePaid,
+  summary,
 }: {
   expenses: FixedExpense[];
   collectionLinks: Record<string, Link>;
@@ -2477,10 +2534,12 @@ function FixedExpensesTable({
   onEdit: (item: FixedExpense) => void;
   onDelete: (id: string) => void;
   onTogglePaid: (item: FixedExpense) => void;
+  summary?: { count: number; total: number };
 }) {
-  const total = expenses.reduce((sum, expense) => sum + fixedExpenseEffectiveAmount(expense), 0);
+  const total = summary?.total ?? expenses.reduce((sum, expense) => sum + fixedExpenseEffectiveAmount(expense), 0);
+  const count = summary?.count ?? expenses.length;
 
-  if (!expenses.length) {
+  if (!count) {
     return (
       <>
         <EmptyTableState />
@@ -2563,7 +2622,7 @@ function FixedExpensesTable({
       <TableFooter>
         <TableRow>
           <TableCell className="font-semibold text-foreground" colSpan={2}>
-            Total · {expenses.length} {expenses.length === 1 ? "gasto" : "gastos"}
+            Total · {count} {count === 1 ? "gasto" : "gastos"}
           </TableCell>
           <TableCell className="amount-negative text-base font-bold tabular-nums">
             {formatCurrency(total)}
@@ -2704,6 +2763,7 @@ function InstallmentsTable({
 
 function InvoiceTimeline({
   invoices,
+  allInvoices,
   collectionLinks,
   monthLabel,
   onDelete,
@@ -2713,6 +2773,7 @@ function InvoiceTimeline({
   totalAmount,
 }: {
   invoices: Invoice[];
+  allInvoices?: Invoice[];
   collectionLinks: Record<string, Link>;
   monthLabel: string;
   onDelete: (id: string) => void;
@@ -2721,8 +2782,9 @@ function InvoiceTimeline({
   onPreviousMonth: () => void;
   totalAmount: number;
 }) {
-  const paidCount = invoices.filter((invoice) => invoice.status === "PAGA").length;
-  const openCount = invoices.length - paidCount;
+  const statsInvoices = allInvoices ?? invoices;
+  const paidCount = statsInvoices.filter((invoice) => invoice.status === "PAGA").length;
+  const openCount = statsInvoices.length - paidCount;
 
   return (
     <div className="grid gap-4">
@@ -2731,7 +2793,7 @@ function InvoiceTimeline({
           <div className="text-xs font-semibold uppercase tracking-[0.16em] text-muted-foreground">Timeline mensal</div>
           <h3 className="m-0 mt-1 text-lg font-semibold capitalize text-foreground">{monthLabel}</h3>
           <p className="m-0 mt-1 text-sm text-muted-foreground">
-            {invoices.length} fatura{invoices.length === 1 ? "" : "s"} · {formatCurrency(totalAmount)}
+            {statsInvoices.length} fatura{statsInvoices.length === 1 ? "" : "s"} · {formatCurrency(totalAmount)}
           </p>
         </div>
         <div className="flex items-center gap-2">

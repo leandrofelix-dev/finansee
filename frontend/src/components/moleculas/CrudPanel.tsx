@@ -1,33 +1,46 @@
 import type { ReactNode } from "react";
-import { FilterX, Plus } from "lucide-react";
+import { Filter, FilterX, Plus } from "lucide-react";
 
 import { Card } from "@/components/atoms/card";
 import { Button } from "@/components/atoms/Button";
 import { Field, StyledInput } from "@/components/moleculas/FormControls";
+import { TablePagination, type TablePaginationProps } from "@/components/moleculas/TablePagination";
+
+export type CrudPanelPagination = TablePaginationProps & {
+  onPageSizeChange: (pageSize: number) => void;
+};
 
 export function CrudPanel({
   children,
   extraFilters,
+  filtering = false,
   hasActiveFilters,
   onClear,
   onCreate,
+  onFilter,
   onQueryChange,
+  pagination,
   query,
+  recordsToolbar,
   title,
   canCreate = true,
 }: {
   children: ReactNode;
   extraFilters?: ReactNode;
+  filtering?: boolean;
   hasActiveFilters: boolean;
   onClear: () => void;
   onCreate: () => void;
+  onFilter: () => void;
   onQueryChange: (query: string) => void;
+  pagination?: CrudPanelPagination;
   query: string;
+  recordsToolbar?: ReactNode;
   title: string;
   canCreate?: boolean;
 }) {
   return (
-    <Card className="overflow-hidden rounded-[var(--fynix-radius-lg)] border border-border bg-card p-0 shadow-sm">
+    <Card className="gap-0 overflow-hidden rounded-[var(--fynix-radius-lg)] border border-border bg-card p-0 shadow-sm">
       <div className="flex items-center justify-between gap-3 border-b border-border px-5 py-4">
         <div>
           <h2 className="m-0 text-base font-bold text-foreground">{title}</h2>
@@ -41,16 +54,13 @@ export function CrudPanel({
         ) : null}
       </div>
 
-      <form className="grid gap-3 border-b border-border bg-muted/30 px-5 py-4" onSubmit={(event) => event.preventDefault()}>
-        <div className="flex items-center justify-between gap-3">
-          <h3 className="m-0 text-sm font-semibold text-foreground">Busca e filtros</h3>
-          {hasActiveFilters ? (
-            <Button onClick={onClear} type="button" variant="secondary">
-              <FilterX size={16} />
-              Limpar filtros
-            </Button>
-          ) : null}
-        </div>
+      <form
+        className="grid gap-3 px-5 pt-4 pb-4"
+        onSubmit={(event) => {
+          event.preventDefault();
+          onFilter();
+        }}
+      >
         <div className="grid gap-2 md:grid-cols-2 xl:grid-cols-4">
           <Field label="Buscar">
             <StyledInput
@@ -62,13 +72,37 @@ export function CrudPanel({
           </Field>
           {extraFilters}
         </div>
+        {recordsToolbar ? <div className="justify-self-start">{recordsToolbar}</div> : null}
+        <div className="flex flex-col items-start justify-start gap-3 justify-self-start">
+          <div className="flex flex-nowrap items-center justify-start gap-2">
+            <Button loading={filtering} type="submit">
+              <Filter size={16} />
+              Filtrar
+            </Button>
+            {hasActiveFilters ? (
+              <Button onClick={onClear} type="button" variant="secondary">
+                <FilterX size={16} />
+                Limpar filtros
+              </Button>
+            ) : null}
+          </div>
+        </div>
       </form>
 
-      <div className="grid gap-3 px-5 py-4">
-        <div className="flex items-center justify-between gap-3">
-          <h3 className="m-0 text-sm font-semibold text-foreground">Registros</h3>
+      <div className="grid gap-3 px-5 pb-4 pt-4">
+        <div className="grid gap-3">
+          {children}
+          {pagination ? (
+            <TablePagination
+              onPageChange={pagination.onPageChange}
+              onPageSizeChange={pagination.onPageSizeChange}
+              page={pagination.page}
+              pageSize={pagination.pageSize}
+              totalItems={pagination.totalItems}
+              totalPages={pagination.totalPages}
+            />
+          ) : null}
         </div>
-        <div className="grid gap-3">{children}</div>
       </div>
     </Card>
   );

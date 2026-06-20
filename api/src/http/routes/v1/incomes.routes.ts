@@ -6,6 +6,7 @@ import { collectionResponse, resourceResponse } from "../../hateoas/types.js";
 import { requireAuth } from "../../middleware/require-auth.js";
 import { AppError } from "../../middleware/error-handler.js";
 import { asyncHandler, serialize } from "../../utils/helpers.js";
+import { getQueryString, textContains } from "../../utils/collection-filters.js";
 
 export const incomesRouter = Router();
 
@@ -21,8 +22,23 @@ function presentIncome(income: Awaited<ReturnType<typeof prisma.income.findFirst
 incomesRouter.get(
   "/",
   asyncHandler(async (req, res) => {
+    const q = getQueryString(req, "q");
+    const type = getQueryString(req, "type");
+
     const incomes = await prisma.income.findMany({
-      where: { userId: req.user!.id },
+      where: {
+        userId: req.user!.id,
+        ...(q
+          ? {
+              OR: [{ description: textContains(q) }, { notes: textContains(q) }],
+            }
+          : {}),
+        ...(type === "NONE"
+          ? { isRecurring: false }
+          : type
+            ? { isRecurring: true, recurrenceType: type as "WEEKLY" | "BIWEEKLY" | "MONTHLY" | "YEARLY" }
+            : {}),
+      },
       orderBy: { date: "desc" },
     });
     res.json(

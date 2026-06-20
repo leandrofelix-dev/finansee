@@ -6,6 +6,7 @@ import { collectionResponse, link, resourceResponse } from "../../hateoas/types.
 import { requireAuth } from "../../middleware/require-auth.js";
 import { AppError } from "../../middleware/error-handler.js";
 import { asyncHandler, serialize, toBool } from "../../utils/helpers.js";
+import { getQueryString, textContains } from "../../utils/collection-filters.js";
 
 export const invoicesRouter = Router();
 
@@ -14,8 +15,17 @@ invoicesRouter.use(requireAuth);
 invoicesRouter.get(
   "/",
   asyncHandler(async (req, res) => {
+    const q = getQueryString(req, "q");
+    const cardId = getQueryString(req, "cardId");
+    const status = getQueryString(req, "status");
+
     const invoices = await prisma.cardInvoice.findMany({
-      where: { userId: req.user!.id },
+      where: {
+        userId: req.user!.id,
+        ...(cardId ? { cardId } : {}),
+        ...(status ? { status: status as "ABERTA" | "FECHADA" | "PAGA" } : {}),
+        ...(q ? { card: { name: textContains(q) } } : {}),
+      },
       orderBy: [{ year: "desc" }, { month: "desc" }],
       include: { card: true },
     });
