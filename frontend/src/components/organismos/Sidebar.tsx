@@ -1,16 +1,30 @@
 import { Link } from "react-router-dom";
-import { useState, type ComponentType } from "react";
+import { useState, type ComponentType, type ReactNode } from "react";
 import { useLocation } from "react-router-dom";
 import { ChevronDown, Leaf } from "lucide-react";
-import { Button } from "@/components/atoms/Button";
+import { Separator } from "@/components/atoms/separator";
 import {
   incomeLinks,
   isLinkActive,
   mainLinks,
   managementLinks,
   navSections,
+  timelineLink,
 } from "@/lib/navigation";
 import { cn } from "@/lib/utils";
+
+const navItemClassName =
+  "flex items-center gap-2 rounded-md px-3 py-2 text-sm font-medium leading-5 transition-colors [&_svg]:shrink-0";
+
+function NavItemLabel({ children }: { children: ReactNode }) {
+  return <span className="min-w-0 truncate">{children}</span>;
+}
+
+function navItemStateClassName(isActive: boolean) {
+  return isActive
+    ? "bg-accent text-accent-foreground"
+    : "text-muted-foreground hover:bg-muted hover:text-foreground";
+}
 
 function NavLink({
   href,
@@ -30,14 +44,11 @@ function NavLink({
   return (
     <Link
       aria-current={isActive ? "page" : undefined}
-      className={cn(
-        "flex items-center gap-2 rounded-md px-3 py-2 text-sm font-medium transition-colors",
-        isActive ? "bg-accent text-accent-foreground" : "text-muted-foreground hover:bg-muted hover:text-foreground"
-      )}
+      className={cn(navItemClassName, navItemStateClassName(isActive))}
       to={href}
     >
       <Icon size={17} />
-      <span>{label}</span>
+      <NavItemLabel>{label}</NavItemLabel>
     </Link>
   );
 }
@@ -63,18 +74,20 @@ function NavSection({
 
   return (
     <div className="grid gap-1">
-      <Button
-        className={cn("w-full justify-between px-3", hasActiveLink && "bg-muted text-foreground")}
+      <button
+        aria-expanded={open}
+        className={cn(
+          navItemClassName,
+          "w-full appearance-none border-0 bg-transparent text-left",
+          navItemStateClassName(hasActiveLink)
+        )}
         onClick={() => onToggle(id)}
         type="button"
-        variant="secondary"
       >
-        <span className="flex items-center gap-2">
-          <Icon size={15} />
-          {label}
-        </span>
-        <ChevronDown className={cn("transition-transform", open && "rotate-180")} size={15} />
-      </Button>
+        <Icon size={17} />
+        <NavItemLabel>{label}</NavItemLabel>
+        <ChevronDown className={cn("ml-auto transition-transform", open && "rotate-180")} size={15} />
+      </button>
       {open ? (
         <div className="ml-3 grid gap-1 border-l border-border pl-3">
           {links.map((link) => (
@@ -116,6 +129,10 @@ export function Sidebar() {
               <NavLink key={link.href} {...link} pathname={pathname} />
             ))}
           </div>
+
+          <NavLink {...timelineLink} pathname={pathname} />
+
+          <Separator className="my-1" />
 
           <NavLink {...incomeLinks[0]} pathname={pathname} />
 

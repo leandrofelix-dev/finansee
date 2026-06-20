@@ -1,4 +1,5 @@
 import { resolveApiUrl } from "@/config/env";
+import { formatDate } from "@/lib/format";
 import type { HateoasCollectionResponse, HateoasResponse, ProblemDetails } from "@/types/hateoas";
 
 export function apiPath(path: string) {
@@ -53,9 +54,40 @@ export function incomeRecurrenceLabel(income: {
   isRecurring: boolean;
   date: string;
   recurrenceLabel?: string;
+  recurrenceType?: string | null;
+  recurrenceDay?: number | null;
+  recurrenceMonth?: number | null;
+  recurrenceCount?: number | null;
+  endDate?: string | null;
 }) {
+  if (!income.isRecurring) {
+    return `Isolada · ${formatDate(income.date)}`;
+  }
+
   if (income.recurrenceLabel) return income.recurrenceLabel;
-  return income.isRecurring ? "Recorrente" : `Única · ${new Date(income.date).toLocaleDateString("pt-BR")}`;
+
+  const type = income.recurrenceType ?? "MONTHLY";
+  const day = income.recurrenceDay ?? new Date(income.date).getDate();
+  const month = income.recurrenceMonth ?? new Date(income.date).getMonth() + 1;
+
+  let label = `Mensal · dia ${day}`;
+
+  if (type === "WEEKLY") {
+    const weekdays = ["Domingo", "Segunda", "Terça", "Quarta", "Quinta", "Sexta", "Sábado"];
+    label = `Semanal · ${weekdays[day] ?? "dia inválido"}`;
+  } else if (type === "BIWEEKLY") {
+    label = `Quinzenal · dias ${day} e ${Math.min(day + 14, 31)}`;
+  } else if (type === "YEARLY") {
+    label = `Anual · ${String(day).padStart(2, "0")}/${String(month).padStart(2, "0")}`;
+  }
+
+  if (income.recurrenceCount) {
+    const parcels =
+      income.recurrenceCount === 1 ? "1 parcela" : `${income.recurrenceCount} parcelas`;
+    return `${label} · ${parcels}`;
+  }
+  if (income.endDate) return `${label} · até ${new Date(income.endDate).toLocaleDateString("pt-BR")}`;
+  return label;
 }
 
 export function resolveAssetUrl(path: string) {

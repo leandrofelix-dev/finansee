@@ -63,13 +63,18 @@ export const mainLinks: NavLinkItem[] = [
   { href: "/projections", label: "Projeções", icon: BarChart3 },
 ];
 
+export const timelineLink: NavLinkItem = {
+  href: "/installments/timeline",
+  label: "Timeline",
+  icon: ChartGantt,
+};
+
 export const incomeLinks: NavLinkItem[] = [{ href: "/incomes", label: "Entradas", icon: BadgeDollarSign }];
 
 export const outcomeLinks: NavLinkItem[] = [
   { href: "/fixed", label: "Fixos", icon: WalletCards },
-  { href: "/transactions", label: "Gastos avulsos", icon: ShoppingBag },
   { href: "/installments", label: "Parcelamentos", icon: ShoppingBag, exact: true },
-  { href: "/installments/timeline", label: "Timeline", icon: ChartGantt },
+  { href: "/transactions", label: "Gastos avulsos", icon: ShoppingBag },
 ];
 
 export const creditCardLinks: NavLinkItem[] = [
@@ -92,6 +97,7 @@ export const dockPrimaryLinks: NavLinkItem[] = [
 
 export const dockMoreLinks: NavLinkItem[] = [
   { href: "/calendar", label: "Calendário", icon: CalendarDays },
+  timelineLink,
   ...incomeLinks,
   ...outcomeLinks.filter((link) => link.href !== "/transactions"),
   ...creditCardLinks.filter((link) => link.href !== "/cards"),

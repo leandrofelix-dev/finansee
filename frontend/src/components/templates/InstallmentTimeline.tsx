@@ -1,21 +1,24 @@
 import { Fragment, useCallback, useEffect, useMemo, useState } from "react";
-import { ChevronLeft, ChevronRight, List } from "lucide-react";
+import { ChevronLeft, ChevronRight, CircleDot, List } from "lucide-react";
 import { Link } from "react-router-dom";
 import { Button } from "@/components/atoms/Button";
 import { PageHeader } from "@/components/moleculas/PageHeader";
-import { useApiDiscovery } from "@/context/ApiDiscoveryContext";
 import { formatCurrency } from "@/lib/format";
+import { useApiDiscovery } from "@/context/ApiDiscoveryContext";
 import {
   activeInstallmentsInYear,
+  formatMonthYearLong,
   formatMonthYearShort,
   getInstallmentSpan,
+  getYearMonths,
+  installmentDueDay,
   layoutInstallmentInYear,
-  MONTH_LABELS,
   monthlyCommitmentInYear,
   type InstallmentTimelineItem,
+  type YearBarLayout,
 } from "@/lib/installment-timeline";
 import { COLLECTION_REL, fetchCollection } from "@/lib/hateoas-helpers";
-import { installmentPaymentSummary, paymentMethodLabel, type PaymentMethod } from "@/lib/payment-method";
+import { paymentMethodLabel, type PaymentMethod } from "@/lib/payment-method";
 import styles from "./InstallmentTimeline.module.css";
 
 type Card = {
@@ -24,19 +27,13 @@ type Card = {
   color: string;
 };
 
-function YearSelector({
-  year,
-  onChange,
-}: {
-  year: number;
-  onChange: (year: number) => void;
-}) {
+function YearSelector({ year, onChange }: { year: number; onChange: (year: number) => void }) {
   return (
-    <div className={styles.yearControls}>
+    <div className={styles.monthControls}>
       <Button aria-label="Ano anterior" onClick={() => onChange(year - 1)} size="icon" variant="secondary">
         <ChevronLeft size={18} />
       </Button>
-      <span className={styles.yearLabel}>{year}</span>
+      <span className={styles.monthLabel}>{year}</span>
       <Button aria-label="Próximo ano" onClick={() => onChange(year + 1)} size="icon" variant="secondary">
         <ChevronRight size={18} />
       </Button>
@@ -44,55 +41,87 @@ function YearSelector({
   );
 }
 
-function TimelineBar({
+function TimelineDetailCard({ layout, installment }: { layout: YearBarLayout; installment: InstallmentTimelineItem }) {
+  const { span, progressLabel } = layout;
+
+  return (
+    <article className={styles.detailCard}>
+      <div className={styles.detailHeader}>
+        <h3 className={styles.detailTitle}>{span.description}</h3>
+        <span className={styles.detailBadge}>{progressLabel}</span>
+      </div>
+      <div className={styles.detailGrid}>
+        <div>
+          <span className={styles.detailLabel}>Parcela atual</span>
+          <strong>
+            {span.currentInstallment}/{span.totalInstallments}
+          </strong>
+        </div>
+        <div>
+          <span className={styles.detailLabel}>Valor mensal</span>
+          <strong>{formatCurrency(span.amountPerInstallment)}</strong>
+        </div>
+        <div>
+          <span className={styles.detailLabel}>Vencimento</span>
+          <strong>Dia {installmentDueDay(installment)}</strong>
+        </div>
+        <div>
+          <span className={styles.detailLabel}>Pagamento</span>
+          <strong>{span.card ? span.card.name : paymentMethodLabel(span.paymentMethod)}</strong>
+        </div>
+      </div>
+      <div className={styles.detailRange}>
+        <span>{formatMonthYearShort(span.firstMonth)}</span>
+        <span aria-hidden>→</span>
+        <span>{formatMonthYearShort(span.lastMonth)}</span>
+      </div>
+      <div className={styles.detailMeta}>
+        <span className={styles.detailCategory} style={{ background: span.category.color }}>
+          {span.category.name}
+        </span>
+        <span className={styles.detailTotal}>Total {formatCurrency(span.totalAmount)}</span>
+      </div>
+    </article>
+  );
+}
+
+function GanttBarSegments({
   layout,
-  year,
+  selected,
+  onSelect,
 }: {
-  layout: ReturnType<typeof layoutInstallmentInYear>;
-  year: number;
+  layout: YearBarLayout;
+  selected: boolean;
+  onSelect: () => void;
 }) {
-  const { span, segments } = layout;
+  const { span, segments, progressLabel } = layout;
   const isCash = span.paymentMethod === "CASH";
   const barColor = span.category.color || span.card?.color || "var(--fynix-accent)";
-  const tooltip = [
-    span.description,
-    `${formatMonthYearShort(span.firstMonth)} → ${formatMonthYearShort(span.lastMonth)}`,
-    `${formatCurrency(span.amountPerInstallment)}/mês · ${layout.progressLabel}`,
-    installmentPaymentSummary(span),
-    span.category.name,
-  ].join("\n");
 
   return (
     <>
       {segments.map((segment, index) => (
-        <div
-          className={`${styles.bar} ${segment.kind === "paid" ? styles.barPaid : styles.barRemaining} ${isCash ? styles.barCash : ""}`}
+        <button
+          className={`${styles.bar} ${segment.kind === "paid" ? styles.barPaid : styles.barRemaining} ${isCash ? styles.barCash : ""} ${selected ? styles.barSelected : ""}`}
           key={`${span.id}-${segment.kind}-${index}`}
+          onClick={onSelect}
           style={{
             gridColumn: `${segment.colStart} / ${segment.colEnd}`,
-            background: barColor,
+            background: isCash ? undefined : barColor,
             ...(isCash ? { color: barColor } : {}),
           }}
-          title={tooltip}
+          title={`${span.description} · ${formatCurrency(span.amountPerInstallment)}/mês`}
+          type="button"
         >
-          {segment.kind === "remaining" && segment.colEnd - segment.colStart >= 3 ? (
-            <span className={styles.barLabel}>
-              {span.currentInstallment}/{span.totalInstallments}
-            </span>
+          {segment.kind === "remaining" && segment.colEnd - segment.colStart >= 2 ? (
+            <>
+              <span className={styles.barText}>{span.description}</span>
+              <span className={styles.barMeta}>{progressLabel}</span>
+              <CircleDot className={styles.barIcon} size={14} />
+            </>
           ) : null}
-        </div>
+        </button>
       ))}
-      {Array.from({ length: 12 }, (_, month) => {
-        const isCurrentMonth =
-          year === new Date().getFullYear() && month === new Date().getMonth();
-        return (
-          <div
-            aria-hidden
-            className={`${styles.monthCell} ${isCurrentMonth ? styles.monthCellCurrent : ""}`}
-            key={`${span.id}-cell-${month}`}
-          />
-        );
-      })}
     </>
   );
 }
@@ -105,6 +134,7 @@ export function InstallmentTimeline() {
   const [installments, setInstallments] = useState<InstallmentTimelineItem[]>([]);
   const [cards, setCards] = useState<Card[]>([]);
   const [loading, setLoading] = useState(true);
+  const [selectedId, setSelectedId] = useState<string | null>(null);
 
   const loadInstallments = useCallback(async () => {
     const installmentsLink = links?.[COLLECTION_REL.installments];
@@ -149,6 +179,8 @@ export function InstallmentTimeline() {
     });
   }, [cardFilter, installments, paymentMethodFilter]);
 
+  const yearMonths = useMemo(() => getYearMonths(year), [year]);
+
   const layouts = useMemo(() => {
     return filteredInstallments
       .map((installment) => layoutInstallmentInYear(getInstallmentSpan(installment), year))
@@ -160,10 +192,18 @@ export function InstallmentTimeline() {
       );
   }, [filteredInstallments, year]);
 
+  useEffect(() => {
+    if (selectedId && !layouts.some((layout) => layout.span.id === selectedId)) {
+      setSelectedId(null);
+    }
+  }, [layouts, selectedId]);
+
+  const selectedLayout = layouts.find((layout) => layout.span.id === selectedId) ?? null;
+  const selectedInstallment = installments.find((item) => item.id === selectedId) ?? null;
   const activeCount = activeInstallmentsInYear(filteredInstallments, year);
   const cardCount = layouts.filter((layout) => layout.span.paymentMethod === "CARD").length;
   const cashCount = layouts.filter((layout) => layout.span.paymentMethod === "CASH").length;
-  const monthlyTotal = monthlyCommitmentInYear(filteredInstallments, year);
+  const yearlyTotal = monthlyCommitmentInYear(filteredInstallments, year);
   const hasActiveFilters = Boolean(paymentMethodFilter || cardFilter);
   const currentMonth = new Date().getMonth();
   const isCurrentYear = year === new Date().getFullYear();
@@ -179,13 +219,13 @@ export function InstallmentTimeline() {
         actions={
           <div className="flex flex-wrap items-center gap-3">
             <YearSelector onChange={setYear} year={year} />
-            <Link className="inline-flex h-10 items-center gap-2 rounded-lg border border-border bg-background px-4 text-sm font-medium hover:bg-muted" to="/installments">
+            <Link className={styles.listLink} to="/installments">
               <List size={16} />
               Lista de parcelamentos
             </Link>
           </div>
         }
-        description="Visão anual de todos os parcelamentos — no cartão ou em dinheiro (PIX, débito, boleto etc.). A listra indica pagamento em dinheiro; barra sólida, no cartão."
+        description="Grade anual estilo Gantt — cada coluna é um mês; barras sólidas no cartão, listradas em dinheiro."
         eyebrow="Saídas"
         title="Timeline de parcelamentos"
       />
@@ -200,23 +240,27 @@ export function InstallmentTimeline() {
         </article>
         <article className={styles.metric}>
           <div className={styles.metricLabel}>Comprometimento no ano</div>
-          <div className={styles.metricValue}>{formatCurrency(monthlyTotal)}</div>
+          <div className={styles.metricValue}>{formatCurrency(yearlyTotal)}</div>
           <div className={styles.metricHint}>soma das parcelas × meses ativos</div>
         </article>
         <article className={styles.metric}>
           <div className={styles.metricLabel}>Mês atual</div>
-          <div className={styles.metricValue}>{MONTH_LABELS[isCurrentYear ? currentMonth : 0]}</div>
+          <div className={styles.metricValue}>{formatMonthYearLong(year, isCurrentYear ? currentMonth : 0)}</div>
           <div className={styles.metricHint}>
-            {isCurrentYear ? "destacado na grade" : "selecione o ano corrente para ver o destaque"}
+            {isCurrentYear ? "destacado na grade" : "volte ao ano corrente"}
           </div>
         </article>
       </section>
 
+      {selectedLayout && selectedInstallment ? (
+        <TimelineDetailCard installment={selectedInstallment} layout={selectedLayout} />
+      ) : null}
+
       <section className={styles.panel}>
         <div className={styles.panelHeader}>
           <div>
-            <h2 className={styles.panelTitle}>Grade anual</h2>
-            <div className={styles.panelMeta}>Colunas = meses · linhas = compras parceladas</div>
+            <h2 className={styles.panelTitle}>{year}</h2>
+            <div className={styles.panelMeta}>Linhas = parcelamentos · colunas = meses do ano</div>
           </div>
         </div>
 
@@ -269,10 +313,7 @@ export function InstallmentTimeline() {
             Cartão
           </span>
           <span className={styles.legendItem}>
-            <span
-              className={`${styles.legendSwatch} ${styles.barCash}`}
-              style={{ background: "var(--fynix-accent)", color: "var(--fynix-accent)" }}
-            />
+            <span className={`${styles.legendSwatch} ${styles.barCash}`} style={{ color: "var(--fynix-accent)" }} />
             Dinheiro
           </span>
           <span className={styles.legendItem}>
@@ -282,13 +323,6 @@ export function InstallmentTimeline() {
           <span className={styles.legendItem}>
             <span className={styles.legendSwatch} style={{ background: "var(--fynix-accent)" }} />
             Parcelas restantes
-          </span>
-          <span className={styles.legendItem}>
-            <span
-              className={styles.legendSwatch}
-              style={{ background: "color-mix(in srgb, var(--fynix-accent) 12%, transparent)" }}
-            />
-            Mês atual
           </span>
         </div>
 
@@ -311,43 +345,63 @@ export function InstallmentTimeline() {
           </div>
         ) : (
           <div className={styles.scroll}>
-            <div className={styles.grid}>
-              <div className={styles.headerCorner}>Parcelamento</div>
-              {MONTH_LABELS.map((label, index) => (
+            <div
+              className={styles.gantt}
+              style={{ gridTemplateColumns: `minmax(200px, 240px) repeat(12, minmax(52px, 1fr))` }}
+            >
+              <div className={styles.cornerCell}>
+                <span className={styles.cornerEyebrow}>Parcelamento</span>
+              </div>
+
+              {yearMonths.map((month) => (
                 <div
-                  className={`${styles.headerCell} ${
-                    isCurrentYear && index === currentMonth ? styles.headerCellCurrent : ""
-                  }`}
-                  key={label}
+                  className={`${styles.monthHead} ${month.isCurrent ? styles.monthHeadCurrent : ""}`}
+                  key={month.index}
                 >
-                  {label}
+                  <span className={styles.monthShort}>{month.label}</span>
+                  <span className={styles.monthFull}>{month.fullName}</span>
                 </div>
               ))}
 
               {layouts.map((layout) => (
                 <Fragment key={layout.span.id}>
-                  <div className={styles.rowLabel}>
-                    <div className={styles.rowTitle}>{layout.span.description}</div>
-                    <div className={styles.rowMeta}>
-                      <span className={styles.tag}>
-                        {layout.span.card ? (
-                          <>
-                            <span className={styles.tagDot} style={{ background: layout.span.card.color }} />
-                            {layout.span.card.name}
-                          </>
-                        ) : (
-                          paymentMethodLabel(layout.span.paymentMethod)
-                        )}
-                      </span>
-                      <span>{installmentPaymentSummary(layout.span)}</span>
-                      <span>{formatCurrency(layout.span.amountPerInstallment)}/mês</span>
-                      <span>
-                        {formatMonthYearShort(layout.span.firstMonth)} – {formatMonthYearShort(layout.span.lastMonth)}
-                      </span>
-                    </div>
-                  </div>
-                  <div className={styles.track}>
-                    <TimelineBar layout={layout} year={year} />
+                  <button
+                    className={`${styles.rowLabel} ${selectedId === layout.span.id ? styles.rowLabelSelected : ""}`}
+                    onClick={() => setSelectedId(layout.span.id)}
+                    type="button"
+                  >
+                    <span className={styles.rowTitle}>{layout.span.description}</span>
+                    <span className={styles.rowMeta}>
+                      {formatCurrency(layout.span.amountPerInstallment)}/mês · {layout.progressLabel}
+                    </span>
+                    <span className={styles.rowPayment}>
+                      {layout.span.card ? (
+                        <>
+                          <span className={styles.tagDot} style={{ background: layout.span.card.color }} />
+                          {layout.span.card.name}
+                        </>
+                      ) : (
+                        paymentMethodLabel(layout.span.paymentMethod)
+                      )}
+                    </span>
+                  </button>
+
+                  <div
+                    className={styles.track}
+                    style={{ gridColumn: "2 / -1", gridTemplateColumns: "repeat(12, minmax(52px, 1fr))" }}
+                  >
+                    {yearMonths.map((month) => (
+                      <div
+                        aria-hidden
+                        className={`${styles.monthCell} ${month.isCurrent ? styles.monthCellCurrent : ""}`}
+                        key={`${layout.span.id}-${month.index}`}
+                      />
+                    ))}
+                    <GanttBarSegments
+                      layout={layout}
+                      onSelect={() => setSelectedId(layout.span.id)}
+                      selected={selectedId === layout.span.id}
+                    />
                   </div>
                 </Fragment>
               ))}

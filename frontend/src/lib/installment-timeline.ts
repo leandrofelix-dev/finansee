@@ -11,7 +11,7 @@ export type InstallmentTimelineItem = {
   paymentMethod: PaymentMethod;
   paymentMethodDescription?: string | null;
   cardId?: string | null;
-  card?: { name: string; color: string } | null;
+  card?: { name: string; color: string; dueDay?: number } | null;
   category: { name: string; color: string };
 };
 
@@ -20,7 +20,7 @@ export type InstallmentSpan = {
   description: string;
   paymentMethod: PaymentMethod;
   paymentMethodDescription?: string | null;
-  card?: { name: string; color: string } | null;
+  card?: { name: string; color: string; dueDay?: number } | null;
   category: { name: string; color: string };
   totalAmount: number;
   amountPerInstallment: number;
@@ -44,6 +44,13 @@ export type YearBarLayout = {
   progressLabel: string;
 };
 
+export type TimelineMonthColumn = {
+  index: number;
+  label: string;
+  fullName: string;
+  isCurrent: boolean;
+};
+
 export const MONTH_LABELS = [
   "Jan",
   "Fev",
@@ -59,8 +66,30 @@ export const MONTH_LABELS = [
   "Dez",
 ] as const;
 
+export const MONTH_NAMES = [
+  "Janeiro",
+  "Fevereiro",
+  "Março",
+  "Abril",
+  "Maio",
+  "Junho",
+  "Julho",
+  "Agosto",
+  "Setembro",
+  "Outubro",
+  "Novembro",
+  "Dezembro",
+] as const;
+
 function monthIndex(date: Date) {
   return date.getFullYear() * 12 + date.getMonth();
+}
+
+export function installmentDueDay(installment: InstallmentTimelineItem) {
+  if (installment.paymentMethod === "CARD" && installment.card?.dueDay) {
+    return installment.card.dueDay;
+  }
+  return new Date(installment.startDate).getDate();
 }
 
 export function getInstallmentSpan(installment: InstallmentTimelineItem): InstallmentSpan {
@@ -95,6 +124,16 @@ function clampMonthToYear(date: Date, year: number) {
   const yearStart = monthIndex(new Date(year, 0, 1));
   const yearEnd = monthIndex(new Date(year, 11, 1));
   return Math.min(yearEnd, Math.max(yearStart, index));
+}
+
+export function getYearMonths(year: number): TimelineMonthColumn[] {
+  const now = new Date();
+  return MONTH_LABELS.map((label, index) => ({
+    index,
+    label,
+    fullName: MONTH_NAMES[index],
+    isCurrent: year === now.getFullYear() && index === now.getMonth(),
+  }));
 }
 
 export function layoutInstallmentInYear(span: InstallmentSpan, year: number): YearBarLayout {
@@ -173,4 +212,8 @@ export function activeInstallmentsInYear(installments: InstallmentTimelineItem[]
 
 export function formatMonthYearShort(date: Date) {
   return `${MONTH_LABELS[date.getMonth()]} ${date.getFullYear()}`;
+}
+
+export function formatMonthYearLong(year: number, month: number) {
+  return `${MONTH_NAMES[month]} ${year}`;
 }

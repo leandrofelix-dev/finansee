@@ -2,6 +2,7 @@ export type IncomeRecurrenceType = "NONE" | "WEEKLY" | "BIWEEKLY" | "MONTHLY" | 
 
 type IncomePayload = {
   description?: string;
+  notes?: string;
   amount?: string | number;
   isRecurring?: string | boolean;
   recurrenceType?: string;
@@ -16,6 +17,12 @@ type IncomePayload = {
 function toInt(value: string | number | undefined) {
   if (value === undefined || value === "") return null;
   return Number.parseInt(String(value), 10);
+}
+
+function normalizeNotes(value: unknown) {
+  if (value === undefined || value === null) return null;
+  const trimmed = String(value).trim();
+  return trimmed.length > 0 ? trimmed : null;
 }
 
 function dateFromParts(year: number, month: number, day: number) {
@@ -129,6 +136,7 @@ export function buildIncomeData(body: IncomePayload) {
 
   return {
     description,
+    notes: normalizeNotes(body.notes),
     amount: Number.parseFloat(String(amount)),
     isRecurring,
     recurrenceType: normalizedType,
@@ -149,7 +157,9 @@ export function recurrenceLabel(income: {
   date: string | Date;
   endDate?: string | Date | null;
 }) {
-  if (!income.isRecurring) return "Isolada";
+  if (!income.isRecurring) {
+    return `Isolada · ${new Date(income.date).toLocaleDateString("pt-BR")}`;
+  }
 
   const type = income.recurrenceType ?? "MONTHLY";
   const day = income.recurrenceDay ?? new Date(income.date).getDate();
@@ -166,7 +176,11 @@ export function recurrenceLabel(income: {
     label = `Anual · ${String(day).padStart(2, "0")}/${String(month).padStart(2, "0")}`;
   }
 
-  if (income.recurrenceCount) return `${label} · ${income.recurrenceCount}x`;
+  if (income.recurrenceCount) {
+    const parcels =
+      income.recurrenceCount === 1 ? "1 parcela" : `${income.recurrenceCount} parcelas`;
+    return `${label} · ${parcels}`;
+  }
   if (income.endDate) return `${label} · até ${new Date(income.endDate).toLocaleDateString("pt-BR")}`;
-  return `${label} · permanente`;
+  return label;
 }

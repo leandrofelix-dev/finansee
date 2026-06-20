@@ -633,6 +633,116 @@
   padding: 4px 8px;
 }
 
+.installmentProgress {
+  display: grid;
+  gap: 6px;
+  min-width: 5.5rem;
+}
+
+.installmentProgressMeta {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 0.82rem;
+}
+
+.installmentProgressCount {
+  font-weight: 650;
+  color: var(--fynix-text);
+  font-variant-numeric: tabular-nums;
+}
+
+.installmentProgressRemaining {
+  color: var(--fynix-muted);
+  font-size: 0.74rem;
+  white-space: nowrap;
+}
+
+.installmentProgressBar {
+  height: 5px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--fynix-border) 65%, transparent);
+}
+
+.installmentProgressFill {
+  height: 100%;
+  border-radius: inherit;
+  background: linear-gradient(90deg, var(--fynix-accent), var(--fynix-accent-dark));
+}
+
+.incomeExpandTitle {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.incomeExpandBtn {
+  display: inline-flex;
+  flex-shrink: 0;
+  border: 0;
+  background: transparent;
+  padding: 0;
+  color: var(--fynix-muted);
+  cursor: pointer;
+}
+
+.incomeExpandBtn:hover {
+  color: var(--fynix-accent-dark);
+}
+
+.incomeInstallmentRowPaid {
+  opacity: 0.58;
+}
+
+.incomeInstallmentRowPaid td {
+  color: var(--fynix-muted);
+}
+
+.incomeInstallmentCell {
+  padding-left: 1.75rem;
+}
+
+.incomeInstallmentTitle {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.incomeInstallmentPaidIcon {
+  color: var(--fynix-success-fg);
+  flex-shrink: 0;
+}
+
+.incomeInstallmentSummary {
+  background: color-mix(in srgb, var(--fynix-muted) 6%, transparent);
+}
+
+.incomeInstallmentSummary td {
+  border-top: 1px dashed color-mix(in srgb, var(--fynix-border) 80%, transparent);
+}
+
+.incomeInstallmentStatusPaid,
+.incomeInstallmentStatusPending {
+  display: inline-flex;
+  align-items: center;
+  border-radius: 999px;
+  font-size: 0.74rem;
+  font-weight: 650;
+  padding: 5px 9px;
+}
+
+.incomeInstallmentStatusPaid {
+  background: color-mix(in srgb, var(--fynix-muted) 14%, transparent);
+  color: var(--fynix-muted);
+}
+
+.incomeInstallmentStatusPending {
+  background: color-mix(in srgb, var(--fynix-accent) 12%, transparent);
+  color: var(--fynix-accent-dark);
+}
+
 .recurrenceTag,
 .singleTag {
   display: inline-flex;

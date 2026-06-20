@@ -40,6 +40,24 @@ describe("buildIncomeData", () => {
       })
     ).toThrow("Invalid recurrence day");
   });
+
+  it("stores optional notes", () => {
+    const withNotes = buildIncomeData({
+      description: "Projeto design",
+      notes: "Cliente ACME",
+      amount: 1200,
+      date: "2026-06-15",
+    });
+    expect(withNotes.notes).toBe("Cliente ACME");
+
+    const withoutNotes = buildIncomeData({
+      description: "Projeto design",
+      notes: "   ",
+      amount: 1200,
+      date: "2026-06-15",
+    });
+    expect(withoutNotes.notes).toBeNull();
+  });
 });
 
 describe("buildFixedExpenseData", () => {

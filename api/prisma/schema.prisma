@@ -101,6 +101,7 @@ model CardInvoice {
 model Income {
   id                  String   @id @default(uuid())
   description         String
+  notes               String?
   amount              Float
   isRecurring         Boolean  @default(false)
   recurrenceType      String   @default("NONE") // "NONE", "WEEKLY", "BIWEEKLY", "MONTHLY", "YEARLY"

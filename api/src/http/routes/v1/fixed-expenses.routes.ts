@@ -1,5 +1,6 @@
 import { Router } from "express";
 import { buildFixedExpenseData } from "../../../domain/fixed-expense/index.js";
+import { recurrenceLabel } from "../../../domain/income/index.js";
 import { getUserFinancialPeriod } from "../../../domain/user/preferences.js";
 import { prisma } from "../../../infrastructure/prisma/client.js";
 import { fixedExpenseLinks, fixedExpenseResource } from "../../hateoas/resources.js";
@@ -19,6 +20,22 @@ function presentFixedExpense(
   return { data: serialize(expense), links, actions };
 }
 
+function presentFixedExpenseItem(
+  expense: Awaited<ReturnType<typeof prisma.fixedExpense.findFirstOrThrow>>
+) {
+  return {
+    ...serialize(expense),
+    recurrenceLabel: recurrenceLabel({
+      isRecurring: true,
+      recurrenceType: expense.recurrenceType,
+      recurrenceDay: expense.recurrenceDay ?? expense.dueDay,
+      recurrenceMonth: expense.recurrenceMonth,
+      date: expense.startDate,
+      endDate: expense.endDate,
+    }),
+  };
+}
+
 fixedExpensesRouter.get(
   "/",
   asyncHandler(async (req, res) => {
@@ -34,7 +51,11 @@ fixedExpensesRouter.get(
       },
     });
     res.json(
-      collectionResponse(serialize(fixedExpenses), fixedExpenseLinks(), { count: fixedExpenses.length })
+      collectionResponse(
+        fixedExpenses.map(presentFixedExpenseItem),
+        fixedExpenseLinks(),
+        { count: fixedExpenses.length }
+      )
     );
   })
 );

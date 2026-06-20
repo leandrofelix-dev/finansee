@@ -20,6 +20,7 @@ import {
   CalendarDays,
   Car,
   CheckCircle2,
+  ChevronDown,
   ChevronLeft,
   ChevronRight,
   CircleDollarSign,
@@ -43,6 +44,7 @@ import {
 } from "lucide-react";
 import { Card as UiCard, CardContent, CardHeader, CardTitle } from "@/components/atoms/card";
 import { Button } from "@/components/atoms/Button";
+import { Textarea } from "@/components/atoms/textarea";
 import { BalanceHero } from "@/components/organismos/dashboard/BalanceHero";
 import { CashflowChart, type CashflowPoint } from "@/components/organismos/dashboard/CashflowChart";
 import { CategoryDonut } from "@/components/organismos/dashboard/CategoryDonut";
@@ -96,9 +98,11 @@ import {
 import dashboardStyles from "@/components/organismos/dashboard/dashboard.module.css";
 import { useDashboardNavigation } from "@/context/DashboardNavigationContext";
 import { incomeRecurrenceLabel } from "@/lib/api-helpers";
+import { incomeHasUpcomingReceipt, buildIncomeInstallments, incomeIsInstallmentPlan, compareIncomesByRecurrenceType, incomeInstallmentPlanTotal, incomeInstallmentRemainingTotal } from "@/lib/income-receipts";
 import type { Link } from "@/types/hateoas";
 import { hrefForTab, type DashboardTab } from "@/lib/navigation";
-import { installmentPaymentSummary, paymentMethodLabel, type PaymentMethod } from "@/lib/payment-method";
+import { paymentMethodLabel, type PaymentMethod } from "@/lib/payment-method";
+import { cn } from "@/lib/utils";
 import styles from "./FinanceDashboard.module.css";
 
 type Category = {
@@ -122,8 +126,10 @@ type Card = {
 type Income = {
   id: string;
   description: string;
+  notes?: string | null;
   amount: number;
   isRecurring: boolean;
+  recurrenceLabel?: string;
   recurrenceType?: "NONE" | "WEEKLY" | "BIWEEKLY" | "MONTHLY" | "YEARLY";
   recurrenceDay?: number | null;
   recurrenceMonth?: number | null;
@@ -138,6 +144,7 @@ type FixedExpense = {
   amount: number;
   variationMargin: number;
   dueDay: number;
+  recurrenceLabel?: string;
   recurrenceType?: "WEEKLY" | "BIWEEKLY" | "MONTHLY" | "YEARLY";
   recurrenceDay?: number | null;
   recurrenceMonth?: number | null;
@@ -417,6 +424,76 @@ function dateInput(value?: string | null) {
   return value ? new Date(value).toISOString().slice(0, 10) : "";
 }
 
+function monthInput(value?: string | null) {
+  if (!value) return "";
+  const date = new Date(value);
+  return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}`;
+}
+
+function clampDayForMonth(year: number, month: number, day: number) {
+  const lastDay = new Date(year, month, 0).getDate();
+  return Math.min(day, lastDay);
+}
+
+function removeFormField(form: HTMLFormElement, name: string) {
+  const field = form.elements.namedItem(name);
+  if (field instanceof HTMLElement) {
+    field.remove();
+  }
+}
+
+function normalizeIncomeFormBeforeSubmit(
+  form: HTMLFormElement,
+  recurrenceType: string,
+  durationType: string
+) {
+  if (durationType === "PERMANENT") {
+    removeFormField(form, "recurrenceCount");
+    removeFormField(form, "endDate");
+    if (recurrenceType === "MONTHLY" || recurrenceType === "WEEKLY") {
+      removeFormField(form, "date");
+    }
+    return;
+  }
+
+  if (durationType === "COUNT") {
+    removeFormField(form, "endDate");
+  }
+
+  if (recurrenceType !== "MONTHLY") {
+    return;
+  }
+
+  const dayValue = Number((form.elements.namedItem("recurrenceDay") as HTMLInputElement | null)?.value);
+  if (!dayValue) {
+    return;
+  }
+
+  let dateField = form.elements.namedItem("date") as HTMLInputElement | null;
+
+  const startMonth = (form.elements.namedItem("startMonth") as HTMLInputElement | null)?.value;
+  if (!startMonth) {
+    return;
+  }
+
+  const [year, month] = startMonth.split("-").map(Number);
+  if (!year || !month) {
+    return;
+  }
+
+  const day = clampDayForMonth(year, month, dayValue);
+  const normalizedDate = `${year}-${String(month).padStart(2, "0")}-${String(day).padStart(2, "0")}`;
+
+  if (!dateField) {
+    dateField = document.createElement("input");
+    dateField.type = "hidden";
+    dateField.name = "date";
+    form.appendChild(dateField);
+  }
+
+  dateField.value = normalizedDate;
+}
+
 function invoiceDueDate(invoice: Invoice) {
   const monthIndex = invoice.month - 1;
   const lastDayOfMonth = new Date(invoice.year, invoice.month, 0).getDate();
@@ -459,6 +536,7 @@ export function FinanceDashboard({ initialTab = "overview" }: { initialTab?: Tab
   const [editing, setEditing] = useState<Editing>(null);
   const [creating, setCreating] = useState<CrudResource | null>(null);
   const [filters, setFilters] = useState<Partial<Record<CrudResource, ResourceFilters>>>({});
+  const [showPastIncomes, setShowPastIncomes] = useState(false);
   const [invoiceMonth, setInvoiceMonth] = useState(() => {
     const today = new Date();
     return new Date(today.getFullYear(), today.getMonth(), 1);
@@ -756,6 +834,7 @@ export function FinanceDashboard({ initialTab = "overview" }: { initialTab?: Tab
     return (
       matchesTextQuery(incomesFilter.q, [
         income.description,
+        income.notes,
         income.amount,
         income.isRecurring ? "recorrente" : "isolada",
         income.recurrenceType,
@@ -763,6 +842,13 @@ export function FinanceDashboard({ initialTab = "overview" }: { initialTab?: Tab
       ]) && matchesSelectFilter(incomesFilter.type, recurrence)
     );
   });
+  const visibleIncomes = useMemo(
+    () =>
+      filteredIncomes
+        .filter((income) => showPastIncomes || incomeHasUpcomingReceipt(income))
+        .sort(compareIncomesByRecurrenceType),
+    [filteredIncomes, showPastIncomes]
+  );
   const filteredTransactions = data.transactions.filter((transaction) =>
     matchesTextQuery(transactionsFilter.q, [
       transaction.description,
@@ -991,19 +1077,46 @@ export function FinanceDashboard({ initialTab = "overview" }: { initialTab?: Tab
         <CrudPanel
           canCreate={canCreateResource("incomes")}
           extraFilters={
-            <Field label="Recorrência">
-              <StyledSelect
-                                onChange={(event) => updateFilters("incomes", { type: event.target.value })}
-                value={incomesFilter.type}
-              >
-                <option value="">Todas</option>
-                <option value="NONE">Isolada</option>
-                <option value="WEEKLY">Semanal</option>
-                <option value="BIWEEKLY">Quinzenal</option>
-                <option value="MONTHLY">Mensal</option>
-                <option value="YEARLY">Anual</option>
-              </StyledSelect>
-            </Field>
+            <>
+              <Field label="Recorrência">
+                <StyledSelect
+                  onChange={(event) => updateFilters("incomes", { type: event.target.value })}
+                  value={incomesFilter.type}
+                >
+                  <option value="">Todas</option>
+                  <option value="NONE">Isolada</option>
+                  <option value="WEEKLY">Semanal</option>
+                  <option value="BIWEEKLY">Quinzenal</option>
+                  <option value="MONTHLY">Mensal</option>
+                  <option value="YEARLY">Anual</option>
+                </StyledSelect>
+              </Field>
+              <Field label="Histórico">
+                <button
+                  aria-checked={showPastIncomes}
+                  className="inline-flex h-10 items-center gap-3 rounded-[var(--radius)] border border-border bg-background px-3 text-left"
+                  onClick={() => setShowPastIncomes((current) => !current)}
+                  role="switch"
+                  type="button"
+                >
+                  <span
+                    aria-hidden
+                    className={cn(
+                      "relative inline-flex h-5 w-9 shrink-0 rounded-full transition-colors",
+                      showPastIncomes ? "bg-primary" : "bg-muted"
+                    )}
+                  >
+                    <span
+                      className={cn(
+                        "absolute top-0.5 left-0.5 size-4 rounded-full bg-background shadow transition-transform",
+                        showPastIncomes && "translate-x-4"
+                      )}
+                    />
+                  </span>
+                  <span className="text-sm font-medium text-foreground">Mostrar entradas passadas</span>
+                </button>
+              </Field>
+            </>
           }
           hasActiveFilters={Object.values(incomesFilter).some(Boolean)}
           onClear={() => clearFilters("incomes")}
@@ -1014,7 +1127,12 @@ export function FinanceDashboard({ initialTab = "overview" }: { initialTab?: Tab
         >
           <IncomesTable
             collectionLinks={collectionLinks.incomes}
-            incomes={filteredIncomes}
+            emptyMessage={
+              visibleIncomes.length === 0 && filteredIncomes.length > 0 && !showPastIncomes
+                ? "Nenhuma entrada futura. Ative «Mostrar entradas passadas» para ver o histórico."
+                : undefined
+            }
+            incomes={visibleIncomes}
             onEdit={(item) => edit("incomes", asRecord(item))}
             onDelete={(id) => remove("incomes", id)}
           />
@@ -1391,18 +1509,18 @@ function RecurrenceTag({ income }: { income: Income }) {
 }
 
 function ExpenseRecurrenceTag({ expense }: { expense: FixedExpense }) {
-  const pseudoIncome = {
-    isRecurring: true,
-    recurrenceType: expense.recurrenceType ?? "MONTHLY",
-    recurrenceDay: expense.recurrenceDay ?? expense.dueDay,
-    recurrenceMonth: expense.recurrenceMonth,
-    date: expense.startDate,
-  };
-
   return (
     <span className={styles.recurrenceTag}>
       <CalendarDays size={13} />
-      {incomeRecurrenceLabel(pseudoIncome)}
+      {incomeRecurrenceLabel({
+        isRecurring: true,
+        recurrenceLabel: expense.recurrenceLabel,
+        recurrenceType: expense.recurrenceType ?? "MONTHLY",
+        recurrenceDay: expense.recurrenceDay ?? expense.dueDay,
+        recurrenceMonth: expense.recurrenceMonth,
+        date: expense.startDate,
+        endDate: expense.endDate,
+      })}
     </span>
   );
 }
@@ -1504,22 +1622,37 @@ function IncomeForm(props: {
   const editing = props.editing ?? {};
   const initialType =
     text(editing, "recurrenceType", booleanText(editing, "isRecurring") === "true" ? "MONTHLY" : "NONE") || "NONE";
-  const initialDurationType = numberText(editing, "recurrenceCount")
-    ? "COUNT"
-    : text(editing, "endDate")
-      ? "UNTIL_DATE"
-      : "PERMANENT";
+  const initialDurationType = numberText(editing, "recurrenceCount") ? "COUNT" : "PERMANENT";
   const [recurrenceType, setRecurrenceType] = useState(initialType);
   const [durationType, setDurationType] = useState(initialDurationType);
   const fallbackDate = text(editing, "date");
   const fallbackDay = fallbackDate ? new Date(fallbackDate).getDate() : new Date().getDate();
   const fallbackWeekday = fallbackDate ? new Date(fallbackDate).getDay() : new Date().getDay();
   const fallbackMonth = fallbackDate ? new Date(fallbackDate).getMonth() + 1 : new Date().getMonth() + 1;
+  const showMonthlyStart = recurrenceType === "MONTHLY" && durationType !== "PERMANENT";
+  const showGenericStart =
+    recurrenceType !== "NONE" &&
+    recurrenceType !== "MONTHLY" &&
+    !(recurrenceType === "WEEKLY" && durationType === "PERMANENT");
+  const weeklyStartLabel = durationType === "COUNT" ? "Data da 1ª parcela" : "Início";
+
+  function handleSubmit(event: FormEvent<HTMLFormElement>) {
+    normalizeIncomeFormBeforeSubmit(event.currentTarget, recurrenceType, durationType);
+    props.onSubmit(event);
+  }
 
   return (
-    <Form key={text(editing, "id", "new")} onSubmit={props.onSubmit}>
+    <Form key={text(editing, "id", "new")} onSubmit={handleSubmit}>
       <input name="isRecurring" type="hidden" value={recurrenceType === "NONE" ? "false" : "true"} />
-      <Field label="Descrição"><StyledInput name="description" defaultValue={text(editing, "description")} required /></Field>
+      <Field label="Nome"><StyledInput name="description" defaultValue={text(editing, "description")} required /></Field>
+      <Field fullWidth label="Descrição (opcional)">
+        <Textarea
+          className="min-h-20 resize-y"
+          defaultValue={text(editing, "notes")}
+          name="notes"
+          placeholder="Ex.: Cliente ACME, depositado via PIX, NF pendente..."
+        />
+      </Field>
       <FieldGroup>
         <Field label="Valor"><MoneyInput name="amount" step="0.01" defaultValue={numberText(editing, "amount")} required /></Field>
         <Field label="Recorrência">
@@ -1540,9 +1673,19 @@ function IncomeForm(props: {
         {recurrenceType === "NONE" ? (
           <Field label="Data"><StyledInput name="date" type="date" defaultValue={dateInput(text(editing, "date"))} required /></Field>
         ) : null}
-        {recurrenceType !== "NONE" ? (
-          <Field label="Início">
+        {showGenericStart ? (
+          <Field label={recurrenceType === "WEEKLY" ? weeklyStartLabel : "Início"}>
             <StyledInput name="date" type="date" defaultValue={dateInput(text(editing, "date"))} required />
+          </Field>
+        ) : null}
+        {showMonthlyStart ? (
+          <Field label="Início (mês)">
+            <StyledInput
+              defaultValue={monthInput(text(editing, "date"))}
+              name="startMonth"
+              required
+              type="month"
+            />
           </Field>
         ) : null}
         {recurrenceType === "WEEKLY" ? (
@@ -1578,30 +1721,23 @@ function IncomeForm(props: {
         <>
           <Field label="Duração">
             <StyledSelect
-                            name="durationType"
               onChange={(event) => setDurationType(event.target.value)}
               value={durationType}
             >
               <option value="PERMANENT">Permanente</option>
               <option value="COUNT">Quantidade de recebimentos</option>
-              <option value="UNTIL_DATE">Até uma data</option>
             </StyledSelect>
           </Field>
           {durationType === "COUNT" ? (
-            <Field label="Receber por">
+            <Field label="Quantidade">
               <StyledInput
                 min="1"
                 name="recurrenceCount"
-                placeholder="Ex.: 3"
+                placeholder="Ex.: 2 parcelas"
                 type="number"
                 defaultValue={numberText(editing, "recurrenceCount")}
                 required
               />
-            </Field>
-          ) : null}
-          {durationType === "UNTIL_DATE" ? (
-            <Field label="Data final">
-              <StyledInput name="endDate" type="date" defaultValue={dateInput(text(editing, "endDate"))} required />
             </Field>
           ) : null}
         </>
@@ -2052,18 +2188,157 @@ function CategoriesTable({
   );
 }
 
+function incomeSubtitle(income: Income) {
+  const notes = income.notes?.trim();
+  if (notes) return notes;
+  return income.isRecurring ? "Recorrente" : "Isolada";
+}
+
+function IncomeRow({
+  income,
+  collectionLinks,
+  onEdit,
+  onDelete,
+}: {
+  income: Income;
+  collectionLinks: Record<string, Link>;
+  onEdit: (item: Income) => void;
+  onDelete: (id: string) => void;
+}) {
+  return (
+    <TableRow>
+      <DescriptionCell subtitle={incomeSubtitle(income)} title={income.description} />
+      <MoneyCell tone="positive" value={income.amount} />
+      <TextCell>
+        <RecurrenceTag income={income} />
+      </TextCell>
+      <ActionsCell
+        onDelete={
+          itemAllowsDelete("incomes", asRecord(income), collectionLinks) ? () => onDelete(income.id) : undefined
+        }
+        onEdit={itemAllowsUpdate("incomes", asRecord(income), collectionLinks) ? () => onEdit(income) : undefined}
+      />
+    </TableRow>
+  );
+}
+
+function IncomeInstallmentGroup({
+  income,
+  collectionLinks,
+  onEdit,
+  onDelete,
+}: {
+  income: Income;
+  collectionLinks: Record<string, Link>;
+  onEdit: (item: Income) => void;
+  onDelete: (id: string) => void;
+}) {
+  const installments = useMemo(() => buildIncomeInstallments(income), [income]);
+  const remainingTotal = useMemo(() => incomeInstallmentRemainingTotal(income), [income]);
+  const pendingCount = installments.filter((installment) => !installment.isPaid).length;
+  const [open, setOpen] = useState(false);
+
+  return (
+    <>
+      <TableRow>
+        <DescriptionCell
+          subtitle={incomeSubtitle(income)}
+          title={
+            <span className={styles.incomeExpandTitle}>
+              {income.description}
+              <button
+                aria-expanded={open}
+                aria-label={open ? "Recolher parcelas" : "Expandir parcelas"}
+                className={styles.incomeExpandBtn}
+                onClick={() => setOpen((current) => !current)}
+                type="button"
+              >
+                {open ? <ChevronDown size={16} /> : <ChevronRight size={16} />}
+              </button>
+            </span>
+          }
+        />
+        <MoneyCell tone="positive" value={incomeInstallmentPlanTotal(income)} />
+        <TextCell>
+          <RecurrenceTag income={income} />
+        </TextCell>
+        <ActionsCell
+          onDelete={
+            itemAllowsDelete("incomes", asRecord(income), collectionLinks) ? () => onDelete(income.id) : undefined
+          }
+          onEdit={itemAllowsUpdate("incomes", asRecord(income), collectionLinks) ? () => onEdit(income) : undefined}
+        />
+      </TableRow>
+      {open ? (
+        <>
+          {installments.map((installment) => (
+            <TableRow
+              className={installment.isPaid ? styles.incomeInstallmentRowPaid : undefined}
+              key={`${income.id}-${installment.number}`}
+            >
+              <DescriptionCell
+                className={styles.incomeInstallmentCell}
+                subtitle={formatDate(installment.date)}
+                title={
+                  <span className={styles.incomeInstallmentTitle}>
+                    Parcela {installment.number}
+                    {installment.isPaid ? (
+                      <CheckCircle2
+                        aria-label="Recebida"
+                        className={styles.incomeInstallmentPaidIcon}
+                        size={15}
+                        strokeWidth={2.25}
+                      />
+                    ) : null}
+                  </span>
+                }
+              />
+              <MoneyCell tone={installment.isPaid ? undefined : "positive"} value={installment.amount} />
+              <TextCell>
+                <span
+                  className={
+                    installment.isPaid ? styles.incomeInstallmentStatusPaid : styles.incomeInstallmentStatusPending
+                  }
+                >
+                  {installment.isPaid ? "Recebida" : "A receber"}
+                </span>
+              </TextCell>
+              <TableCell />
+            </TableRow>
+          ))}
+          <TableRow className={styles.incomeInstallmentSummary}>
+            <DescriptionCell
+              className={styles.incomeInstallmentCell}
+              subtitle={
+                pendingCount > 0
+                  ? `${pendingCount} parcela${pendingCount > 1 ? "s" : ""} a receber`
+                  : "Todas as parcelas foram recebidas"
+              }
+              title="Total restante"
+            />
+            <MoneyCell tone={remainingTotal > 0 ? "positive" : undefined} value={remainingTotal} />
+            <TableCell colSpan={2} />
+          </TableRow>
+        </>
+      ) : null}
+    </>
+  );
+}
+
 function IncomesTable({
   incomes,
   collectionLinks,
+  emptyMessage,
   onEdit,
   onDelete,
 }: {
   incomes: Income[];
   collectionLinks: Record<string, Link>;
+  emptyMessage?: string;
   onEdit: (item: Income) => void;
   onDelete: (id: string) => void;
 }) {
-  if (!incomes.length) return <EmptyTableState />;
+  if (!incomes.length) return <EmptyTableState message={emptyMessage} />;
   return (
     <Table>
       <TableHeader>
@@ -2075,21 +2350,25 @@ function IncomesTable({
         </TableRow>
       </TableHeader>
       <TableBody>
-        {incomes.map((income) => (
-          <TableRow key={income.id}>
-            <DescriptionCell subtitle={income.isRecurring ? "Recorrente" : "Isolada"} title={income.description} />
-            <MoneyCell tone="positive" value={income.amount} />
-            <TextCell>
-              <RecurrenceTag income={income} />
-            </TextCell>
-            <ActionsCell
-              onDelete={
-                itemAllowsDelete("incomes", asRecord(income), collectionLinks) ? () => onDelete(income.id) : undefined
-              }
-              onEdit={itemAllowsUpdate("incomes", asRecord(income), collectionLinks) ? () => onEdit(income) : undefined}
+        {incomes.map((income) =>
+          incomeIsInstallmentPlan(income) ? (
+            <IncomeInstallmentGroup
+              collectionLinks={collectionLinks}
+              income={income}
+              key={income.id}
+              onDelete={onDelete}
+              onEdit={onEdit}
             />
-          </TableRow>
-        ))}
+          ) : (
+            <IncomeRow
+              collectionLinks={collectionLinks}
+              income={income}
+              key={income.id}
+              onDelete={onDelete}
+              onEdit={onEdit}
+            />
+          )
+        )}
       </TableBody>
     </Table>
   );
@@ -2296,6 +2575,59 @@ function FixedExpensesTable({
   );
 }
 
+function installmentPurchaseNote(installment: Installment) {
+  const note = installment.paymentMethodDescription?.trim();
+  if (!note || installment.paymentMethod !== "CARD") return undefined;
+  return note;
+}
+
+function InstallmentPaymentCell({ installment }: { installment: Installment }) {
+  if (installment.paymentMethod === "CARD" && installment.card) {
+    return (
+      <TextCell>
+        <CardTag color={installment.card.color} name={installment.card.name} />
+      </TextCell>
+    );
+  }
+
+  const note = installment.paymentMethodDescription?.trim();
+
+  return (
+    <TextCell>
+      <span className="badge">{paymentMethodLabel(installment.paymentMethod)}</span>
+      {note ? <div className="mt-1 max-w-[11rem] text-xs leading-snug text-muted-foreground">{note}</div> : null}
+    </TextCell>
+  );
+}
+
+function InstallmentProgressCell({
+  current,
+  total,
+}: {
+  current: number;
+  total: number;
+}) {
+  const paid = Math.max(0, current - 1);
+  const remaining = Math.max(0, total - current + 1);
+  const progress = total > 0 ? Math.min(100, (paid / total) * 100) : 0;
+
+  return (
+    <TextCell>
+      <div className={styles.installmentProgress}>
+        <div className={styles.installmentProgressMeta}>
+          <span className={styles.installmentProgressCount}>
+            {current}/{total}
+          </span>
+          <span className={styles.installmentProgressRemaining}>{remaining} restantes</span>
+        </div>
+        <div aria-hidden className={styles.installmentProgressBar}>
+          <div className={styles.installmentProgressFill} style={{ width: `${progress}%` }} />
+        </div>
+      </div>
+    </TextCell>
+  );
+}
+
 function InstallmentsTable({
   installments,
   collectionLinks,
@@ -2315,9 +2647,11 @@ function InstallmentsTable({
       <TableHeader>
         <TableRow>
           <ColumnHead icon={columnIcons.expense} kind="description" label="Compra" />
-          <ColumnHead kind="recurrence" label="Pagamento" />
-          <ColumnHead kind="installment" />
-          <ColumnHead kind="date" label="Termina em" />
+          <ColumnHead kind="category" />
+          <ColumnHead kind="money" label="Parcela/mês" />
+          <ColumnHead kind="card" label="Pagamento" />
+          <ColumnHead kind="installment" label="Progresso" />
+          <ColumnHead kind="date" label="Término" />
           <ColumnHead kind="actions" />
         </TableRow>
       </TableHeader>
@@ -2325,19 +2659,28 @@ function InstallmentsTable({
         {installments.map((installment) => {
           const end = new Date(installment.startDate);
           end.setMonth(end.getMonth() + installment.totalInstallments - installment.currentInstallment);
+          const purchaseNote = installmentPurchaseNote(installment);
+
           return (
             <TableRow key={installment.id}>
-              <DescriptionCell
-                subtitle={`${formatCurrency(installment.amountPerInstallment)} por mês`}
-                title={installment.description}
-              />
-              <DescriptionCell
-                subtitle={installment.paymentMethodDescription ?? undefined}
-                title={installmentPaymentSummary(installment)}
-              />
+              <DescriptionCell subtitle={purchaseNote} title={installment.description} />
               <TextCell>
-                {installment.currentInstallment}/{installment.totalInstallments}
+                <CategoryTag
+                  color={installment.category.color}
+                  icon={iconForCategory(installment.category)}
+                  name={installment.category.name}
+                />
               </TextCell>
+              <MoneyCell
+                subtitle={`total ${formatCurrency(installment.totalAmount)}`}
+                tone="negative"
+                value={installment.amountPerInstallment}
+              />
+              <InstallmentPaymentCell installment={installment} />
+              <InstallmentProgressCell
+                current={installment.currentInstallment}
+                total={installment.totalInstallments}
+              />
               <DateCell value={end.toISOString()} />
               <ActionsCell
                 onDelete={

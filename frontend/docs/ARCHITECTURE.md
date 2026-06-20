@@ -48,8 +48,8 @@ UI do app de finanças. Mutations via `apiFetchJson` (legado) ou `followLink` (a
 ### Timeline unificada de parcelamentos
 
 - Rota: `/installments/timeline`.
-- Escopo: reúne parcelamentos com `paymentMethod = CARD` e `paymentMethod = CASH` na mesma grade anual.
-- Visual: barras sólidas (cartão) e barras listradas (dinheiro), com filtros por método e cartão quando aplicável.
+- Escopo: reúne parcelamentos com `paymentMethod = CARD` e `paymentMethod = CASH` na mesma grade mensual (estilo Gantt).
+- Visual: colunas = dias do mês; barras no dia de vencimento; sólidas (cartão) e listradas (dinheiro); card de detalhe ao selecionar.
 
 ## Dev proxy
 
