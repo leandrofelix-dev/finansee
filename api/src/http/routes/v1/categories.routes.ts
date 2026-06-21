@@ -3,7 +3,7 @@ import { prisma } from "../../../infrastructure/prisma/client.js";
 import { categoryLinks } from "../../hateoas/resources.js";
 import { collectionResponse, resourceResponse } from "../../hateoas/types.js";
 import { requireAuth } from "../../middleware/require-auth.js";
-import { asyncHandler, optionalFloat, serialize } from "../../utils/helpers.js";
+import { asyncHandler, optionalFloat, paramId, serialize } from "../../utils/helpers.js";
 import { getQueryString, textContains } from "../../utils/collection-filters.js";
 import { AppError } from "../../middleware/error-handler.js";
 
@@ -61,7 +61,7 @@ categoriesRouter.put(
       throw new AppError(400, "Missing required fields");
     }
     const category = await prisma.category.update({
-      where: { id: req.params.id, userId: req.user!.id },
+      where: { id: paramId(req.params.id), userId: req.user!.id },
       data: {
         name,
         color,
@@ -78,7 +78,7 @@ categoriesRouter.delete(
   "/:id",
   asyncHandler(async (req, res) => {
     await prisma.category.delete({
-      where: { id: req.params.id, userId: req.user!.id },
+      where: { id: paramId(req.params.id), userId: req.user!.id },
     });
     res.json(resourceResponse({ success: true }, categoryLinks()));
   })

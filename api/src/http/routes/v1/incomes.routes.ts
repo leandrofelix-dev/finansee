@@ -5,7 +5,7 @@ import { incomeLinks } from "../../hateoas/resources.js";
 import { collectionResponse, resourceResponse } from "../../hateoas/types.js";
 import { requireAuth } from "../../middleware/require-auth.js";
 import { AppError } from "../../middleware/error-handler.js";
-import { asyncHandler, serialize } from "../../utils/helpers.js";
+import { asyncHandler, paramId, serialize } from "../../utils/helpers.js";
 import { getQueryString, textContains } from "../../utils/collection-filters.js";
 
 export const incomesRouter = Router();
@@ -77,7 +77,7 @@ incomesRouter.put(
       throw new AppError(400, error instanceof Error ? error.message : "Invalid income data");
     }
     const income = await prisma.income.update({
-      where: { id: req.params.id, userId: req.user!.id },
+      where: { id: paramId(req.params.id), userId: req.user!.id },
       data,
     });
     res.json(resourceResponse(presentIncome(income), incomeLinks(income.id)));
@@ -87,7 +87,7 @@ incomesRouter.put(
 incomesRouter.delete(
   "/:id",
   asyncHandler(async (req, res) => {
-    await prisma.income.delete({ where: { id: req.params.id, userId: req.user!.id } });
+    await prisma.income.delete({ where: { id: paramId(req.params.id), userId: req.user!.id } });
     res.json(resourceResponse({ success: true }, incomeLinks()));
   })
 );

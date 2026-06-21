@@ -106,7 +106,7 @@ export function DateInput({
                 className
               )}
               type="button"
-              variant="outline"
+              variant="secondary"
             />
           }
         >

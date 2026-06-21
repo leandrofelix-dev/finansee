@@ -331,18 +331,6 @@ const emptyCollectionLinks: CollectionLinksState = {
   debts: {},
 };
 
-const tabs: Array<{ id: Tab; label: string }> = [
-  { id: "overview", label: "Resumo" },
-  { id: "cards", label: "Cartões" },
-  { id: "categories", label: "Categorias" },
-  { id: "incomes", label: "Entradas" },
-  { id: "transactions", label: "Gastos avulsos" },
-  { id: "fixed", label: "Fixos" },
-  { id: "installments", label: "Parcelamentos" },
-  { id: "invoices", label: "Faturas (cartões)" },
-  { id: "debts", label: "Dívidas" },
-];
-
 const hashToTab: Record<string, Tab> = {
   "#cartoes": "cards",
   "#categorias": "categories",
