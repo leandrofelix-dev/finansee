@@ -1,4 +1,5 @@
 import { prisma } from "../../infrastructure/prisma/client.js";
+import { chargeDateForInstallmentNumber } from "../card/billing-cycle.js";
 import { installmentDueDay, installmentPaymentLabel } from "../installment/index.js";
 import { invoiceEffectiveAmount } from "../invoice/index.js";
 import { getUserFinancialPeriod } from "../user/preferences.js";
@@ -829,19 +830,12 @@ export async function buildProjection(userId: string, targetDate: Date, referenc
 
 export type CalendarDayItem = {
   id: string;
-  type:
-    | "income"
-    | "transaction_inflow"
-    | "transaction_outflow"
-    | "fixed_expense"
-    | "installment"
-    | "debt"
-    | "invoice";
+  type: "income" | "fixed_expense" | "installment" | "invoice" | "misc_expense";
   label: string;
   amount: number;
   category?: { name: string; color: string } | null;
   card?: { name: string; color: string } | null;
-  source: "income" | "transaction" | "fixed_expense" | "installment" | "debt" | "invoice";
+  source: "income" | "fixed_expense" | "installment" | "invoice" | "transaction";
 };
 
 export type CalendarDaySummary = {
@@ -852,11 +846,21 @@ export type CalendarDaySummary = {
   items: CalendarDayItem[];
 };
 
+export type CalendarFinancialPeriod = {
+  start: string;
+  end: string;
+  label: string;
+  startDay: number;
+};
+
 export type CalendarMonthData = {
   year: number;
   month: number;
   days: CalendarDaySummary[];
   totals: { income: number; expense: number; balance: number };
+  financialPeriod: CalendarFinancialPeriod;
+  periodTotals: { income: number; expense: number; balance: number };
+  periodDays: CalendarDaySummary[];
 };
 
 export function toDateKey(year: number, month: number, day: number) {
@@ -873,29 +877,47 @@ export function toDateKeyFromLocal(date: Date) {
 
 const calendarItemTypeOrder: Record<CalendarDayItem["type"], number> = {
   income: 0,
-  transaction_inflow: 1,
-  transaction_outflow: 2,
-  fixed_expense: 3,
-  installment: 4,
-  debt: 5,
-  invoice: 6,
+  fixed_expense: 1,
+  installment: 2,
+  misc_expense: 3,
+  invoice: 4,
 };
 
-export async function getCalendarMonth(userId: string, year: number, month: number): Promise<CalendarMonthData> {
-  const monthDate = new Date(year, month - 1, 1);
-  const monthRange = getMonthRange(monthDate);
+type CalendarDataBundle = Awaited<ReturnType<typeof loadCalendarData>>;
 
-  const [incomes, fixedExpenses, installments, transactions, debts, invoices] = await Promise.all([
+function monthsInRange(range: { start: Date; end: Date }) {
+  const months: { month: number; year: number }[] = [];
+  const cursor = new Date(range.start.getFullYear(), range.start.getMonth(), 1);
+
+  while (cursor <= range.end) {
+    months.push({ month: cursor.getMonth() + 1, year: cursor.getFullYear() });
+    cursor.setMonth(cursor.getMonth() + 1);
+  }
+
+  return months;
+}
+
+function unionDateRange(left: { start: Date; end: Date }, right: { start: Date; end: Date }) {
+  return {
+    start: left.start < right.start ? left.start : right.start,
+    end: left.end > right.end ? left.end : right.end,
+  };
+}
+
+async function loadCalendarData(userId: string, range: { start: Date; end: Date }) {
+  const invoiceMonths = monthsInRange(range);
+
+  return Promise.all([
     prisma.income.findMany({
       where: {
         userId,
         OR: [
           {
             isRecurring: true,
-            date: { lte: monthRange.end },
-            OR: [{ endDate: null }, { endDate: { gte: monthRange.start } }],
+            date: { lte: range.end },
+            OR: [{ endDate: null }, { endDate: { gte: range.start } }],
           },
-          { isRecurring: false, date: { gte: monthRange.start, lte: monthRange.end } },
+          { isRecurring: false, date: { gte: range.start, lte: range.end } },
         ],
       },
       orderBy: { date: "asc" },
@@ -907,214 +929,182 @@ export async function getCalendarMonth(userId: string, year: number, month: numb
     }),
     prisma.installment.findMany({
       where: { userId },
-      include: { card: true, category: true },
+      include: { card: true, category: true, payments: true },
       orderBy: { startDate: "asc" },
+    }),
+    prisma.cardInvoice.findMany({
+      where: {
+        userId,
+        OR: invoiceMonths.map(({ month, year }) => ({ month, year })),
+      },
+      include: { card: true },
     }),
     prisma.transaction.findMany({
       where: {
         userId,
-        date: { gte: monthRange.start, lte: monthRange.end },
+        type: "OUTFLOW",
+        installmentId: null,
+        date: { gte: range.start, lte: range.end },
       },
       include: { category: true, card: true },
       orderBy: { date: "asc" },
     }),
-    prisma.debt.findMany({
-      where: { userId, isPaid: false },
-      include: { category: true },
-      orderBy: { date: "asc" },
-    }),
-    prisma.cardInvoice.findMany({
-      where: { userId, month, year },
-      include: { card: true },
-    }),
-  ]);
+  ]).then(([incomes, fixedExpenses, installments, invoices, miscTransactions]) => ({
+    incomes,
+    fixedExpenses,
+    installments,
+    invoices,
+    miscTransactions,
+  }));
+}
 
-  const daysMap = new Map<string, CalendarDaySummary>();
-  const processedInvoices = new Set<string>();
+function summarizeCalendarItems(items: CalendarDayItem[]) {
+  return items.reduce(
+    (acc, item) => {
+      if (item.type === "income") {
+        acc.income += item.amount;
+      } else {
+        acc.expense += item.amount;
+      }
+      acc.balance = acc.income - acc.expense;
+      return acc;
+    },
+    { income: 0, expense: 0, balance: 0 }
+  );
+}
 
-  function ensureDay(dateKey: string) {
-    const existing = daysMap.get(dateKey);
-    if (existing) return existing;
+function buildCalendarDaySummary(
+  dateKey: string,
+  day: Date,
+  data: CalendarDataBundle,
+  processedInvoices: Set<string>
+): CalendarDaySummary | null {
+  const items: CalendarDayItem[] = [];
 
-    const summary: CalendarDaySummary = {
-      date: dateKey,
-      income: 0,
-      expense: 0,
-      balance: 0,
-      items: [],
-    };
-    daysMap.set(dateKey, summary);
-    return summary;
+  for (const income of data.incomes) {
+    if (!incomeOccursOnDay(income, day)) continue;
+
+    items.push({
+      id: `income-${income.id}-${dateKey}`,
+      type: "income",
+      label: income.description,
+      amount: income.amount,
+      source: "income",
+    });
   }
 
-  function addExpense(dateKey: string, item: CalendarDayItem) {
-    const day = ensureDay(dateKey);
-    day.expense += item.amount;
-    day.items.push(item);
+  for (const expense of data.fixedExpenses) {
+    if (!fixedExpenseOccursOnDay(expense, day)) continue;
+
+    items.push({
+      id: `fixed-${expense.id}-${dateKey}`,
+      type: "fixed_expense",
+      label: expense.description,
+      amount: fixedExpenseAmount(expense),
+      category: { name: expense.category.name, color: expense.category.color },
+      source: "fixed_expense",
+    });
   }
 
-  for (let dayNumber = 1; dayNumber <= monthRange.end.getDate(); dayNumber++) {
-    const day = new Date(year, month - 1, dayNumber, 12, 0, 0, 0);
-    const dateKey = toDateKeyFromLocal(day);
+  for (const installment of data.installments) {
+    if (installment.paymentMethod === "CARD") continue;
 
-    for (const income of incomes) {
-      if (!incomeOccursOnDay(income, day)) continue;
+    for (
+      let installmentNumber = installment.currentInstallment;
+      installmentNumber <= installment.totalInstallments;
+      installmentNumber++
+    ) {
+      const isPaid = installment.payments.some(
+        (payment) => payment.installmentNumber === installmentNumber && payment.isPaid
+      );
+      if (isPaid) continue;
 
-      const summary = ensureDay(dateKey);
-      summary.income += income.amount;
-      summary.items.push({
-        id: `income-${income.id}-${dateKey}`,
-        type: "income",
-        label: income.description,
-        amount: income.amount,
-        source: "income",
-      });
-    }
-
-    for (const expense of fixedExpenses) {
-      if (!fixedExpenseOccursOnDay(expense, day)) continue;
-
-      const amount = fixedExpenseAmount(expense);
-      addExpense(dateKey, {
-        id: `fixed-${expense.id}-${dateKey}`,
-        type: "fixed_expense",
-        label: expense.description,
-        amount,
-        category: { name: expense.category.name, color: expense.category.color },
-        source: "fixed_expense",
-      });
-    }
-
-    for (const installment of installments) {
-      const installmentNumber = installmentNumberForMonth(
+      const chargeDate = chargeDateForInstallmentNumber(
         installment.startDate,
         installment.currentInstallment,
-        new Date(day.getFullYear(), day.getMonth(), 1)
+        installmentNumber
       );
-      const dueDay = clampDay(day.getFullYear(), day.getMonth(), installmentDueDay(installment));
-      const hasInstallmentTxInMonth = transactions.some(
-        (transaction) =>
-          transaction.installmentId === installment.id &&
-          transaction.date.getMonth() === day.getMonth() &&
-          transaction.date.getFullYear() === day.getFullYear()
-      );
+      if (toDateKeyFromLocal(chargeDate) !== dateKey) continue;
 
-      if (
-        hasInstallmentTxInMonth ||
-        installmentNumber < installment.currentInstallment ||
-        installmentNumber > installment.totalInstallments ||
-        day.getDate() !== dueDay
-      ) {
-        continue;
-      }
-
-      addExpense(dateKey, {
-        id: `installment-${installment.id}-${dateKey}`,
+      items.push({
+        id: `installment-${installment.id}-${installmentNumber}-${dateKey}`,
         type: "installment",
         label: `${installment.description} (${installmentNumber}/${installment.totalInstallments})`,
         amount: installment.amountPerInstallment,
         category: { name: installment.category.name, color: installment.category.color },
-        card:
-          installment.paymentMethod === "CARD" && installment.card
-            ? { name: installment.card.name, color: installment.card.color }
-            : null,
         source: "installment",
-      });
-    }
-
-    for (const debt of debts) {
-      const debtDay = debt.dueDay ?? debt.date.getUTCDate();
-      const recurringDueDay = clampDay(day.getFullYear(), day.getMonth(), debtDay);
-      const isRecurringDebt =
-        debt.isRecurring &&
-        debt.date <= day &&
-        (!debt.endDate || debt.endDate >= day) &&
-        day.getDate() === recurringDueDay;
-      const isSingleDebt =
-        !debt.isRecurring && toDateKeyFromDb(debt.date) === dateKey;
-
-      if (!isRecurringDebt && !isSingleDebt) continue;
-
-      addExpense(dateKey, {
-        id: `debt-${debt.id}-${dateKey}`,
-        type: "debt",
-        label: debt.description,
-        amount: debt.amount,
-        category: debt.category
-          ? { name: debt.category.name, color: debt.category.color }
-          : null,
-        source: "debt",
-      });
-    }
-
-    for (const invoice of invoices) {
-      if (processedInvoices.has(invoice.id)) continue;
-
-      const dueDay = clampDay(day.getFullYear(), day.getMonth(), invoice.card.dueDay);
-      if (day.getDate() !== dueDay) continue;
-
-      processedInvoices.add(invoice.id);
-      addExpense(dateKey, {
-        id: `invoice-${invoice.id}-${dateKey}`,
-        type: "invoice",
-        label:
-          invoice.status === "PAGA"
-            ? `Fatura ${invoice.card.name} (paga)`
-            : `Fatura ${invoice.card.name}`,
-        amount: invoiceEffectiveAmount(invoice),
-        card: { name: invoice.card.name, color: invoice.card.color },
-        source: "invoice",
-      });
-    }
-
-    for (const transaction of transactions) {
-      if (toDateKeyFromDb(transaction.date) !== dateKey) continue;
-
-      const summary = ensureDay(dateKey);
-      const isInflow = transaction.type === "INFLOW";
-
-      if (isInflow) {
-        summary.income += transaction.amount;
-        summary.items.push({
-          id: transaction.id,
-          type: "transaction_inflow",
-          label: transaction.description,
-          amount: transaction.amount,
-          category: transaction.category
-            ? { name: transaction.category.name, color: transaction.category.color }
-            : null,
-          card: transaction.card ? { name: transaction.card.name, color: transaction.card.color } : null,
-          source: "transaction",
-        });
-        continue;
-      }
-
-      summary.expense += transaction.amount;
-      summary.items.push({
-        id: transaction.id,
-        type: "transaction_outflow",
-        label: transaction.description,
-        amount: transaction.amount,
-        category: transaction.category
-          ? { name: transaction.category.name, color: transaction.category.color }
-          : null,
-        card: transaction.card ? { name: transaction.card.name, color: transaction.card.color } : null,
-        source: "transaction",
       });
     }
   }
 
-  const days = Array.from(daysMap.values())
-    .map((day) => ({
-      ...day,
-      balance: day.income - day.expense,
-      items: day.items.sort(
-        (left, right) => calendarItemTypeOrder[left.type] - calendarItemTypeOrder[right.type]
-      ),
-    }))
-    .sort((left, right) => left.date.localeCompare(right.date));
+  for (const invoice of data.invoices) {
+    if (processedInvoices.has(invoice.id)) continue;
 
-  const totals = days.reduce(
+    const dueDay = clampDay(day.getFullYear(), day.getMonth(), invoice.card.dueDay);
+    if (day.getDate() !== dueDay) continue;
+
+    processedInvoices.add(invoice.id);
+    items.push({
+      id: `invoice-${invoice.id}-${dateKey}`,
+      type: "invoice",
+      label:
+        invoice.status === "PAGA"
+          ? `Fatura ${invoice.card.name} (paga)`
+          : `Fatura ${invoice.card.name}`,
+      amount: invoiceEffectiveAmount(invoice),
+      card: { name: invoice.card.name, color: invoice.card.color },
+      source: "invoice",
+    });
+  }
+
+  for (const transaction of data.miscTransactions) {
+    if (toDateKeyFromDb(transaction.date) !== dateKey) continue;
+
+    items.push({
+      id: transaction.id,
+      type: "misc_expense",
+      label: transaction.description,
+      amount: transaction.amount,
+      category: transaction.category
+        ? { name: transaction.category.name, color: transaction.category.color }
+        : null,
+      card: transaction.card ? { name: transaction.card.name, color: transaction.card.color } : null,
+      source: "transaction",
+    });
+  }
+
+  if (items.length === 0) return null;
+
+  const sortedItems = items.sort(
+    (left, right) => calendarItemTypeOrder[left.type] - calendarItemTypeOrder[right.type]
+  );
+  const totals = summarizeCalendarItems(sortedItems);
+
+  return {
+    date: dateKey,
+    ...totals,
+    items: sortedItems,
+  };
+}
+
+function buildCalendarDaysForRange(range: { start: Date; end: Date }, data: CalendarDataBundle) {
+  const days: CalendarDaySummary[] = [];
+  const processedInvoices = new Set<string>();
+  const cursor = startOfDay(range.start);
+  const end = startOfDay(range.end);
+
+  for (let day = new Date(cursor); day <= end; day.setDate(day.getDate() + 1)) {
+    const current = new Date(day.getFullYear(), day.getMonth(), day.getDate(), 12, 0, 0, 0);
+    const dateKey = toDateKeyFromLocal(current);
+    const summary = buildCalendarDaySummary(dateKey, current, data, processedInvoices);
+    if (summary) days.push(summary);
+  }
+
+  return days;
+}
+
+function sumCalendarDayTotals(days: CalendarDaySummary[]) {
+  return days.reduce(
     (acc, day) => ({
       income: acc.income + day.income,
       expense: acc.expense + day.expense,
@@ -1122,6 +1112,33 @@ export async function getCalendarMonth(userId: string, year: number, month: numb
     }),
     { income: 0, expense: 0, balance: 0 }
   );
+}
 
-  return { year, month, days, totals };
+export async function getCalendarMonth(userId: string, year: number, month: number): Promise<CalendarMonthData> {
+  const monthDate = new Date(year, month - 1, 1);
+  const monthRange = getMonthRange(monthDate);
+  const today = new Date();
+  const { period, label, startDay } = await getUserFinancialPeriod(userId, today);
+  const fetchRange = unionDateRange(monthRange, period);
+  const data = await loadCalendarData(userId, fetchRange);
+
+  const days = buildCalendarDaysForRange(monthRange, data);
+  const periodDays = buildCalendarDaysForRange(period, data);
+  const totals = sumCalendarDayTotals(days);
+  const periodTotals = sumCalendarDayTotals(periodDays);
+
+  return {
+    year,
+    month,
+    days,
+    totals,
+    financialPeriod: {
+      start: toDateKeyFromLocal(period.start),
+      end: toDateKeyFromLocal(period.end),
+      label,
+      startDay,
+    },
+    periodTotals,
+    periodDays,
+  };
 }

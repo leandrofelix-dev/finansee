@@ -1,4 +1,4 @@
-import { installmentNumberForMonth } from "../finance/finance.js";
+import { installmentParcelInInvoiceMonth } from "../card/billing-cycle.js";
 
 type InstallmentForInvoice = {
   id: string;
@@ -14,28 +14,38 @@ export function computeInvoiceExpectedAmount(
   cardId: string,
   month: number,
   year: number,
+  closingDay: number,
   installments: InstallmentForInvoice[]
 ) {
-  const monthDate = new Date(year, month - 1, 1);
-
   return installments
     .filter(
       (installment) =>
         installment.paymentMethod === "CARD" &&
         installment.cardId === cardId
     )
-    .filter((installment) => {
-      const installmentNumber = installmentNumberForMonth(
-        installment.startDate,
-        installment.currentInstallment,
-        monthDate
-      );
-      return (
-        installmentNumber >= installment.currentInstallment &&
-        installmentNumber <= installment.totalInstallments
-      );
-    })
-    .reduce((sum, installment) => sum + installment.amountPerInstallment, 0);
+    .reduce((sum, installment) => {
+      for (
+        let installmentNumber = installment.currentInstallment;
+        installmentNumber <= installment.totalInstallments;
+        installmentNumber += 1
+      ) {
+        if (
+          installmentParcelInInvoiceMonth({
+            startDate: installment.startDate,
+            currentInstallment: installment.currentInstallment,
+            totalInstallments: installment.totalInstallments,
+            installmentNumber,
+            invoiceMonth: month,
+            invoiceYear: year,
+            closingDay,
+          })
+        ) {
+          return sum + installment.amountPerInstallment;
+        }
+      }
+
+      return sum;
+    }, 0);
 }
 
 export function invoiceEffectiveAmount(invoice: {

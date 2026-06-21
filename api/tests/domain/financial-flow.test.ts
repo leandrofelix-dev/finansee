@@ -32,7 +32,7 @@ describe("getFinancialPeriodRange", () => {
 
 describe("computeInvoiceExpectedAmount", () => {
   it("sums card installments due in billing month", () => {
-    const amount = computeInvoiceExpectedAmount("card-1", 6, 2026, [
+    const amount = computeInvoiceExpectedAmount("card-1", 6, 2026, 15, [
       {
         id: "i1",
         cardId: "card-1",

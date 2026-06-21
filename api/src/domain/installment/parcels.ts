@@ -1,4 +1,7 @@
-import { installmentNumberForMonth } from "../finance/finance.js";
+import {
+  chargeDateForInstallmentNumber,
+  invoiceMonthYearForChargeDate,
+} from "../card/billing-cycle.js";
 
 export type InstallmentParcelRecord = {
   number: number;
@@ -11,6 +14,7 @@ export type InstallmentParcelRecord = {
 type InstallmentForParcels = {
   paymentMethod: string;
   cardId: string | null;
+  card?: { closingDay: number } | null;
   startDate: Date;
   currentInstallment: number;
   totalInstallments: number;
@@ -33,10 +37,18 @@ export function invoiceMonthForInstallmentNumber(
   installment: InstallmentForParcels,
   installmentNumber: number
 ) {
-  const start = new Date(installment.startDate);
-  const date = new Date(start.getFullYear(), start.getMonth(), 1);
-  date.setMonth(date.getMonth() + (installmentNumber - installment.currentInstallment));
-  return { month: date.getMonth() + 1, year: date.getFullYear() };
+  const chargeDate = chargeDateForInstallmentNumber(
+    installment.startDate,
+    installment.currentInstallment,
+    installmentNumber
+  );
+
+  if (installment.paymentMethod === "CARD") {
+    const closingDay = installment.card?.closingDay ?? 1;
+    return invoiceMonthYearForChargeDate(chargeDate, closingDay);
+  }
+
+  return { month: chargeDate.getMonth() + 1, year: chargeDate.getFullYear() };
 }
 
 function findInvoice(
@@ -95,5 +107,3 @@ export function installmentIsFinished(parcels: InstallmentParcelRecord[]) {
 export function nextUnpaidParcel(parcels: InstallmentParcelRecord[]) {
   return parcels.find((parcel) => !parcel.isPaid)?.number ?? null;
 }
-
-export { installmentNumberForMonth };

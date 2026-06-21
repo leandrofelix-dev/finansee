@@ -25,17 +25,23 @@ Documento **fonte da verdade** para LLMs. Cada regra tem ID único. Implementaç
 | RN-023 | `daysRemaining` = dias até fim do mês, mínimo 1 |
 | RN-024 | Alocação: `target = maxLimit ?? (allocationPercentage * spendableIncome / 100)` |
 | RN-025 | `spent` por categoria = gastos diretos + fixos + parcelas + dívidas comprometidas |
-| RN-026 | Parcela do mês: `installmentNumber = currentInstallment + monthsBetween(startDate, month)` |
+| RN-026 | Parcela do mês (legado calendário): `installmentNumber = currentInstallment + monthsBetween(startDate, month)` |
+| RN-026a | Parcela em cartão → fatura: data da cobrança até `closingDay` do mês → fatura desse mês; após fechamento → fatura do mês seguinte |
 | RN-027 | Fatura restante (snapshot): `max(0, realAmount - cardOutflowsNoMês)` se status ≠ `PAGA` |
 
 ## Calendário (RN-050 – RN-065)
 
 | ID | Regra |
 |----|-------|
-| RN-050 | Ordem de itens: income → inflow → outflow → fixed → installment → debt → invoice |
-| RN-051 | Parcelamento: due no `card.dueDay`; ignorar se já existe transaction no mês |
-| RN-052 | Fatura: due no `card.dueDay`; valor exibido = `realAmount` |
-| RN-053 | Dívida recorrente: due no `dueDay` ou dia de `date` |
+| RN-050 | Ordem de itens: income → fixed → installment (dinheiro) → misc → invoice |
+| RN-051 | Calendário exibe: entradas, gastos fixos, vencimento de faturas, parcelamentos **CASH** e gastos avulsos (`Transaction` OUTFLOW sem `installmentId`) |
+| RN-052 | Parcelamento CASH: data = cobrança da parcela (`chargeDateForInstallmentNumber`); ocultar parcela marcada paga em `InstallmentPayment` |
+| RN-053 | Parcelamento CARD não aparece no calendário (compõe a fatura; vencimento no `card.dueDay`) |
+| RN-054 | Fatura: due no `card.dueDay`; valor exibido = `invoiceEffectiveAmount` |
+| RN-055 | Gasto fixo pago no mês não aparece no calendário (RN-008) |
+| RN-056 | Dívidas e transações de parcelamento **não** aparecem no calendário |
+| RN-057 | Totais do calendário (`periodTotals`) somam apenas dias do período financeiro atual (contendo a data de hoje) |
+| RN-058 | Grade destaca visualmente os dias pertencentes ao período financeiro atual |
 
 ## Projeção (RN-070 – RN-085)
 
@@ -71,7 +77,7 @@ Documento **fonte da verdade** para LLMs. Cada regra tem ID único. Implementaç
 |----|-------|
 | RN-120 | Período financeiro: intervalo `[startDay do mês M, startDay−1 do mês M+1)` conforme `User.financialPeriodStartDay` (padrão 1) |
 | RN-121 | Dias inválidos no período (ex.: 31 em fevereiro) usam `clampDay` — mesma regra de RN-005 |
-| RN-122 | `expectedAmount` da fatura = soma de `amountPerInstallment` de parcelamentos `CARD` ativos cuja parcela cai no mês de faturamento `(month, year)` |
+| RN-122 | `expectedAmount` da fatura = soma de `amountPerInstallment` de parcelamentos `CARD` cuja cobrança cai no ciclo de faturamento `(month, year)` conforme `card.closingDay` |
 | RN-123 | `realAmount` informado pelo usuário prevalece na projeção quando `realAmountOverridden = true`; recalcular só atualiza `expectedAmount` nesse caso |
 | RN-124 | Gastos avulsos = `Transaction` com `installmentId IS NULL`; listagem via `GET /transactions?miscOnly=true` |
 | RN-125 | Disponível avulsos = renda do período − fixos comprometidos − faturas (real ou esperado) − gastos avulsos já registrados; meta diária = restante ÷ dias do período |

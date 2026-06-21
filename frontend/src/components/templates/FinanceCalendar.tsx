@@ -13,7 +13,7 @@ import {
 } from "@/components/atoms/sheet";
 import { formatCurrency } from "@/lib/format";
 import type { CalendarDaySummary, CalendarDayItem, CalendarMonthData } from "@/lib/calendar-types";
-import { toDateKey } from "@/lib/calendar-types";
+import { isDateInFinancialPeriod, toDateKey } from "@/lib/calendar-types";
 import { cn } from "@/lib/utils";
 import { PageHeader } from "@/components/moleculas/PageHeader";
 import styles from "./FinanceCalendar.module.css";
@@ -32,13 +32,6 @@ const dayFormatter = new Intl.DateTimeFormat("pt-BR", {
   year: "numeric",
 });
 
-type MonthCell = {
-  dateKey: string;
-  day: number;
-  inMonth: boolean;
-  isToday: boolean;
-};
-
 function truncateLabel(label: string, max = 16) {
   return label.length > max ? `${label.slice(0, max - 1)}…` : label;
 }
@@ -49,58 +42,56 @@ const CALENDAR_FILTERS = [
   { id: "income", label: "Entradas" },
   { id: "fixed_expense", label: "Gastos fixos" },
   { id: "invoice", label: "Faturas" },
-  { id: "card", label: "Cartão" },
+  { id: "installment", label: "Parcelamentos" },
   { id: "misc_expense", label: "Gastos avulsos" },
-  { id: "debt", label: "Dívidas" },
 ] as const;
 
 type CalendarFilterId = (typeof CALENDAR_FILTERS)[number]["id"];
 
 function isExpenseType(type: CalendarDayItem["type"]) {
-  return type !== "income" && type !== "transaction_inflow";
+  return type !== "income";
 }
 
 function matchesCalendarFilter(item: CalendarDayItem, activeFilters: Set<CalendarFilterId>) {
   if (activeFilters.size === 0) return true;
 
-  if (item.type === "income" || item.type === "transaction_inflow") {
-    return activeFilters.has("income");
-  }
-
+  if (item.type === "income") return activeFilters.has("income");
   if (item.type === "fixed_expense") return activeFilters.has("fixed_expense");
   if (item.type === "invoice") return activeFilters.has("invoice");
-  if (item.type === "installment") return activeFilters.has("card");
-  if (item.type === "debt") return activeFilters.has("debt");
-
-  if (item.type === "transaction_outflow") {
-    return item.card ? activeFilters.has("card") : activeFilters.has("misc_expense");
-  }
+  if (item.type === "installment") return activeFilters.has("installment");
+  if (item.type === "misc_expense") return activeFilters.has("misc_expense");
 
   return false;
 }
 
-function filterCalendarData(data: CalendarMonthData, activeFilters: Set<CalendarFilterId>): CalendarMonthData {
-  const days = data.days
-    .map((day) => {
-      const items = day.items.filter((item) => matchesCalendarFilter(item, activeFilters));
-      const income = items
-        .filter((item) => !isExpenseType(item.type))
-        .reduce((sum, item) => sum + item.amount, 0);
-      const expense = items
-        .filter((item) => isExpenseType(item.type))
-        .reduce((sum, item) => sum + item.amount, 0);
+type MonthCell = {
+  dateKey: string;
+  day: number;
+  inMonth: boolean;
+  isToday: boolean;
+  inFinancialPeriod: boolean;
+};
 
-      return {
-        ...day,
-        items,
-        income,
-        expense,
-        balance: income - expense,
-      };
-    })
-    .filter((day) => day.items.length > 0);
+function filterCalendarDay(day: CalendarDaySummary, activeFilters: Set<CalendarFilterId>) {
+  const items = day.items.filter((item) => matchesCalendarFilter(item, activeFilters));
+  const income = items
+    .filter((item) => !isExpenseType(item.type))
+    .reduce((sum, item) => sum + item.amount, 0);
+  const expense = items
+    .filter((item) => isExpenseType(item.type))
+    .reduce((sum, item) => sum + item.amount, 0);
 
-  const totals = days.reduce(
+  return {
+    ...day,
+    items,
+    income,
+    expense,
+    balance: income - expense,
+  };
+}
+
+function sumCalendarTotals(days: CalendarDaySummary[]) {
+  return days.reduce(
     (acc, day) => ({
       income: acc.income + day.income,
       expense: acc.expense + day.expense,
@@ -108,8 +99,21 @@ function filterCalendarData(data: CalendarMonthData, activeFilters: Set<Calendar
     }),
     { income: 0, expense: 0, balance: 0 }
   );
+}
 
-  return { ...data, days, totals };
+function filterCalendarData(data: CalendarMonthData, activeFilters: Set<CalendarFilterId>): CalendarMonthData {
+  const filterDay = (day: CalendarDaySummary) => filterCalendarDay(day, activeFilters);
+
+  const days = data.days.map(filterDay).filter((day) => day.items.length > 0);
+  const periodDays = data.periodDays.map(filterDay).filter((day) => day.items.length > 0);
+
+  return {
+    ...data,
+    days,
+    periodDays,
+    totals: sumCalendarTotals(days),
+    periodTotals: sumCalendarTotals(periodDays),
+  };
 }
 
 function compactCurrency(value: number) {
@@ -119,32 +123,44 @@ function compactCurrency(value: number) {
   return formatCurrency(value);
 }
 
-function buildMonthGrid(year: number, month: number, today: Date): MonthCell[] {
+function buildMonthGrid(
+  year: number,
+  month: number,
+  today: Date,
+  financialPeriod: CalendarMonthData["financialPeriod"] | null
+): MonthCell[] {
   const firstWeekday = new Date(year, month - 1, 1).getDay();
   const daysInMonth = new Date(year, month, 0).getDate();
   const daysInPrevMonth = new Date(year, month - 1, 0).getDate();
   const cells: MonthCell[] = [];
   const todayKey = toDateKey(today.getFullYear(), today.getMonth() + 1, today.getDate());
 
+  function pushCell(dateKey: string, day: number, inMonth: boolean) {
+    cells.push({
+      dateKey,
+      day,
+      inMonth,
+      isToday: dateKey === todayKey,
+      inFinancialPeriod: financialPeriod ? isDateInFinancialPeriod(dateKey, financialPeriod) : false,
+    });
+  }
+
   for (let index = 0; index < firstWeekday; index++) {
     const day = daysInPrevMonth - firstWeekday + index + 1;
     const prevMonth = month === 1 ? 12 : month - 1;
     const prevYear = month === 1 ? year - 1 : year;
-    const dateKey = toDateKey(prevYear, prevMonth, day);
-    cells.push({ dateKey, day, inMonth: false, isToday: dateKey === todayKey });
+    pushCell(toDateKey(prevYear, prevMonth, day), day, false);
   }
 
   for (let day = 1; day <= daysInMonth; day++) {
-    const dateKey = toDateKey(year, month, day);
-    cells.push({ dateKey, day, inMonth: true, isToday: dateKey === todayKey });
+    pushCell(toDateKey(year, month, day), day, true);
   }
 
   while (cells.length % 7 !== 0) {
     const nextDay = cells.length - firstWeekday - daysInMonth + 1;
     const nextMonth = month === 12 ? 1 : month + 1;
     const nextYear = month === 12 ? year + 1 : year;
-    const dateKey = toDateKey(nextYear, nextMonth, nextDay);
-    cells.push({ dateKey, day: nextDay, inMonth: false, isToday: dateKey === todayKey });
+    pushCell(toDateKey(nextYear, nextMonth, nextDay), nextDay, false);
   }
 
   return cells;
@@ -152,10 +168,9 @@ function buildMonthGrid(year: number, month: number, today: Date): MonthCell[] {
 
 function itemTypeLabel(type: CalendarDayItem["type"]) {
   if (type === "income") return "Entrada";
-  if (type === "transaction_inflow") return "Entrada";
   if (type === "fixed_expense") return "Gasto fixo";
-  if (type === "installment") return "Parcela";
-  if (type === "debt") return "Dívida";
+  if (type === "installment") return "Parcelamento";
+  if (type === "misc_expense") return "Gasto avulso";
   if (type === "invoice") return "Fatura";
   return "Gasto";
 }
@@ -237,6 +252,11 @@ export function FinanceCalendar() {
     for (const day of filteredData?.days ?? []) {
       map.set(day.date, day);
     }
+    for (const day of filteredData?.periodDays ?? []) {
+      if (!map.has(day.date)) {
+        map.set(day.date, day);
+      }
+    }
     return map;
   }, [filteredData]);
 
@@ -249,7 +269,10 @@ export function FinanceCalendar() {
     }
   }, [daysByDate, selectedDayKey]);
 
-  const monthCells = useMemo(() => buildMonthGrid(year, month, today), [month, today, year]);
+  const monthCells = useMemo(
+    () => buildMonthGrid(year, month, today, filteredData?.financialPeriod ?? null),
+    [filteredData?.financialPeriod, month, today, year]
+  );
   const visibleMonth = useMemo(() => new Date(year, month - 1, 1), [month, year]);
 
   function goToPreviousMonth() {
@@ -313,16 +336,21 @@ export function FinanceCalendar() {
 
       {filteredData ? (
         <section className={styles.summary}>
-          <div className={styles.summaryCard}>
-            <div className={styles.summaryLabel}>Entradas</div>
-            <div className={cn(styles.summaryValue, "amount-positive")}>
-              {formatCurrency(filteredData.totals.income)}
+          <p className={styles.summaryPeriod}>
+            Período financeiro atual: <strong>{filteredData.financialPeriod.label}</strong>
+          </p>
+          <div className={styles.summaryCards}>
+            <div className={styles.summaryCard}>
+              <div className={styles.summaryLabel}>Entradas</div>
+              <div className={cn(styles.summaryValue, "amount-positive")}>
+                {formatCurrency(filteredData.periodTotals.income)}
+              </div>
             </div>
-          </div>
-          <div className={styles.summaryCard}>
-            <div className={styles.summaryLabel}>Gastos</div>
-            <div className={cn(styles.summaryValue, "amount-negative")}>
-              {formatCurrency(filteredData.totals.expense)}
+            <div className={styles.summaryCard}>
+              <div className={styles.summaryLabel}>Gastos</div>
+              <div className={cn(styles.summaryValue, "amount-negative")}>
+                {formatCurrency(filteredData.periodTotals.expense)}
+              </div>
             </div>
           </div>
         </section>
@@ -383,6 +411,9 @@ export function FinanceCalendar() {
                     className={cn(
                       styles.cell,
                       !cell.inMonth && styles.cellOutside,
+                      filteredData?.financialPeriod &&
+                        !cell.inFinancialPeriod &&
+                        styles.cellOutOfPeriod,
                       cell.isToday && styles.cellToday,
                       hasActivity && styles.cellActive,
                       isSelected && styles.cellSelected

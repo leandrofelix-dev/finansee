@@ -31,11 +31,12 @@ describe("buildInstallmentParcels", () => {
     expect(installmentIsFinished(parcels)).toBe(false);
   });
 
-  it("derives card parcel status from paid invoices", () => {
+  it("derives card parcel status from paid invoices using closing day", () => {
     const parcels = buildInstallmentParcels(
       {
         paymentMethod: "CARD",
         cardId: "card-1",
+        card: { closingDay: 15 },
         startDate: new Date(2026, 2, 15),
         currentInstallment: 1,
         totalInstallments: 3,
@@ -52,13 +53,27 @@ describe("buildInstallmentParcels", () => {
     expect(parcels[2]?.isPaid).toBe(false);
     expect(parcels[2]?.invoiceId).toBeNull();
   });
+
+  it("maps post-closing charges to the next invoice month", () => {
+    const installment = {
+      paymentMethod: "CARD" as const,
+      cardId: "card-1",
+      card: { closingDay: 5 },
+      startDate: new Date(2026, 5, 15),
+      currentInstallment: 1,
+      totalInstallments: 2,
+    };
+
+    expect(invoiceMonthForInstallmentNumber(installment, 1)).toEqual({ month: 7, year: 2026 });
+    expect(invoiceMonthForInstallmentNumber(installment, 2)).toEqual({ month: 8, year: 2026 });
+  });
 });
 
 describe("invoiceMonthForInstallmentNumber", () => {
-  it("offsets months from current installment", () => {
+  it("offsets cash by calendar month of charge", () => {
     const installment = {
-      paymentMethod: "CARD",
-      cardId: "card-1",
+      paymentMethod: "CASH" as const,
+      cardId: null,
       startDate: new Date(2026, 2, 15),
       currentInstallment: 2,
       totalInstallments: 6,

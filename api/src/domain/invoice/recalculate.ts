@@ -44,7 +44,13 @@ export async function recalculateInvoicesExpected(options: RecalculateOptions) {
 
   for (const card of cards) {
     for (const { month, year } of periods) {
-      const expectedAmount = computeInvoiceExpectedAmount(card.id, month, year, installments);
+      const expectedAmount = computeInvoiceExpectedAmount(
+        card.id,
+        month,
+        year,
+        card.closingDay,
+        installments
+      );
       const existing = await prisma.cardInvoice.findUnique({
         where: { cardId_month_year: { cardId: card.id, month, year } },
       });

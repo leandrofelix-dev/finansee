@@ -31,6 +31,17 @@
 
 .summary {
   display: grid;
+  gap: 10px;
+}
+
+.summaryPeriod {
+  margin: 0;
+  color: var(--fynix-muted);
+  font-size: 0.82rem;
+}
+
+.summaryCards {
+  display: grid;
   gap: 12px;
   grid-template-columns: repeat(2, minmax(0, 1fr));
 }
@@ -167,17 +178,33 @@
 }
 
 .cellOutside {
-  opacity: 0.45;
+  opacity: 0.55;
+}
+
+.cellOutOfPeriod {
+  background: color-mix(in srgb, var(--fynix-bg) 72%, var(--fynix-muted) 28%);
+  border-color: color-mix(in srgb, var(--fynix-border) 80%, transparent);
+}
+
+.cellOutOfPeriod .cellDay {
+  color: var(--fynix-muted);
+}
+
+.cellOutside.cellOutOfPeriod {
+  opacity: 0.5;
 }
 
 .cellToday {
-  background: var(--fynix-accent-muted);
-  border-color: var(--fynix-accent-light);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--fynix-accent) 35%, transparent);
+}
+
+.cellToday .cellDay {
+  color: var(--fynix-accent-dark);
 }
 
 .cellToday.cellActive:not(:disabled):hover {
-  background: var(--fynix-accent-light);
-  border-color: color-mix(in srgb, var(--fynix-accent) 55%, var(--fynix-surface));
+  border-color: color-mix(in srgb, var(--fynix-border) 50%, var(--fynix-accent-dark) 50%);
+  background: color-mix(in srgb, var(--fynix-surface) 92%, var(--fynix-accent-dark) 8%);
 }
 
 .cellSelected {
@@ -326,7 +353,7 @@
 }
 
 @media (max-width: 640px) {
-  .summary {
+  .summaryCards {
     grid-template-columns: 1fr;
   }
 
