@@ -4,7 +4,7 @@ import cors from "cors";
 import express from "express";
 import helmet from "helmet";
 import { toNodeHandler } from "better-auth/node";
-import { getEnv, getTrustedOrigins } from "./config/env.js";
+import { getEnv, getTrustedOrigins, isPrivateNetworkOrigin } from "./config/env.js";
 import { auth } from "./infrastructure/auth/auth.js";
 import { errorHandler } from "./http/middleware/error-handler.js";
 import { notFoundHandler } from "./http/middleware/not-found.js";
@@ -22,7 +22,18 @@ export function createApp() {
 
   app.use(
     cors({
-      origin: getTrustedOrigins(),
+      origin(origin, callback) {
+        if (!origin) {
+          callback(null, true);
+          return;
+        }
+        const allowed = getTrustedOrigins();
+        if (allowed.includes(origin) || isPrivateNetworkOrigin(origin)) {
+          callback(null, true);
+          return;
+        }
+        callback(new Error(`CORS: origin ${origin} not allowed`));
+      },
       credentials: true,
     })
   );

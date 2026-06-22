@@ -1,7 +1,7 @@
 import { z } from "zod";
 
 const envSchema = z.object({
-  VITE_API_URL: z.string().url().default("http://localhost:3001"),
+  VITE_API_URL: z.string().optional(),
 });
 
 export type Env = z.infer<typeof envSchema>;
@@ -15,8 +15,12 @@ export function getEnv(): Env {
   return cached;
 }
 
+/** Same-origin em prod (proxy em serve-dist) e no dev (proxy do Vite). */
 export function apiBaseUrl() {
-  const raw = import.meta.env.VITE_API_URL ?? "http://localhost:3001";
+  const raw = import.meta.env.VITE_API_URL;
+  if (raw === undefined || raw === "") {
+    return "";
+  }
   return String(raw).replace(/\/$/, "");
 }
 

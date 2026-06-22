@@ -5,6 +5,15 @@ import { prisma } from "../prisma/client.js";
 
 const env = getEnv();
 
+/** Origens LAN/Tailscale sem listar IP a IP (better-auth aceita wildcards no host). */
+const PRIVATE_ORIGIN_PATTERNS = [
+  "http://localhost:*",
+  "http://127.0.0.1:*",
+  "192.168.*",
+  "10.*",
+  "100.*",
+];
+
 export const auth = betterAuth({
   advanced: {
     ipAddress: {
@@ -20,7 +29,7 @@ export const auth = betterAuth({
   secret: env.BETTER_AUTH_SECRET,
   baseURL: env.BETTER_AUTH_URL,
   basePath: "/api/v1/auth",
-  trustedOrigins: getTrustedOrigins(),
+  trustedOrigins: [...getTrustedOrigins(), ...PRIVATE_ORIGIN_PATTERNS],
   emailAndPassword: {
     enabled: true,
   },

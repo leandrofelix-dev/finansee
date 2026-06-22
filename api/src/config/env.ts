@@ -29,3 +29,11 @@ export function getTrustedOrigins(): string[] {
 
   return origins?.length ? origins : [env.CORS_ORIGIN];
 }
+
+const PRIVATE_ORIGIN =
+  /^https?:\/\/(?:localhost|127\.0\.0\.1|10\.\d{1,3}\.\d{1,3}\.\d{1,3}|100\.\d{1,3}\.\d{1,3}\.\d{1,3}|172\.(?:1[6-9]|2\d|3[01])\.\d{1,3}\.\d{1,3}|192\.168\.\d{1,3}\.\d{1,3})(?::\d+)?$/;
+
+/** LAN/Tailscale/localhost — evita CORS ao acessar por IP ou hostname local. */
+export function isPrivateNetworkOrigin(origin: string): boolean {
+  return PRIVATE_ORIGIN.test(origin);
+}
