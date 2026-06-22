@@ -9,11 +9,12 @@ SPA **Vite + React** que consome a API HATEOAS em [`../api/`](../api/). Renderiz
 
 ## Início rápido
 
+Instale dependências na **raiz** do monorepo (`npm install` em `../`), depois:
+
 ```bash
 cd frontend
 nvm use
 cp .env.example .env
-npm install
 npm run dev    # http://localhost:5173
 ```
 

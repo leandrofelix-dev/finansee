@@ -64,7 +64,7 @@ const STATUS_FATURA: Record<string, "ABERTA" | "FECHADA" | "PAGA"> = {
   PAID: "PAGA",
 };
 
-function normalizeInvoiceStatus(status: string | undefined, pago?: boolean) {
+function normalizeInvoiceStatus(status: string | undefined, pago?: boolean | string) {
   if (status) {
     const normalized = STATUS_FATURA[status.toUpperCase()];
     if (!normalized) {

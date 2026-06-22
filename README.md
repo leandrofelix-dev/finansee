@@ -37,29 +37,53 @@ cd api
 
 Requisitos: Node.js **24.16.0**, Docker (PostgreSQL), `pg_dump` no PATH.
 
-## Início rápido (dev)
+## Instalação
 
-Requisitos: Node.js **24.16.0** (`.nvmrc` em cada pacote).
+Dependências são instaladas **uma vez na raiz** (npm workspaces). Não use `npm install` dentro de `api/` ou `frontend/`.
 
 ```bash
-# Na raiz (instala workspaces)
+nvm use          # Node 24.16.0 (.nvmrc na raiz)
+npm install      # postinstall roda prisma generate na API
+```
+
+Scripts úteis na raiz: `npm test`, `npm run lint`, `npm run build`, `npm run dev:api`, `npm run dev:frontend`.
+
+## Início rápido (dev)
+
+Requisitos: Node.js **24.16.0** (`.nvmrc` na raiz).
+
+```bash
 npm install
 
 # 1. API
 cd api
-nvm use
 cp .env.example .env
 docker compose up -d
 npx prisma migrate deploy   # banco existente
 # ou: npm run db:setup      # dev do zero
 npm run dev                 # http://localhost:3001
+# ou, da raiz: npm run dev:api
 
 # 2. Frontend (outro terminal)
 cd frontend
-nvm use
 cp .env.example .env
 npm run dev                 # http://localhost:5173
+# ou, da raiz: npm run dev:frontend
 ```
+
+## Produção (PM2)
+
+Na raiz, após `git pull`:
+
+```bash
+nvm use
+npm ci
+npx prisma migrate deploy --schema api/prisma/schema.prisma
+npm run build
+pm2 reload ecosystem.config.cjs --update-env
+```
+
+Primeira vez: `pm2 start ecosystem.config.cjs`. Ver `ecosystem.config.cjs` para nomes dos processos (`finances-api`, `finances-frontend`).
 
 Em desenvolvimento, o Vite faz proxy de `/api` e `/uploads` para a API em `localhost:3001`.
 

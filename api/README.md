@@ -9,12 +9,13 @@ API REST com HATEOAS para o app de finanças pessoais. Toda regra de negócio vi
 
 ## Início rápido
 
+Instale dependências na **raiz** do monorepo (`npm install` em `../`), depois:
+
 ```bash
 cd api
 nvm use          # ou: fnm use / volta use
 cp .env.example .env
 docker compose up -d
-npm install
 npm run db:setup   # primeira vez
 npm run dev
 ```

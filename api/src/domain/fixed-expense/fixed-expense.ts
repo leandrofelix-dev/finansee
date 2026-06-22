@@ -19,7 +19,7 @@ type FixedExpensePayload = {
   recurrenceMonth?: string | number;
   categoriaId?: string;
   dataInicio?: string;
-  dataFim?: string;
+  dataFim?: string | null;
   ativo?: string | boolean;
   reservaEmergencia?: string | boolean;
 };

@@ -36,12 +36,13 @@ Leia nesta ordem ao entrar no projeto.
 
 ### Comandos
 
+Na raiz do monorepo: `npm install`. Depois, neste pacote ou via workspace:
+
 ```bash
-npm install
-npm run dev      # http://localhost:5173
-npm run lint
-npm run build
-npm test
+npm run dev -w finances-frontend
+npm run lint -w finances-frontend
+npm run build -w finances-frontend
+npm test -w finances-frontend
 ```
 
 Requer a API em `http://localhost:3001` (proxy Vite encaminha `/api` e `/uploads`).

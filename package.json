@@ -2,9 +2,25 @@
   "name": "finances-project",
   "version": "0.1.0",
   "private": true,
+  "engines": {
+    "node": "24.16.0"
+  },
   "workspaces": [
     "api",
     "frontend",
     "packages/shared-types"
-  ]
+  ],
+  "scripts": {
+    "postinstall": "npm run db:generate -w finances-api",
+    "build": "npm run build -w @finances/shared-types && npm run build -w finances-api && npm run build -w finances-frontend",
+    "build:api": "npm run build -w finances-api",
+    "build:frontend": "npm run build -w finances-frontend",
+    "dev:api": "npm run dev -w finances-api",
+    "dev:frontend": "npm run dev -w finances-frontend",
+    "test": "npm test -w finances-api && npm test -w finances-frontend",
+    "test:api": "npm test -w finances-api",
+    "test:frontend": "npm test -w finances-frontend",
+    "lint": "npm run lint -w finances-api && npm run lint -w finances-frontend",
+    "db:generate": "npm run db:generate -w finances-api"
+  }
 }

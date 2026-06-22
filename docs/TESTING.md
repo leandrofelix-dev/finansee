@@ -1,10 +1,12 @@
 # Testes
 
-## API (`api/`)
+Dependências: `npm install` na **raiz** do monorepo.
+
+## API (`finances-api`)
 
 ```bash
-cd api
-npm test
+npm test -w finances-api
+# ou, da raiz: npm run test:api
 ```
 
 | Stack | Uso |
@@ -13,7 +15,7 @@ npm test
 | supertest | HTTP integration (`tests/health.test.ts`) |
 | Domain tests | Regras de negócio (`tests/domain/business-rules.test.ts`) |
 
-Lint/typecheck: `npm run lint` (`tsc --noEmit`).
+Lint/typecheck: `npm run lint -w finances-api`.
 
 ### Convenções
 
@@ -21,11 +23,11 @@ Lint/typecheck: `npm run lint` (`tsc --noEmit`).
 - Testes HTTP: contra `createApp()` com supertest
 - Regras documentadas em [api/docs/BUSINESS-RULES.md](../api/docs/BUSINESS-RULES.md) devem ter cobertura em `tests/domain/`
 
-## Frontend (`frontend/`)
+## Frontend (`finances-frontend`)
 
 ```bash
-cd frontend
-npm test
+npm test -w finances-frontend
+# ou, da raiz: npm run test:frontend
 ```
 
 | Stack | Uso |
@@ -39,18 +41,18 @@ Arquivos atuais:
 - `tests/api-client.test.ts` — `resolveApiUrl`, `hasLink`, `apiGet`, erros RFC 7807
 - `tests/routes.test.ts` — rotas registradas no `AppRouter`
 
-Lint/typecheck: `npm run lint`.
+Lint/typecheck: `npm run lint -w finances-frontend`.
 
-Build de produção inclui typecheck: `npm run build`.
+Build de produção inclui typecheck: `npm run build -w finances-frontend`.
 
 ## CI local (checklist)
 
 ```bash
-# API
-cd api && npm run lint && npm test
-
-# Frontend
-cd frontend && npm run lint && npm test && npm run build
+# Na raiz
+npm install
+npm run lint
+npm test
+npm run build
 ```
 
 Requer API e banco apenas para testes de integração manuais — os testes automatizados atuais não dependem de Postgres rodando (exceto se adicionar testes e2e no futuro).

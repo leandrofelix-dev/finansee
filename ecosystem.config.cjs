@@ -3,11 +3,12 @@ const path = require("path");
 const root = __dirname;
 
 /**
- * Produção: exige build prévio.
+ * Produção: exige build prévio na raiz do monorepo.
  *
- *   cd api && npm run build
- *   cd frontend && npm run build
+ *   npm ci
+ *   npm run build
  *   pm2 start ecosystem.config.cjs
+ *   pm2 reload ecosystem.config.cjs --update-env   # após novo deploy
  *
  * PostgreSQL continua fora do PM2 (Docker/local).
  */
@@ -31,9 +32,8 @@ const apps = [
   {
     name: "finances-frontend",
     cwd: path.join(root, "frontend"),
-    script: path.join(root, "frontend", "node_modules", "vite", "bin", "vite.js"),
-    args: "preview --host 0.0.0.0 --port 5173",
-    interpreter: "node",
+    script: "npm",
+    args: "run preview -- --host 0.0.0.0 --port 5173",
     env_file: path.join(root, "frontend", ".env"),
     env: {
       NODE_ENV: "production",

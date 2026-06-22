@@ -11,42 +11,40 @@ variables:
   BETTER_AUTH_URL: "http://localhost:3001"
   CORS_ORIGIN: "http://localhost:5173"
 
-api:
-  stage: test
-  services:
-    - name: postgres:16
-      alias: postgres
+.npm_cache: &npm_cache
   cache:
     key:
       files:
-        - api/package-lock.json
+        - package-lock.json
     paths:
+      - node_modules/
       - api/node_modules/
+      - frontend/node_modules/
+      - packages/shared-types/node_modules/
+
+api:
+  stage: test
+  <<: *npm_cache
+  services:
+    - name: postgres:16
+      alias: postgres
   before_script:
-    - cd api
     - npm ci
-    - npm run db:generate
   script:
-    - npm test
-    - npm run lint
+    - npm test -w finances-api
+    - npm run lint -w finances-api
   rules:
     - if: $CI_PIPELINE_SOURCE == "merge_request_event"
     - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
 
 frontend:
   stage: test
-  cache:
-    key:
-      files:
-        - frontend/package-lock.json
-    paths:
-      - frontend/node_modules/
+  <<: *npm_cache
   before_script:
-    - cd frontend
     - npm ci
   script:
-    - npm test
-    - npm run lint
+    - npm test -w finances-frontend
+    - npm run lint -w finances-frontend
   rules:
     - if: $CI_PIPELINE_SOURCE == "merge_request_event"
     - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
