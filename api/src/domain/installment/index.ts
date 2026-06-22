@@ -10,5 +10,7 @@ export {
   installmentIsFinished,
   invoiceMonthForInstallmentNumber,
   nextUnpaidParcel,
+  presentParcelsFromStored,
+  resolveInstallmentParcels,
 } from "./parcels.js";
 export type { InstallmentParcelRecord } from "./parcels.js";

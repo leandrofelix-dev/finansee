@@ -23,8 +23,8 @@ import styles from "./InstallmentTimeline.module.css";
 
 type Card = {
   id: string;
-  name: string;
-  color: string;
+  nome: string;
+  cor: string;
 };
 
 function YearSelector({ year, onChange }: { year: number; onChange: (year: number) => void }) {
@@ -47,19 +47,19 @@ function TimelineDetailCard({ layout, installment }: { layout: YearBarLayout; in
   return (
     <article className={styles.detailCard}>
       <div className={styles.detailHeader}>
-        <h3 className={styles.detailTitle}>{span.description}</h3>
+        <h3 className={styles.detailTitle}>{span.descricao}</h3>
         <span className={styles.detailBadge}>{progressLabel}</span>
       </div>
       <div className={styles.detailGrid}>
         <div>
           <span className={styles.detailLabel}>Parcela atual</span>
           <strong>
-            {span.currentInstallment}/{span.totalInstallments}
+            {span.parcelaInicial}/{span.quantidadeParcelas}
           </strong>
         </div>
         <div>
           <span className={styles.detailLabel}>Valor mensal</span>
-          <strong>{formatCurrency(span.amountPerInstallment)}</strong>
+          <strong>{formatCurrency(span.valorParcela)}</strong>
         </div>
         <div>
           <span className={styles.detailLabel}>Vencimento</span>
@@ -67,7 +67,7 @@ function TimelineDetailCard({ layout, installment }: { layout: YearBarLayout; in
         </div>
         <div>
           <span className={styles.detailLabel}>Pagamento</span>
-          <strong>{span.card ? span.card.name : paymentMethodLabel(span.paymentMethod)}</strong>
+          <strong>{span.cartao ? span.cartao.nome : paymentMethodLabel(span.formaPagamento)}</strong>
         </div>
       </div>
       <div className={styles.detailRange}>
@@ -76,10 +76,10 @@ function TimelineDetailCard({ layout, installment }: { layout: YearBarLayout; in
         <span>{formatMonthYearShort(span.lastMonth)}</span>
       </div>
       <div className={styles.detailMeta}>
-        <span className={styles.detailCategory} style={{ background: span.category.color }}>
-          {span.category.name}
+        <span className={styles.detailCategory} style={{ background: span.categoria.cor }}>
+          {span.categoria.nome}
         </span>
-        <span className={styles.detailTotal}>Total {formatCurrency(span.totalAmount)}</span>
+        <span className={styles.detailTotal}>Total {formatCurrency(span.valorTotal)}</span>
       </div>
     </article>
   );
@@ -95,8 +95,8 @@ function GanttBarSegments({
   onSelect: () => void;
 }) {
   const { span, segments, progressLabel } = layout;
-  const isCash = span.paymentMethod === "CASH";
-  const barColor = span.category.color || span.card?.color || "var(--fynix-accent)";
+  const isCash = span.formaPagamento === "DINHEIRO";
+  const barColor = span.categoria.cor || span.cartao?.cor || "var(--fynix-accent)";
 
   return (
     <>
@@ -110,12 +110,12 @@ function GanttBarSegments({
             background: isCash ? undefined : barColor,
             ...(isCash ? { color: barColor } : {}),
           }}
-          title={`${span.description} · ${formatCurrency(span.amountPerInstallment)}/mês`}
+          title={`${span.descricao} · ${formatCurrency(span.valorParcela)}/mês`}
           type="button"
         >
           {segment.kind === "remaining" && segment.colEnd - segment.colStart >= 2 ? (
             <>
-              <span className={styles.barText}>{span.description}</span>
+              <span className={styles.barText}>{span.descricao}</span>
               <span className={styles.barMeta}>{progressLabel}</span>
               <CircleDot className={styles.barIcon} size={14} />
             </>
@@ -169,10 +169,10 @@ export function InstallmentTimeline() {
 
   const filteredInstallments = useMemo(() => {
     return installments.filter((installment) => {
-      if (paymentMethodFilter && installment.paymentMethod !== paymentMethodFilter) {
+      if (paymentMethodFilter && installment.formaPagamento !== paymentMethodFilter) {
         return false;
       }
-      if (cardFilter && installment.cardId !== cardFilter) {
+      if (cardFilter && installment.cartaoId !== cardFilter) {
         return false;
       }
       return true;
@@ -184,13 +184,13 @@ export function InstallmentTimeline() {
   const layouts = useMemo(() => {
     return filteredInstallments
       .map((installment) =>
-        layoutInstallmentInYear(getInstallmentSpan(installment), year, installment.parcels ?? [])
+        layoutInstallmentInYear(getInstallmentSpan(installment), year, installment.parcelas ?? [])
       )
       .filter((layout) => layout.visible)
       .sort(
         (left, right) =>
           left.span.firstMonth.getTime() - right.span.firstMonth.getTime() ||
-          left.span.description.localeCompare(right.span.description, "pt-BR")
+          left.span.descricao.localeCompare(right.span.descricao, "pt-BR")
       );
   }, [filteredInstallments, year]);
 
@@ -203,8 +203,8 @@ export function InstallmentTimeline() {
   const selectedLayout = layouts.find((layout) => layout.span.id === selectedId) ?? null;
   const selectedInstallment = installments.find((item) => item.id === selectedId) ?? null;
   const activeCount = activeInstallmentsInYear(filteredInstallments, year);
-  const cardCount = layouts.filter((layout) => layout.span.paymentMethod === "CARD").length;
-  const cashCount = layouts.filter((layout) => layout.span.paymentMethod === "CASH").length;
+  const cardCount = layouts.filter((layout) => layout.span.formaPagamento === "CARTAO").length;
+  const cashCount = layouts.filter((layout) => layout.span.formaPagamento === "DINHEIRO").length;
   const yearlyTotal = monthlyCommitmentInYear(filteredInstallments, year);
   const hasActiveFilters = Boolean(paymentMethodFilter || cardFilter);
   const currentMonth = new Date().getMonth();
@@ -273,19 +273,19 @@ export function InstallmentTimeline() {
               className={styles.filterSelect}
               onChange={(event) => {
                 const value = event.target.value;
-                setPaymentMethodFilter(value === "CASH" || value === "CARD" ? value : "");
-                if (value !== "CARD") {
+                setPaymentMethodFilter(value === "DINHEIRO" || value === "CARTAO" ? value : "");
+                if (value !== "CARTAO") {
                   setCardFilter("");
                 }
               }}
               value={paymentMethodFilter}
             >
               <option value="">Todos</option>
-              <option value="CASH">Dinheiro</option>
-              <option value="CARD">Cartão</option>
+              <option value="DINHEIRO">Dinheiro</option>
+              <option value="CARTAO">Cartão</option>
             </select>
           </label>
-          {paymentMethodFilter === "CARD" ? (
+          {paymentMethodFilter === "CARTAO" ? (
             <label className={styles.filterField}>
               <span className={styles.filterLabel}>Cartão</span>
               <select
@@ -296,7 +296,7 @@ export function InstallmentTimeline() {
                 <option value="">Todos os cartões</option>
                 {cards.map((card) => (
                   <option key={card.id} value={card.id}>
-                    {card.name}
+                    {card.nome}
                   </option>
                 ))}
               </select>
@@ -372,18 +372,18 @@ export function InstallmentTimeline() {
                     onClick={() => setSelectedId(layout.span.id)}
                     type="button"
                   >
-                    <span className={styles.rowTitle}>{layout.span.description}</span>
+                    <span className={styles.rowTitle}>{layout.span.descricao}</span>
                     <span className={styles.rowMeta}>
-                      {formatCurrency(layout.span.amountPerInstallment)}/mês · {layout.progressLabel}
+                      {formatCurrency(layout.span.valorParcela)}/mês · {layout.progressLabel}
                     </span>
                     <span className={styles.rowPayment}>
-                      {layout.span.card ? (
+                      {layout.span.cartao ? (
                         <>
-                          <span className={styles.tagDot} style={{ background: layout.span.card.color }} />
-                          {layout.span.card.name}
+                          <span className={styles.tagDot} style={{ background: layout.span.cartao.cor }} />
+                          {layout.span.cartao.nome}
                         </>
                       ) : (
-                        paymentMethodLabel(layout.span.paymentMethod)
+                        paymentMethodLabel(layout.span.formaPagamento)
                       )}
                     </span>
                   </button>

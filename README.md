@@ -2,39 +2,63 @@
 
 Monorepo com API REST HATEOAS e frontend SPA. Toda regra de negócio vive na API; o frontend renderiza o que o payload permitir.
 
+Workspaces npm: `api`, `frontend`, `packages/shared-types`.
+
 ## Estrutura
 
 | Pacote | Descrição | Docs |
 |--------|-----------|------|
 | [`api/`](./api/) | Express + Prisma + PostgreSQL + better-auth | [api/docs/README.md](./api/docs/README.md) |
 | [`frontend/`](./frontend/) | Vite + React Router + Tailwind | [frontend/docs/README.md](./frontend/docs/README.md) |
+| [`packages/shared-types/`](./packages/shared-types/) | Tipos HATEOAS e enums compartilhados | — |
 
 Documentação compartilhada: [`docs/README.md`](./docs/README.md).
 
 ## Fluxo financeiro mensal
 
-Após configurar o **dia de início do período** no perfil (`GET/PUT /api/v1/me/preferences`), o dashboard orienta o ciclo: receita → reserva (fixo `isEmergencyReserve`) → demais fixos → faturas (esperado das parcelas + real editável) → gastos avulsos. Regras RN-120–RN-125 em [`api/docs/BUSINESS-RULES.md`](./api/docs/BUSINESS-RULES.md).
+Após configurar o **dia de início do período** no perfil (`GET/PUT /api/v1/me/preferences`), o dashboard orienta o ciclo: receita → reserva (despesa fixa `reservaEmergencia`) → demais fixos → faturas (esperado das parcelas + real editável) → gastos avulsos. Regras RN-120–RN-125 em [`api/docs/BUSINESS-RULES.md`](./api/docs/BUSINESS-RULES.md).
 
 ## Início rápido
 
-Requisitos: Node.js **24.16.0** (`.nvmrc` em cada pacote), Docker (PostgreSQL).
+Após migrar o banco, execute o backfill de parcelas se já houver compras parceladas:
 
 ```bash
+cd api
+npx tsx prisma/scripts/backfill-parcelas.ts
+npx tsx prisma/scripts/verify-migration-parity.ts   # valida integridade
+```
+
+**Migração segura (backup + deploy + backfill + verify):**
+
+```bash
+cd api
+./scripts/migrate-safe.sh
+```
+
+Requisitos: Node.js **24.16.0**, Docker (PostgreSQL), `pg_dump` no PATH.
+
+## Início rápido (dev)
+
+Requisitos: Node.js **24.16.0** (`.nvmrc` em cada pacote).
+
+```bash
+# Na raiz (instala workspaces)
+npm install
+
 # 1. API
 cd api
 nvm use
-cp .env.example .env   # ajuste DATABASE_URL se necessário
+cp .env.example .env
 docker compose up -d
-npm install
-npm run db:setup       # primeira vez
-npm run dev            # http://localhost:3001
+npx prisma migrate deploy   # banco existente
+# ou: npm run db:setup      # dev do zero
+npm run dev                 # http://localhost:3001
 
 # 2. Frontend (outro terminal)
 cd frontend
 nvm use
 cp .env.example .env
-npm install
-npm run dev            # http://localhost:5173
+npm run dev                 # http://localhost:5173
 ```
 
 Em desenvolvimento, o Vite faz proxy de `/api` e `/uploads` para a API em `localhost:3001`.

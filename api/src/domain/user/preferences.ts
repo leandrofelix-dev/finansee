@@ -7,11 +7,11 @@ import {
 } from "../finance/financial-period.js";
 
 export async function getUserFinancialPeriod(
-  userId: string,
+  usuarioId: string,
   referenceDate = new Date()
 ): Promise<{ period: DateRange; startDay: number; label: string; paymentKey: { month: number; year: number } }> {
-  const user = await prisma.user.findUnique({
-    where: { id: userId },
+  const user = await prisma.usuario.findUnique({
+    where: { id: usuarioId },
     select: { financialPeriodStartDay: true },
   });
   const startDay = user?.financialPeriodStartDay ?? 1;
@@ -25,13 +25,13 @@ export async function getUserFinancialPeriod(
   };
 }
 
-export async function updateUserFinancialPeriodStartDay(userId: string, startDay: number) {
+export async function updateUserFinancialPeriodStartDay(usuarioId: string, startDay: number) {
   if (!Number.isInteger(startDay) || startDay < 1 || startDay > 31) {
     throw new Error("financialPeriodStartDay must be between 1 and 31");
   }
 
-  return prisma.user.update({
-    where: { id: userId },
+  return prisma.usuario.update({
+    where: { id: usuarioId },
     data: { financialPeriodStartDay: startDay },
     select: { id: true, financialPeriodStartDay: true },
   });

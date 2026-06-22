@@ -7,7 +7,9 @@ import { fixedExpenseLinks, fixedExpenseResource } from "../../hateoas/resources
 import { collectionResponse, resourceResponse } from "../../hateoas/types.js";
 import { requireAuth } from "../../middleware/require-auth.js";
 import { AppError } from "../../middleware/error-handler.js";
+import { createDespesaFixaSchema, updateDespesaFixaSchema } from "../../schemas/despesaFixa.schema.js";
 import { asyncHandler, paramId, serialize, toBool } from "../../utils/helpers.js";
+import { parseBody } from "../../utils/validate.js";
 import { getQueryString, getQueryStringList, categoryIdFilter, textContains } from "../../utils/collection-filters.js";
 
 export const fixedExpensesRouter = Router();
@@ -15,24 +17,24 @@ export const fixedExpensesRouter = Router();
 fixedExpensesRouter.use(requireAuth);
 
 function presentFixedExpense(
-  expense: Awaited<ReturnType<typeof prisma.fixedExpense.findFirstOrThrow>>
+  expense: Awaited<ReturnType<typeof prisma.despesaFixa.findFirstOrThrow>>
 ) {
-  const { links, actions } = fixedExpenseResource(expense.id, expense.isActive);
+  const { links, actions } = fixedExpenseResource(expense.id, expense.ativo);
   return { data: serialize(expense), links, actions };
 }
 
 function presentFixedExpenseItem(
-  expense: Awaited<ReturnType<typeof prisma.fixedExpense.findFirstOrThrow>>
+  expense: Awaited<ReturnType<typeof prisma.despesaFixa.findFirstOrThrow>>
 ) {
   return {
     ...serialize(expense),
     recurrenceLabel: recurrenceLabel({
-      isRecurring: true,
-      recurrenceType: expense.recurrenceType,
-      recurrenceDay: expense.recurrenceDay ?? expense.dueDay,
-      recurrenceMonth: expense.recurrenceMonth,
-      date: expense.startDate,
-      endDate: expense.endDate,
+      recorrente: true,
+      tipoRecorrencia: expense.tipoRecorrencia,
+      diaRecorrencia: expense.diaRecorrencia ?? expense.diaVencimento,
+      mesRecorrencia: expense.mesRecorrencia,
+      data: expense.dataInicio,
+      dataFim: expense.dataFim,
     }),
   };
 }
@@ -45,22 +47,22 @@ fixedExpensesRouter.get(
     const categoryIds = getQueryStringList(req, "categoryId");
     const active = getQueryString(req, "active");
 
-    const fixedExpenses = await prisma.fixedExpense.findMany({
+    const fixedExpenses = await prisma.despesaFixa.findMany({
       where: {
-        userId: req.user!.id,
+        usuarioId: req.user!.id,
         ...categoryIdFilter(categoryIds),
-        ...(active === "true" ? { isActive: true } : active === "false" ? { isActive: false } : {}),
+        ...(active === "true" ? { ativo: true } : active === "false" ? { ativo: false } : {}),
         ...(q
           ? {
-              OR: [{ description: textContains(q) }, { category: { name: textContains(q) } }],
+              OR: [{ descricao: textContains(q) }, { categoria: { nome: textContains(q) } }],
             }
           : {}),
       },
-      orderBy: { dueDay: "asc" },
+      orderBy: { diaVencimento: "asc" },
       include: {
-        category: true,
-        payments: {
-          where: { month: paymentKey.month, year: paymentKey.year },
+        categoria: true,
+        pagamentos: {
+          where: { mes: paymentKey.month, ano: paymentKey.year },
         },
       },
     });
@@ -79,12 +81,12 @@ fixedExpensesRouter.post(
   asyncHandler(async (req, res) => {
     let data;
     try {
-      data = buildFixedExpenseData(req.body);
+      data = buildFixedExpenseData(parseBody(createDespesaFixaSchema, req.body));
     } catch (error) {
       throw new AppError(400, error instanceof Error ? error.message : "Invalid fixed expense data");
     }
-    const fixedExpense = await prisma.fixedExpense.create({
-      data: { ...data, userId: req.user!.id },
+    const fixedExpense = await prisma.despesaFixa.create({
+      data: { ...data, usuarioId: req.user!.id },
     });
     const { data: body, links, actions } = presentFixedExpense(fixedExpense);
     res.status(201).json({ data: body, _links: links, ...(actions.length ? { _actions: actions } : {}) });
@@ -96,12 +98,12 @@ fixedExpensesRouter.put(
   asyncHandler(async (req, res) => {
     let data;
     try {
-      data = buildFixedExpenseData(req.body);
+      data = buildFixedExpenseData(parseBody(updateDespesaFixaSchema, req.body));
     } catch (error) {
       throw new AppError(400, error instanceof Error ? error.message : "Invalid fixed expense data");
     }
-    const fixedExpense = await prisma.fixedExpense.update({
-      where: { id: paramId(req.params.id), userId: req.user!.id },
+    const fixedExpense = await prisma.despesaFixa.update({
+      where: { id: paramId(req.params.id), usuarioId: req.user!.id },
       data,
     });
     const { data: body, links, actions } = presentFixedExpense(fixedExpense);
@@ -112,7 +114,7 @@ fixedExpensesRouter.put(
 fixedExpensesRouter.delete(
   "/:id",
   asyncHandler(async (req, res) => {
-    await prisma.fixedExpense.delete({ where: { id: paramId(req.params.id), userId: req.user!.id } });
+    await prisma.despesaFixa.delete({ where: { id: paramId(req.params.id), usuarioId: req.user!.id } });
     res.json(resourceResponse({ success: true }, fixedExpenseLinks()));
   })
 );
@@ -121,49 +123,49 @@ fixedExpensesRouter.put(
   "/:id/payments",
   asyncHandler(async (req, res) => {
     const { paymentKey } = await getUserFinancialPeriod(req.user!.id);
-    const month =
-      req.body.month !== undefined && req.body.month !== ""
-        ? Number.parseInt(String(req.body.month), 10)
+    const mes =
+      req.body.mes !== undefined && req.body.mes !== ""
+        ? Number.parseInt(String(req.body.mes), 10)
         : paymentKey.month;
-    const year =
-      req.body.year !== undefined && req.body.year !== ""
-        ? Number.parseInt(String(req.body.year), 10)
+    const ano =
+      req.body.ano !== undefined && req.body.ano !== ""
+        ? Number.parseInt(String(req.body.ano), 10)
         : paymentKey.year;
-    const isPaid = toBool(req.body.isPaid);
+    const pago = toBool(req.body.pago ?? req.body.isPaid);
 
-    if (month < 1 || month > 12 || year < 2000) {
+    if (mes < 1 || mes > 12 || ano < 2000) {
       throw new AppError(400, "Invalid payment period");
     }
 
-    const fixedExpense = await prisma.fixedExpense.findFirst({
-      where: { id: paramId(req.params.id), userId: req.user!.id },
+    const fixedExpense = await prisma.despesaFixa.findFirst({
+      where: { id: paramId(req.params.id), usuarioId: req.user!.id },
     });
     if (!fixedExpense) {
       throw new AppError(404, "Not Found");
     }
 
-    const payment = await prisma.fixedExpensePayment.upsert({
+    const payment = await prisma.pagamentoDespesaFixa.upsert({
       where: {
-        fixedExpenseId_month_year: {
-          fixedExpenseId: paramId(req.params.id),
-          month,
-          year,
+        despesaFixaId_mes_ano: {
+          despesaFixaId: paramId(req.params.id),
+          mes,
+          ano,
         },
       },
       create: {
-        fixedExpenseId: paramId(req.params.id),
-        month,
-        year,
-        isPaid,
-        paidAt: isPaid ? new Date() : null,
+        despesaFixaId: paramId(req.params.id),
+        mes,
+        ano,
+        pago,
+        pagoEm: pago ? new Date() : null,
       },
       update: {
-        isPaid,
-        paidAt: isPaid ? new Date() : null,
+        pago,
+        pagoEm: pago ? new Date() : null,
       },
     });
 
-    const { links, actions } = fixedExpenseResource(fixedExpense.id, fixedExpense.isActive);
+    const { links, actions } = fixedExpenseResource(fixedExpense.id, fixedExpense.ativo);
     res.json({
       data: serialize(payment),
       _links: links,

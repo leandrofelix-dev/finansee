@@ -1,0 +1,1025 @@
+--
+-- PostgreSQL database dump
+--
+
+\restrict 4sdO0084RMbGhPriZTVAPdhKItJjhBilKWtChLRiy0ytSFyCc7eTPm5gIgR2oYB
+
+-- Dumped from database version 15.17
+-- Dumped by pg_dump version 18.4 (Ubuntu 18.4-0ubuntu0.26.04.1)
+
+SET statement_timeout = 0;
+SET lock_timeout = 0;
+SET idle_in_transaction_session_timeout = 0;
+SET transaction_timeout = 0;
+SET client_encoding = 'UTF8';
+SET standard_conforming_strings = on;
+SELECT pg_catalog.set_config('search_path', '', false);
+SET check_function_bodies = false;
+SET xmloption = content;
+SET client_min_messages = warning;
+SET row_security = off;
+
+--
+-- Name: public; Type: SCHEMA; Schema: -; Owner: -
+--
+
+-- *not* creating schema, since initdb creates it
+
+
+--
+-- Name: SCHEMA public; Type: COMMENT; Schema: -; Owner: -
+--
+
+COMMENT ON SCHEMA public IS '';
+
+
+--
+-- Name: InvoiceStatus; Type: TYPE; Schema: public; Owner: -
+--
+
+CREATE TYPE public."InvoiceStatus" AS ENUM (
+    'ABERTA',
+    'FECHADA',
+    'PAGA'
+);
+
+
+--
+-- Name: PaymentMethod; Type: TYPE; Schema: public; Owner: -
+--
+
+CREATE TYPE public."PaymentMethod" AS ENUM (
+    'CASH',
+    'CARD'
+);
+
+
+SET default_tablespace = '';
+
+SET default_table_access_method = heap;
+
+--
+-- Name: Card; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public."Card" (
+    id text NOT NULL,
+    name text NOT NULL,
+    "limit" double precision NOT NULL,
+    "closingDay" integer NOT NULL,
+    "dueDay" integer NOT NULL,
+    color text NOT NULL,
+    "userId" text NOT NULL,
+    "createdAt" timestamp(3) without time zone DEFAULT CURRENT_TIMESTAMP NOT NULL,
+    "updatedAt" timestamp(3) without time zone NOT NULL
+);
+
+
+--
+-- Name: CardInvoice; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public."CardInvoice" (
+    id text NOT NULL,
+    "cardId" text NOT NULL,
+    "userId" text NOT NULL,
+    month integer NOT NULL,
+    year integer NOT NULL,
+    "realAmount" double precision NOT NULL,
+    status public."InvoiceStatus" DEFAULT 'ABERTA'::public."InvoiceStatus" NOT NULL,
+    "createdAt" timestamp(3) without time zone DEFAULT CURRENT_TIMESTAMP NOT NULL,
+    "updatedAt" timestamp(3) without time zone NOT NULL,
+    "expectedAmount" double precision,
+    "realAmountOverridden" boolean DEFAULT false NOT NULL,
+    "expectedAmountUpdatedAt" timestamp(3) without time zone
+);
+
+
+--
+-- Name: Category; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public."Category" (
+    id text NOT NULL,
+    name text NOT NULL,
+    color text NOT NULL,
+    icon text NOT NULL,
+    "allocationPercentage" double precision,
+    "maxLimit" double precision,
+    "userId" text NOT NULL,
+    "createdAt" timestamp(3) without time zone DEFAULT CURRENT_TIMESTAMP NOT NULL,
+    "updatedAt" timestamp(3) without time zone NOT NULL
+);
+
+
+--
+-- Name: Debt; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public."Debt" (
+    id text NOT NULL,
+    description text NOT NULL,
+    amount double precision NOT NULL,
+    "isRecurring" boolean DEFAULT false NOT NULL,
+    date timestamp(3) without time zone NOT NULL,
+    "dueDay" integer,
+    "categoryId" text,
+    "endDate" timestamp(3) without time zone,
+    "isPaid" boolean DEFAULT false NOT NULL,
+    "userId" text NOT NULL,
+    "createdAt" timestamp(3) without time zone DEFAULT CURRENT_TIMESTAMP NOT NULL,
+    "updatedAt" timestamp(3) without time zone NOT NULL
+);
+
+
+--
+-- Name: FixedExpense; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public."FixedExpense" (
+    id text NOT NULL,
+    description text NOT NULL,
+    amount double precision NOT NULL,
+    "variationMargin" double precision DEFAULT 0.0 NOT NULL,
+    "dueDay" integer NOT NULL,
+    "recurrenceType" text DEFAULT 'MONTHLY'::text NOT NULL,
+    "recurrenceDay" integer,
+    "recurrenceMonth" integer,
+    "categoryId" text NOT NULL,
+    "startDate" timestamp(3) without time zone NOT NULL,
+    "endDate" timestamp(3) without time zone,
+    "isActive" boolean DEFAULT true NOT NULL,
+    "userId" text NOT NULL,
+    "createdAt" timestamp(3) without time zone DEFAULT CURRENT_TIMESTAMP NOT NULL,
+    "updatedAt" timestamp(3) without time zone NOT NULL,
+    "isEmergencyReserve" boolean DEFAULT false NOT NULL
+);
+
+
+--
+-- Name: FixedExpensePayment; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public."FixedExpensePayment" (
+    id text NOT NULL,
+    "fixedExpenseId" text NOT NULL,
+    month integer NOT NULL,
+    year integer NOT NULL,
+    "isPaid" boolean DEFAULT false NOT NULL,
+    "paidAt" timestamp(3) without time zone,
+    "createdAt" timestamp(3) without time zone DEFAULT CURRENT_TIMESTAMP NOT NULL,
+    "updatedAt" timestamp(3) without time zone NOT NULL
+);
+
+
+--
+-- Name: Income; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public."Income" (
+    id text NOT NULL,
+    description text NOT NULL,
+    amount double precision NOT NULL,
+    "isRecurring" boolean DEFAULT false NOT NULL,
+    "recurrenceType" text DEFAULT 'NONE'::text NOT NULL,
+    "recurrenceDay" integer,
+    "recurrenceMonth" integer,
+    date timestamp(3) without time zone NOT NULL,
+    "endDate" timestamp(3) without time zone,
+    "recurrenceCount" integer,
+    "userId" text NOT NULL,
+    "createdAt" timestamp(3) without time zone DEFAULT CURRENT_TIMESTAMP NOT NULL,
+    "updatedAt" timestamp(3) without time zone NOT NULL,
+    notes text
+);
+
+
+--
+-- Name: Installment; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public."Installment" (
+    id text NOT NULL,
+    description text NOT NULL,
+    "totalAmount" double precision NOT NULL,
+    "totalInstallments" integer NOT NULL,
+    "currentInstallment" integer DEFAULT 1 NOT NULL,
+    "amountPerInstallment" double precision NOT NULL,
+    "startDate" timestamp(3) without time zone NOT NULL,
+    "cardId" text,
+    "categoryId" text NOT NULL,
+    "userId" text NOT NULL,
+    "createdAt" timestamp(3) without time zone DEFAULT CURRENT_TIMESTAMP NOT NULL,
+    "updatedAt" timestamp(3) without time zone NOT NULL,
+    "paymentMethod" public."PaymentMethod" DEFAULT 'CARD'::public."PaymentMethod" NOT NULL,
+    "paymentMethodDescription" text
+);
+
+
+--
+-- Name: InstallmentPayment; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public."InstallmentPayment" (
+    id text NOT NULL,
+    "installmentId" text NOT NULL,
+    "installmentNumber" integer NOT NULL,
+    "isPaid" boolean DEFAULT false NOT NULL,
+    "paidAt" timestamp(3) without time zone,
+    "createdAt" timestamp(3) without time zone DEFAULT CURRENT_TIMESTAMP NOT NULL,
+    "updatedAt" timestamp(3) without time zone NOT NULL
+);
+
+
+--
+-- Name: Transaction; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public."Transaction" (
+    id text NOT NULL,
+    description text NOT NULL,
+    amount double precision NOT NULL,
+    date timestamp(3) without time zone NOT NULL,
+    type text NOT NULL,
+    "categoryId" text,
+    "cardId" text,
+    "installmentId" text,
+    "userId" text NOT NULL,
+    "createdAt" timestamp(3) without time zone DEFAULT CURRENT_TIMESTAMP NOT NULL,
+    "updatedAt" timestamp(3) without time zone NOT NULL
+);
+
+
+--
+-- Name: _prisma_migrations; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public._prisma_migrations (
+    id character varying(36) NOT NULL,
+    checksum character varying(64) NOT NULL,
+    finished_at timestamp with time zone,
+    migration_name character varying(255) NOT NULL,
+    logs text,
+    rolled_back_at timestamp with time zone,
+    started_at timestamp with time zone DEFAULT now() NOT NULL,
+    applied_steps_count integer DEFAULT 0 NOT NULL
+);
+
+
+--
+-- Name: account; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.account (
+    id text NOT NULL,
+    "accountId" text NOT NULL,
+    "providerId" text NOT NULL,
+    "userId" text NOT NULL,
+    "accessToken" text,
+    "refreshToken" text,
+    "idToken" text,
+    "accessTokenExpiresAt" timestamp(3) without time zone,
+    "refreshTokenExpiresAt" timestamp(3) without time zone,
+    scope text,
+    password text,
+    "createdAt" timestamp(3) without time zone DEFAULT CURRENT_TIMESTAMP NOT NULL,
+    "updatedAt" timestamp(3) without time zone NOT NULL
+);
+
+
+--
+-- Name: session; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.session (
+    id text NOT NULL,
+    "expiresAt" timestamp(3) without time zone NOT NULL,
+    token text NOT NULL,
+    "createdAt" timestamp(3) without time zone DEFAULT CURRENT_TIMESTAMP NOT NULL,
+    "updatedAt" timestamp(3) without time zone NOT NULL,
+    "ipAddress" text,
+    "userAgent" text,
+    "userId" text NOT NULL
+);
+
+
+--
+-- Name: user; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public."user" (
+    id text NOT NULL,
+    name text NOT NULL,
+    email text NOT NULL,
+    "emailVerified" boolean DEFAULT false NOT NULL,
+    image text,
+    "createdAt" timestamp(3) without time zone DEFAULT CURRENT_TIMESTAMP NOT NULL,
+    "updatedAt" timestamp(3) without time zone NOT NULL,
+    "financialPeriodStartDay" integer DEFAULT 1 NOT NULL
+);
+
+
+--
+-- Name: verification; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.verification (
+    id text NOT NULL,
+    identifier text NOT NULL,
+    value text NOT NULL,
+    "expiresAt" timestamp(3) without time zone NOT NULL,
+    "createdAt" timestamp(3) without time zone DEFAULT CURRENT_TIMESTAMP NOT NULL,
+    "updatedAt" timestamp(3) without time zone NOT NULL
+);
+
+
+--
+-- Data for Name: Card; Type: TABLE DATA; Schema: public; Owner: -
+--
+
+COPY public."Card" (id, name, "limit", "closingDay", "dueDay", color, "userId", "createdAt", "updatedAt") FROM stdin;
+93dd1ec0-3c05-4560-a5e7-08f1575b446f	Picpay	2240	9	15	#10b981	yMU7jh7qS3J8lG59AQBkgrY8SUfYPOy5	2026-06-09 13:40:35.697	2026-06-09 13:40:35.697
+8bd8c67f-364b-421e-a968-e931d4e2dddc	Nubank	300	10	17	#6366f1	yMU7jh7qS3J8lG59AQBkgrY8SUfYPOy5	2026-06-08 22:07:01.049	2026-06-09 13:41:10.083
+d9c96b0f-1e7f-4f4b-948a-269ecbec4187	Bradesco	2630	8	15	#ef4444	yMU7jh7qS3J8lG59AQBkgrY8SUfYPOy5	2026-06-12 11:29:12.738	2026-06-12 11:29:12.738
+e3d4d932-6a75-4fd1-9476-222eb5d88f5f	Mercado Pago	1900	11	16	#3b82f6	yMU7jh7qS3J8lG59AQBkgrY8SUfYPOy5	2026-06-12 11:34:26.791	2026-06-15 12:08:55.383
+\.
+
+
+--
+-- Data for Name: CardInvoice; Type: TABLE DATA; Schema: public; Owner: -
+--
+
+COPY public."CardInvoice" (id, "cardId", "userId", month, year, "realAmount", status, "createdAt", "updatedAt", "expectedAmount", "realAmountOverridden", "expectedAmountUpdatedAt") FROM stdin;
+8dca8e55-b030-4f5f-a42d-d29c744d62e9	8bd8c67f-364b-421e-a968-e931d4e2dddc	yMU7jh7qS3J8lG59AQBkgrY8SUfYPOy5	8	2026	0	ABERTA	2026-06-20 17:37:17.522	2026-06-21 03:18:04.592	0	f	2026-06-21 03:18:04.591
+e799ba63-d29b-4bd5-a7ae-4f1468157775	8bd8c67f-364b-421e-a968-e931d4e2dddc	yMU7jh7qS3J8lG59AQBkgrY8SUfYPOy5	9	2026	0	ABERTA	2026-06-20 17:37:17.53	2026-06-21 03:18:04.604	0	f	2026-06-21 03:18:04.603
+91d6accb-7e35-4f5c-9fd4-4425e05d1b6b	8bd8c67f-364b-421e-a968-e931d4e2dddc	yMU7jh7qS3J8lG59AQBkgrY8SUfYPOy5	10	2026	0	ABERTA	2026-06-20 17:37:17.538	2026-06-21 03:18:04.614	0	f	2026-06-21 03:18:04.613
+ef8914a6-4ef5-42f1-b262-67bc8df982e3	8bd8c67f-364b-421e-a968-e931d4e2dddc	yMU7jh7qS3J8lG59AQBkgrY8SUfYPOy5	11	2026	0	ABERTA	2026-06-20 17:37:17.545	2026-06-21 03:18:04.625	0	f	2026-06-21 03:18:04.625
+bbf6325d-eee8-4b19-954a-9c6ba1692595	8bd8c67f-364b-421e-a968-e931d4e2dddc	yMU7jh7qS3J8lG59AQBkgrY8SUfYPOy5	12	2026	0	ABERTA	2026-06-20 17:37:17.553	2026-06-21 03:18:04.637	0	f	2026-06-21 03:18:04.636
+639b6f97-db4b-4638-a4bb-8461d1e07cd5	93dd1ec0-3c05-4560-a5e7-08f1575b446f	yMU7jh7qS3J8lG59AQBkgrY8SUfYPOy5	6	2025	0	PAGA	2026-06-20 17:38:13.208	2026-06-21 03:18:04.245	0	f	2026-06-21 03:18:04.244
+12c5ed13-1503-41d6-822f-b1bbce3d1440	8bd8c67f-364b-421e-a968-e931d4e2dddc	yMU7jh7qS3J8lG59AQBkgrY8SUfYPOy5	1	2027	0	ABERTA	2026-06-20 17:37:17.56	2026-06-21 03:18:04.647	0	f	2026-06-21 03:18:04.646
+a68d0245-ab9c-4e8a-8dfb-ab0187e83a11	8bd8c67f-364b-421e-a968-e931d4e2dddc	yMU7jh7qS3J8lG59AQBkgrY8SUfYPOy5	2	2027	0	ABERTA	2026-06-20 17:37:17.57	2026-06-21 03:18:04.659	0	f	2026-06-21 03:18:04.658
+34feaca3-1888-41ea-ab37-d96b66a2fa41	8bd8c67f-364b-421e-a968-e931d4e2dddc	yMU7jh7qS3J8lG59AQBkgrY8SUfYPOy5	3	2027	0	ABERTA	2026-06-20 17:37:17.577	2026-06-21 03:18:04.672	0	f	2026-06-21 03:18:04.671
+098b0f6c-9c69-4a02-9b22-e19ffcaec3ed	93dd1ec0-3c05-4560-a5e7-08f1575b446f	yMU7jh7qS3J8lG59AQBkgrY8SUfYPOy5	7	2025	0	PAGA	2026-06-20 17:38:13.243	2026-06-21 03:18:04.259	0	f	2026-06-21 03:18:04.258
+7f600093-d24d-47cf-b864-abf89663b1d7	93dd1ec0-3c05-4560-a5e7-08f1575b446f	yMU7jh7qS3J8lG59AQBkgrY8SUfYPOy5	6	2026	285.96	PAGA	2026-06-12 11:27:49.402	2026-06-21 03:18:04.344	285.96	f	2026-06-21 03:18:04.344
+3bc0087c-5742-4097-919f-05e03dc50983	8bd8c67f-364b-421e-a968-e931d4e2dddc	yMU7jh7qS3J8lG59AQBkgrY8SUfYPOy5	6	2025	0	PAGA	2026-06-20 17:37:17.401	2026-06-21 03:18:04.44	0	f	2026-06-21 03:18:04.44
+9af7a6df-8786-4244-bd60-2d96362c1be1	8bd8c67f-364b-421e-a968-e931d4e2dddc	yMU7jh7qS3J8lG59AQBkgrY8SUfYPOy5	4	2027	0	ABERTA	2026-06-20 17:37:17.585	2026-06-21 03:18:04.679	0	f	2026-06-21 03:18:04.679
+84df37d4-196e-497e-9ffa-cf36c71e3401	8bd8c67f-364b-421e-a968-e931d4e2dddc	yMU7jh7qS3J8lG59AQBkgrY8SUfYPOy5	5	2027	0	ABERTA	2026-06-20 17:37:17.593	2026-06-21 03:18:04.687	0	f	2026-06-21 03:18:04.686
+e8fa6ab5-8880-47b7-8e1b-d3520e9948ec	8bd8c67f-364b-421e-a968-e931d4e2dddc	yMU7jh7qS3J8lG59AQBkgrY8SUfYPOy5	6	2027	0	ABERTA	2026-06-20 17:37:17.6	2026-06-21 03:18:04.694	0	f	2026-06-21 03:18:04.693
+77d7231b-9818-4613-9b65-fe84e500205e	8bd8c67f-364b-421e-a968-e931d4e2dddc	yMU7jh7qS3J8lG59AQBkgrY8SUfYPOy5	5	2026	0	PAGA	2026-06-20 17:37:17.5	2026-06-21 03:18:04.559	0	f	2026-06-21 03:18:04.558
+39ce3e19-6f24-4468-9825-33b10eb998b8	8bd8c67f-364b-421e-a968-e931d4e2dddc	yMU7jh7qS3J8lG59AQBkgrY8SUfYPOy5	6	2026	0	PAGA	2026-06-12 11:28:13.368	2026-06-21 03:18:04.569	0	f	2026-06-21 03:18:04.569
+f99a7744-6f73-409b-8699-1660e032799e	8bd8c67f-364b-421e-a968-e931d4e2dddc	yMU7jh7qS3J8lG59AQBkgrY8SUfYPOy5	7	2026	0	ABERTA	2026-06-20 17:37:17.515	2026-06-21 03:18:04.581	0	f	2026-06-21 03:18:04.58
+e643046f-9a9c-489a-8cb0-44b7789429df	d9c96b0f-1e7f-4f4b-948a-269ecbec4187	yMU7jh7qS3J8lG59AQBkgrY8SUfYPOy5	6	2026	452.65	PAGA	2026-06-12 11:29:34.108	2026-06-21 03:18:04.798	452.65	f	2026-06-21 03:18:04.797
+b813d810-85a1-417e-b7d5-92aeb65d0525	e3d4d932-6a75-4fd1-9476-222eb5d88f5f	yMU7jh7qS3J8lG59AQBkgrY8SUfYPOy5	6	2026	469.86	PAGA	2026-06-12 11:34:42.329	2026-06-21 03:20:15.029	469.86	f	2026-06-21 03:20:15.029
+568bfa2a-3a83-42a9-a647-e73268d8a5b8	93dd1ec0-3c05-4560-a5e7-08f1575b446f	yMU7jh7qS3J8lG59AQBkgrY8SUfYPOy5	2	2026	53.31	PAGA	2026-06-20 17:38:13.313	2026-06-21 03:18:04.315	53.31	f	2026-06-21 03:18:04.315
+87b58304-6441-4ba2-bd86-2c621fefd2f8	93dd1ec0-3c05-4560-a5e7-08f1575b446f	yMU7jh7qS3J8lG59AQBkgrY8SUfYPOy5	5	2026	177.31	PAGA	2026-06-20 17:38:13.337	2026-06-21 03:18:04.337	177.31	f	2026-06-21 03:18:04.336
+b2611a22-b249-4b33-9275-f30a68a9452e	d9c96b0f-1e7f-4f4b-948a-269ecbec4187	yMU7jh7qS3J8lG59AQBkgrY8SUfYPOy5	1	2027	0	ABERTA	2026-06-20 17:38:13.791	2026-06-21 03:18:04.853	0	f	2026-06-21 03:18:04.853
+769093c8-0f17-4ee5-9724-40042fa2059a	d9c96b0f-1e7f-4f4b-948a-269ecbec4187	yMU7jh7qS3J8lG59AQBkgrY8SUfYPOy5	2	2027	0	ABERTA	2026-06-20 17:38:13.799	2026-06-21 03:18:04.862	0	f	2026-06-21 03:18:04.861
+09fdd166-bd3a-47de-aff3-c927eb3cbf6f	d9c96b0f-1e7f-4f4b-948a-269ecbec4187	yMU7jh7qS3J8lG59AQBkgrY8SUfYPOy5	3	2027	0	ABERTA	2026-06-20 17:38:13.806	2026-06-21 03:18:04.869	0	f	2026-06-21 03:18:04.868
+c5c9c089-f613-4267-aa51-97527ce2b0e3	d9c96b0f-1e7f-4f4b-948a-269ecbec4187	yMU7jh7qS3J8lG59AQBkgrY8SUfYPOy5	4	2027	0	ABERTA	2026-06-20 17:38:13.814	2026-06-21 03:18:04.877	0	f	2026-06-21 03:18:04.876
+996f468b-b07f-434c-9f5d-372e36305e7a	93dd1ec0-3c05-4560-a5e7-08f1575b446f	yMU7jh7qS3J8lG59AQBkgrY8SUfYPOy5	7	2026	285.96	ABERTA	2026-06-20 17:38:13.353	2026-06-21 03:18:04.351	285.96	f	2026-06-21 03:18:04.351
+d84f1c82-2ff0-44f6-97b9-ce176a9b3136	93dd1ec0-3c05-4560-a5e7-08f1575b446f	yMU7jh7qS3J8lG59AQBkgrY8SUfYPOy5	8	2026	285.96	ABERTA	2026-06-20 17:38:13.361	2026-06-21 03:18:04.36	285.96	f	2026-06-21 03:18:04.359
+d32a9c8c-9631-441f-b8a5-6b412fea48d0	93dd1ec0-3c05-4560-a5e7-08f1575b446f	yMU7jh7qS3J8lG59AQBkgrY8SUfYPOy5	3	2027	161.96	ABERTA	2026-06-20 17:38:13.417	2026-06-21 03:18:04.412	161.96	f	2026-06-21 03:18:04.411
+bf075a00-58a9-4323-b00c-2145f6d34372	93dd1ec0-3c05-4560-a5e7-08f1575b446f	yMU7jh7qS3J8lG59AQBkgrY8SUfYPOy5	4	2027	0	ABERTA	2026-06-20 17:38:13.425	2026-06-21 03:18:04.42	0	f	2026-06-21 03:18:04.419
+3649222f-cc88-49f1-a583-5f0022277348	93dd1ec0-3c05-4560-a5e7-08f1575b446f	yMU7jh7qS3J8lG59AQBkgrY8SUfYPOy5	5	2027	0	ABERTA	2026-06-20 17:38:13.433	2026-06-21 03:18:04.426	0	f	2026-06-21 03:18:04.426
+64c976ba-a1f1-49d9-95a9-1fd6c9ceba44	93dd1ec0-3c05-4560-a5e7-08f1575b446f	yMU7jh7qS3J8lG59AQBkgrY8SUfYPOy5	6	2027	0	ABERTA	2026-06-20 17:38:13.441	2026-06-21 03:18:04.434	0	f	2026-06-21 03:18:04.433
+014d09c2-1294-4b58-a1c4-cf0790617faf	d9c96b0f-1e7f-4f4b-948a-269ecbec4187	yMU7jh7qS3J8lG59AQBkgrY8SUfYPOy5	7	2026	560.15	ABERTA	2026-06-20 17:38:13.744	2026-06-21 03:18:04.807	560.15	f	2026-06-21 03:18:04.806
+6c270f40-0004-418b-af58-f0d13da3ebfa	d9c96b0f-1e7f-4f4b-948a-269ecbec4187	yMU7jh7qS3J8lG59AQBkgrY8SUfYPOy5	8	2026	351.19	ABERTA	2026-06-20 17:38:13.752	2026-06-21 03:18:04.815	351.19	f	2026-06-21 03:18:04.814
+367fd4c8-01b8-4da7-9d90-9346c8e6a031	d9c96b0f-1e7f-4f4b-948a-269ecbec4187	yMU7jh7qS3J8lG59AQBkgrY8SUfYPOy5	9	2026	351.19	ABERTA	2026-06-20 17:38:13.76	2026-06-21 03:18:04.823	351.19	f	2026-06-21 03:18:04.822
+02b61924-c1c8-4dc8-a7ff-1e8494be0694	d9c96b0f-1e7f-4f4b-948a-269ecbec4187	yMU7jh7qS3J8lG59AQBkgrY8SUfYPOy5	10	2026	351.19	ABERTA	2026-06-20 17:38:13.768	2026-06-21 03:18:04.83	351.19	f	2026-06-21 03:18:04.829
+32b1ee7b-5dcb-4b2e-b9d0-4adbd635bb6e	d9c96b0f-1e7f-4f4b-948a-269ecbec4187	yMU7jh7qS3J8lG59AQBkgrY8SUfYPOy5	5	2027	0	ABERTA	2026-06-20 17:38:13.821	2026-06-21 03:18:04.885	0	f	2026-06-21 03:18:04.884
+53f0d598-6d64-4f40-b0d5-b70e0a6c82e3	d9c96b0f-1e7f-4f4b-948a-269ecbec4187	yMU7jh7qS3J8lG59AQBkgrY8SUfYPOy5	6	2027	0	ABERTA	2026-06-20 17:38:13.829	2026-06-21 03:18:04.892	0	f	2026-06-21 03:18:04.891
+b235f387-3e08-47bb-80d4-fed713b8e1e9	93dd1ec0-3c05-4560-a5e7-08f1575b446f	yMU7jh7qS3J8lG59AQBkgrY8SUfYPOy5	9	2026	285.96	ABERTA	2026-06-20 17:38:13.369	2026-06-21 03:18:04.367	285.96	f	2026-06-21 03:18:04.366
+2e0c54f2-f9d8-4d08-8a73-d6bf8fa2c943	93dd1ec0-3c05-4560-a5e7-08f1575b446f	yMU7jh7qS3J8lG59AQBkgrY8SUfYPOy5	10	2026	161.96	ABERTA	2026-06-20 17:38:13.377	2026-06-21 03:18:04.375	161.96	f	2026-06-21 03:18:04.374
+8949c2d9-78c0-4f12-a2fd-18136fa75eab	93dd1ec0-3c05-4560-a5e7-08f1575b446f	yMU7jh7qS3J8lG59AQBkgrY8SUfYPOy5	11	2026	161.96	ABERTA	2026-06-20 17:38:13.385	2026-06-21 03:18:04.383	161.96	f	2026-06-21 03:18:04.382
+d4777f9f-e133-47c3-b08e-cbb3c3b694a5	93dd1ec0-3c05-4560-a5e7-08f1575b446f	yMU7jh7qS3J8lG59AQBkgrY8SUfYPOy5	12	2026	161.96	ABERTA	2026-06-20 17:38:13.394	2026-06-21 03:18:04.39	161.96	f	2026-06-21 03:18:04.389
+410389ee-8808-4a88-8571-29cd7bb87319	d9c96b0f-1e7f-4f4b-948a-269ecbec4187	yMU7jh7qS3J8lG59AQBkgrY8SUfYPOy5	11	2026	0	ABERTA	2026-06-20 17:38:13.776	2026-06-21 03:18:04.838	0	f	2026-06-21 03:18:04.837
+41d8a38b-e259-4c39-9ee0-b35f0706c346	d9c96b0f-1e7f-4f4b-948a-269ecbec4187	yMU7jh7qS3J8lG59AQBkgrY8SUfYPOy5	12	2026	0	ABERTA	2026-06-20 17:38:13.783	2026-06-21 03:18:04.845	0	f	2026-06-21 03:18:04.845
+59df62da-f86b-47f1-99f8-4dbd381d9f55	93dd1ec0-3c05-4560-a5e7-08f1575b446f	yMU7jh7qS3J8lG59AQBkgrY8SUfYPOy5	1	2027	161.96	ABERTA	2026-06-20 17:38:13.402	2026-06-21 03:18:04.397	161.96	f	2026-06-21 03:18:04.397
+26c52ae3-9b89-478e-9d99-ace993c09923	93dd1ec0-3c05-4560-a5e7-08f1575b446f	yMU7jh7qS3J8lG59AQBkgrY8SUfYPOy5	2	2027	161.96	ABERTA	2026-06-20 17:38:13.41	2026-06-21 03:18:04.405	161.96	f	2026-06-21 03:18:04.404
+be0d8762-0258-48f7-af2e-2acc00e36d61	e3d4d932-6a75-4fd1-9476-222eb5d88f5f	yMU7jh7qS3J8lG59AQBkgrY8SUfYPOy5	6	2025	0	PAGA	2026-06-20 17:38:13.837	2026-06-21 03:20:14.902	0	f	2026-06-21 03:20:14.901
+5def22e3-f06b-4cf6-9014-6dac0f554cfb	e3d4d932-6a75-4fd1-9476-222eb5d88f5f	yMU7jh7qS3J8lG59AQBkgrY8SUfYPOy5	5	2026	62.9	PAGA	2026-06-20 17:38:13.923	2026-06-21 03:20:15.02	62.9	f	2026-06-21 03:20:15.019
+ff223ae7-d5ce-4a2c-9395-68f67ae7a4b5	e3d4d932-6a75-4fd1-9476-222eb5d88f5f	yMU7jh7qS3J8lG59AQBkgrY8SUfYPOy5	7	2026	591.8466666666667	ABERTA	2026-06-20 17:38:13.938	2026-06-21 03:20:15.038	591.8466666666667	f	2026-06-21 03:20:15.038
+42b17c54-797d-4c52-8a63-ff01dac516c4	e3d4d932-6a75-4fd1-9476-222eb5d88f5f	yMU7jh7qS3J8lG59AQBkgrY8SUfYPOy5	8	2026	171.5066666666667	ABERTA	2026-06-20 17:38:13.946	2026-06-21 03:20:15.047	171.5066666666667	f	2026-06-21 03:20:15.047
+0e1563ea-082a-4770-a56d-f6e97f7abedf	93dd1ec0-3c05-4560-a5e7-08f1575b446f	yMU7jh7qS3J8lG59AQBkgrY8SUfYPOy5	8	2025	0	PAGA	2026-06-20 17:38:13.259	2026-06-21 03:18:04.267	0	f	2026-06-21 03:18:04.267
+b7d58abf-0251-417f-b9ec-586c4a86bbab	93dd1ec0-3c05-4560-a5e7-08f1575b446f	yMU7jh7qS3J8lG59AQBkgrY8SUfYPOy5	9	2025	0	PAGA	2026-06-20 17:38:13.269	2026-06-21 03:18:04.276	0	f	2026-06-21 03:18:04.275
+15d7c2a2-598c-4d88-a7b9-e4880fc1d269	93dd1ec0-3c05-4560-a5e7-08f1575b446f	yMU7jh7qS3J8lG59AQBkgrY8SUfYPOy5	10	2025	0	PAGA	2026-06-20 17:38:13.278	2026-06-21 03:18:04.284	0	f	2026-06-21 03:18:04.284
+2c23b3b8-3934-4c59-a037-80dce526a92b	93dd1ec0-3c05-4560-a5e7-08f1575b446f	yMU7jh7qS3J8lG59AQBkgrY8SUfYPOy5	11	2025	0	PAGA	2026-06-20 17:38:13.287	2026-06-21 03:18:04.293	0	f	2026-06-21 03:18:04.292
+ff8408cf-7f9c-4386-bc12-1250d3326d57	93dd1ec0-3c05-4560-a5e7-08f1575b446f	yMU7jh7qS3J8lG59AQBkgrY8SUfYPOy5	12	2025	56.23	PAGA	2026-06-20 17:38:13.296	2026-06-21 03:18:04.301	56.23	f	2026-06-21 03:18:04.3
+cd4a31d8-7390-406c-9081-caf85758a75a	93dd1ec0-3c05-4560-a5e7-08f1575b446f	yMU7jh7qS3J8lG59AQBkgrY8SUfYPOy5	1	2026	56.23	PAGA	2026-06-20 17:38:13.304	2026-06-21 03:18:04.308	56.23	f	2026-06-21 03:18:04.308
+deaeb97a-b0c7-43f0-9897-8edb2c40c605	8bd8c67f-364b-421e-a968-e931d4e2dddc	yMU7jh7qS3J8lG59AQBkgrY8SUfYPOy5	8	2025	0	PAGA	2026-06-20 17:37:17.426	2026-06-21 03:18:04.455	0	f	2026-06-21 03:18:04.454
+16cf5948-e8c1-4955-bb2b-7d321b470fed	8bd8c67f-364b-421e-a968-e931d4e2dddc	yMU7jh7qS3J8lG59AQBkgrY8SUfYPOy5	9	2025	0	PAGA	2026-06-20 17:37:17.435	2026-06-21 03:18:04.465	0	f	2026-06-21 03:18:04.464
+1362dcba-09b9-421d-a89d-1bfdb337f701	8bd8c67f-364b-421e-a968-e931d4e2dddc	yMU7jh7qS3J8lG59AQBkgrY8SUfYPOy5	10	2025	0	PAGA	2026-06-20 17:37:17.444	2026-06-21 03:18:04.477	0	f	2026-06-21 03:18:04.476
+6b6beb8e-7fc4-49f9-a7c8-da1ffc259f1c	8bd8c67f-364b-421e-a968-e931d4e2dddc	yMU7jh7qS3J8lG59AQBkgrY8SUfYPOy5	11	2025	0	PAGA	2026-06-20 17:37:17.454	2026-06-21 03:18:04.489	0	f	2026-06-21 03:18:04.488
+64b855f5-e0ba-4e25-9f1d-e02a2c5b5c1c	8bd8c67f-364b-421e-a968-e931d4e2dddc	yMU7jh7qS3J8lG59AQBkgrY8SUfYPOy5	12	2025	0	PAGA	2026-06-20 17:37:17.463	2026-06-21 03:18:04.501	0	f	2026-06-21 03:18:04.5
+d978f359-e2f5-44f1-bb8d-40bbef72c970	d9c96b0f-1e7f-4f4b-948a-269ecbec4187	yMU7jh7qS3J8lG59AQBkgrY8SUfYPOy5	5	2026	391.11	PAGA	2026-06-20 17:38:13.729	2026-06-21 03:18:04.784	391.11	f	2026-06-21 03:18:04.784
+13b1fa7f-fc16-44a0-8a19-e5c34a8f983c	e3d4d932-6a75-4fd1-9476-222eb5d88f5f	yMU7jh7qS3J8lG59AQBkgrY8SUfYPOy5	6	2027	0	ABERTA	2026-06-20 17:38:14.028	2026-06-21 03:20:15.138	0	f	2026-06-21 03:20:15.137
+c6164bf6-5c8a-4191-a0d0-2cefe6556830	8bd8c67f-364b-421e-a968-e931d4e2dddc	yMU7jh7qS3J8lG59AQBkgrY8SUfYPOy5	1	2026	0	PAGA	2026-06-20 17:37:17.471	2026-06-21 03:18:04.513	0	f	2026-06-21 03:18:04.512
+85dd5a9b-568d-42d2-8fde-4e73ef42b1e9	e3d4d932-6a75-4fd1-9476-222eb5d88f5f	yMU7jh7qS3J8lG59AQBkgrY8SUfYPOy5	9	2026	171.5066666666667	ABERTA	2026-06-20 17:38:13.955	2026-06-21 03:20:15.061	171.5066666666667	f	2026-06-21 03:20:15.06
+9714141d-2839-410c-a1c8-54e4606d58c7	e3d4d932-6a75-4fd1-9476-222eb5d88f5f	yMU7jh7qS3J8lG59AQBkgrY8SUfYPOy5	11	2026	124.3766666666667	ABERTA	2026-06-20 17:38:13.971	2026-06-21 03:20:15.078	124.3766666666667	f	2026-06-21 03:20:15.078
+76c9b607-82bf-45f2-9cf1-49b1f25763cd	e3d4d932-6a75-4fd1-9476-222eb5d88f5f	yMU7jh7qS3J8lG59AQBkgrY8SUfYPOy5	12	2026	61.47666666666666	ABERTA	2026-06-20 17:38:13.979	2026-06-21 03:20:15.087	61.47666666666666	f	2026-06-21 03:20:15.087
+2e60060e-5fbf-4a9c-b3b8-411e458bd62e	e3d4d932-6a75-4fd1-9476-222eb5d88f5f	yMU7jh7qS3J8lG59AQBkgrY8SUfYPOy5	1	2027	34.86	ABERTA	2026-06-20 17:38:13.986	2026-06-21 03:20:15.096	34.86	f	2026-06-21 03:20:15.096
+694c4baf-9f34-404b-82cc-44186ff5330b	e3d4d932-6a75-4fd1-9476-222eb5d88f5f	yMU7jh7qS3J8lG59AQBkgrY8SUfYPOy5	2	2027	0	ABERTA	2026-06-20 17:38:13.994	2026-06-21 03:20:15.105	0	f	2026-06-21 03:20:15.104
+a354513b-d6c8-4d17-93d9-1b8e28a0e535	e3d4d932-6a75-4fd1-9476-222eb5d88f5f	yMU7jh7qS3J8lG59AQBkgrY8SUfYPOy5	3	2027	0	ABERTA	2026-06-20 17:38:14.003	2026-06-21 03:20:15.113	0	f	2026-06-21 03:20:15.112
+68ca8bbf-529d-462c-b377-7dc7ed047f39	e3d4d932-6a75-4fd1-9476-222eb5d88f5f	yMU7jh7qS3J8lG59AQBkgrY8SUfYPOy5	4	2027	0	ABERTA	2026-06-20 17:38:14.011	2026-06-21 03:20:15.121	0	f	2026-06-21 03:20:15.121
+e39b91bd-9b7e-4162-9e96-02caf8f8db7c	8bd8c67f-364b-421e-a968-e931d4e2dddc	yMU7jh7qS3J8lG59AQBkgrY8SUfYPOy5	2	2026	0	PAGA	2026-06-20 17:37:17.478	2026-06-21 03:18:04.525	0	f	2026-06-21 03:18:04.524
+c52b943c-4180-4af1-bc15-2c53561f63aa	e3d4d932-6a75-4fd1-9476-222eb5d88f5f	yMU7jh7qS3J8lG59AQBkgrY8SUfYPOy5	10	2026	124.3766666666667	ABERTA	2026-06-20 17:38:13.963	2026-06-21 03:20:15.071	124.3766666666667	f	2026-06-21 03:20:15.07
+530683b8-9236-41fe-9b49-3336794dcb61	e3d4d932-6a75-4fd1-9476-222eb5d88f5f	yMU7jh7qS3J8lG59AQBkgrY8SUfYPOy5	5	2027	0	ABERTA	2026-06-20 17:38:14.019	2026-06-21 03:20:15.13	0	f	2026-06-21 03:20:15.129
+a540b896-9760-42de-910a-42308442b594	8bd8c67f-364b-421e-a968-e931d4e2dddc	yMU7jh7qS3J8lG59AQBkgrY8SUfYPOy5	7	2025	0	PAGA	2026-06-20 17:37:17.416	2026-06-21 03:18:04.448	0	f	2026-06-21 03:18:04.447
+f92e87b9-b4c3-40af-9117-0b94b9d226d2	d9c96b0f-1e7f-4f4b-948a-269ecbec4187	yMU7jh7qS3J8lG59AQBkgrY8SUfYPOy5	8	2025	0	PAGA	2026-06-20 17:38:13.657	2026-06-21 03:18:04.717	0	f	2026-06-21 03:18:04.716
+78ab444c-bcee-4a30-9ec0-6fcdda6e1581	d9c96b0f-1e7f-4f4b-948a-269ecbec4187	yMU7jh7qS3J8lG59AQBkgrY8SUfYPOy5	9	2025	0	PAGA	2026-06-20 17:38:13.665	2026-06-21 03:18:04.724	0	f	2026-06-21 03:18:04.724
+73864874-eda6-499a-a28b-9f56cfb78291	d9c96b0f-1e7f-4f4b-948a-269ecbec4187	yMU7jh7qS3J8lG59AQBkgrY8SUfYPOy5	10	2025	0	PAGA	2026-06-20 17:38:13.674	2026-06-21 03:18:04.732	0	f	2026-06-21 03:18:04.731
+d7332d67-f9eb-4d07-ac69-bde291ab1794	d9c96b0f-1e7f-4f4b-948a-269ecbec4187	yMU7jh7qS3J8lG59AQBkgrY8SUfYPOy5	11	2025	0	PAGA	2026-06-20 17:38:13.681	2026-06-21 03:18:04.739	0	f	2026-06-21 03:18:04.739
+71ac9128-d26e-4ebc-9334-cd6763670ac6	d9c96b0f-1e7f-4f4b-948a-269ecbec4187	yMU7jh7qS3J8lG59AQBkgrY8SUfYPOy5	12	2025	0	PAGA	2026-06-20 17:38:13.689	2026-06-21 03:18:04.748	0	f	2026-06-21 03:18:04.747
+ca9d5b88-1633-44d3-abc4-cb4301591010	e3d4d932-6a75-4fd1-9476-222eb5d88f5f	yMU7jh7qS3J8lG59AQBkgrY8SUfYPOy5	11	2025	0	PAGA	2026-06-20 17:38:13.876	2026-06-21 03:20:14.962	0	f	2026-06-21 03:20:14.962
+28d3611e-43cc-4db3-8454-4fa2d6d2e07b	e3d4d932-6a75-4fd1-9476-222eb5d88f5f	yMU7jh7qS3J8lG59AQBkgrY8SUfYPOy5	12	2025	0	PAGA	2026-06-20 17:38:13.884	2026-06-21 03:20:14.971	0	f	2026-06-21 03:20:14.971
+c65a5660-d13b-4065-a089-4be12bb0160b	93dd1ec0-3c05-4560-a5e7-08f1575b446f	yMU7jh7qS3J8lG59AQBkgrY8SUfYPOy5	3	2026	177.31	PAGA	2026-06-20 17:38:13.321	2026-06-21 03:18:04.323	177.31	f	2026-06-21 03:18:04.322
+26a9b5bc-001d-4ca0-8d18-8b189a606cd1	e3d4d932-6a75-4fd1-9476-222eb5d88f5f	yMU7jh7qS3J8lG59AQBkgrY8SUfYPOy5	1	2026	0	PAGA	2026-06-20 17:38:13.891	2026-06-21 03:20:14.98	0	f	2026-06-21 03:20:14.979
+a0c2839a-f712-4389-9bf4-744fafa1713e	d9c96b0f-1e7f-4f4b-948a-269ecbec4187	yMU7jh7qS3J8lG59AQBkgrY8SUfYPOy5	1	2026	0	PAGA	2026-06-20 17:38:13.697	2026-06-21 03:18:04.755	0	f	2026-06-21 03:18:04.755
+8d48d87b-b488-423b-a767-84bfe3214c5a	93dd1ec0-3c05-4560-a5e7-08f1575b446f	yMU7jh7qS3J8lG59AQBkgrY8SUfYPOy5	4	2026	177.31	PAGA	2026-06-20 17:38:13.329	2026-06-21 03:18:04.33	177.31	f	2026-06-21 03:18:04.329
+960c9622-7cb1-4982-8c37-106e41be8eb4	8bd8c67f-364b-421e-a968-e931d4e2dddc	yMU7jh7qS3J8lG59AQBkgrY8SUfYPOy5	3	2026	0	PAGA	2026-06-20 17:37:17.485	2026-06-21 03:18:04.536	0	f	2026-06-21 03:18:04.536
+60b8bcf2-ec94-40d1-bab0-07bbefe29b13	e3d4d932-6a75-4fd1-9476-222eb5d88f5f	yMU7jh7qS3J8lG59AQBkgrY8SUfYPOy5	2	2026	0	PAGA	2026-06-20 17:38:13.899	2026-06-21 03:20:14.989	0	f	2026-06-21 03:20:14.988
+a4ee4bb6-7df4-4c01-b011-ba77eb1ba733	e3d4d932-6a75-4fd1-9476-222eb5d88f5f	yMU7jh7qS3J8lG59AQBkgrY8SUfYPOy5	3	2026	104.46	PAGA	2026-06-20 17:38:13.907	2026-06-21 03:20:14.998	104.46	f	2026-06-21 03:20:14.997
+fa4488a2-5650-45ec-89ea-2ea84814d555	e3d4d932-6a75-4fd1-9476-222eb5d88f5f	yMU7jh7qS3J8lG59AQBkgrY8SUfYPOy5	4	2026	450.3099999999999	PAGA	2026-06-20 17:38:13.915	2026-06-21 03:20:15.009	450.3099999999999	f	2026-06-21 03:20:15.008
+90435eec-a4d8-484e-9233-e407090728ab	8bd8c67f-364b-421e-a968-e931d4e2dddc	yMU7jh7qS3J8lG59AQBkgrY8SUfYPOy5	4	2026	0	PAGA	2026-06-20 17:37:17.493	2026-06-21 03:18:04.549	0	f	2026-06-21 03:18:04.548
+20a9c469-c5af-4d25-9d36-4ea2c2dee18d	d9c96b0f-1e7f-4f4b-948a-269ecbec4187	yMU7jh7qS3J8lG59AQBkgrY8SUfYPOy5	6	2025	0	PAGA	2026-06-20 17:38:13.641	2026-06-21 03:18:04.702	0	f	2026-06-21 03:18:04.701
+4a5da5ed-0fb2-4c6e-b4ae-5011f270d78a	d9c96b0f-1e7f-4f4b-948a-269ecbec4187	yMU7jh7qS3J8lG59AQBkgrY8SUfYPOy5	7	2025	0	PAGA	2026-06-20 17:38:13.648	2026-06-21 03:18:04.709	0	f	2026-06-21 03:18:04.709
+a85139bf-a2a2-4236-840d-edd2b9d0b6c7	d9c96b0f-1e7f-4f4b-948a-269ecbec4187	yMU7jh7qS3J8lG59AQBkgrY8SUfYPOy5	2	2026	158.96	PAGA	2026-06-20 17:38:13.705	2026-06-21 03:18:04.763	158.96	f	2026-06-21 03:18:04.762
+8b998bca-5026-4f55-a098-cc6d8f92d4da	d9c96b0f-1e7f-4f4b-948a-269ecbec4187	yMU7jh7qS3J8lG59AQBkgrY8SUfYPOy5	3	2026	158.96	PAGA	2026-06-20 17:38:13.713	2026-06-21 03:18:04.77	158.96	f	2026-06-21 03:18:04.769
+90d63862-c650-444f-a5cd-94b7c35a1e9a	d9c96b0f-1e7f-4f4b-948a-269ecbec4187	yMU7jh7qS3J8lG59AQBkgrY8SUfYPOy5	4	2026	276.96	PAGA	2026-06-20 17:38:13.72	2026-06-21 03:18:04.777	276.96	f	2026-06-21 03:18:04.776
+f6d80fc1-9460-499b-b238-9cd11ab20f33	e3d4d932-6a75-4fd1-9476-222eb5d88f5f	yMU7jh7qS3J8lG59AQBkgrY8SUfYPOy5	7	2025	0	PAGA	2026-06-20 17:38:13.845	2026-06-21 03:20:14.918	0	f	2026-06-21 03:20:14.917
+d15f017d-a6dc-4a63-bc77-5a3c4cf8f863	e3d4d932-6a75-4fd1-9476-222eb5d88f5f	yMU7jh7qS3J8lG59AQBkgrY8SUfYPOy5	8	2025	0	PAGA	2026-06-20 17:38:13.853	2026-06-21 03:20:14.927	0	f	2026-06-21 03:20:14.926
+776367b3-5077-4342-8510-9e835c99ede7	e3d4d932-6a75-4fd1-9476-222eb5d88f5f	yMU7jh7qS3J8lG59AQBkgrY8SUfYPOy5	9	2025	0	PAGA	2026-06-20 17:38:13.861	2026-06-21 03:20:14.941	0	f	2026-06-21 03:20:14.941
+e39a84d8-6749-452c-82d9-8b1c57af023e	e3d4d932-6a75-4fd1-9476-222eb5d88f5f	yMU7jh7qS3J8lG59AQBkgrY8SUfYPOy5	10	2025	0	PAGA	2026-06-20 17:38:13.868	2026-06-21 03:20:14.952	0	f	2026-06-21 03:20:14.951
+\.
+
+
+--
+-- Data for Name: Category; Type: TABLE DATA; Schema: public; Owner: -
+--
+
+COPY public."Category" (id, name, color, icon, "allocationPercentage", "maxLimit", "userId", "createdAt", "updatedAt") FROM stdin;
+cbe23cd8-3771-453f-b8e8-6877c4f17527	Qualidade de vida	#10b981	Plane	15	\N	yMU7jh7qS3J8lG59AQBkgrY8SUfYPOy5	2026-06-08 21:50:42.676	2026-06-08 21:51:41.164
+eead63a0-17c0-40ee-b3e2-bf1957a92ea8	Investimentos	#6366f1	PiggyBank	25	\N	yMU7jh7qS3J8lG59AQBkgrY8SUfYPOy5	2026-06-08 21:51:27.979	2026-06-08 21:51:51.336
+a722cb8d-ac13-41fa-b4e4-438d97aef91d	Essenciais	#8b5cf6	CircleDollarSign	\N	\N	yMU7jh7qS3J8lG59AQBkgrY8SUfYPOy5	2026-06-08 21:49:40.008	2026-06-08 21:52:18.335
+37b9b4ca-f04a-4200-a299-4598dd96e8f6	Conhecimento	#ec4899	GraduationCap	5	\N	yMU7jh7qS3J8lG59AQBkgrY8SUfYPOy5	2026-06-08 21:52:47.572	2026-06-08 21:54:15.809
+180b5c58-43ed-495a-8dce-ec7135717675	Mimos	#ec4899	ShoppingCart	\N	\N	yMU7jh7qS3J8lG59AQBkgrY8SUfYPOy5	2026-06-08 22:03:43.127	2026-06-08 22:03:43.127
+e1e3c434-c51f-46f1-96c1-9ca81030d461	Outrem	#f97316	Gift	\N	\N	yMU7jh7qS3J8lG59AQBkgrY8SUfYPOy5	2026-06-12 13:04:20.97	2026-06-12 13:04:20.97
+5924d7dc-9037-403a-9b52-7b6ccbedb15d	Non mea	#f59e0b	Zap	\N	\N	yMU7jh7qS3J8lG59AQBkgrY8SUfYPOy5	2026-06-12 13:11:48.234	2026-06-12 13:11:48.234
+5fbcb172-7597-414b-a21a-1e176afc087c	Imprevistos	#ef4444	HeartPulse	\N	\N	yMU7jh7qS3J8lG59AQBkgrY8SUfYPOy5	2026-06-12 13:18:26.25	2026-06-12 13:18:26.25
+5ab13b58-20eb-402b-8c55-bfecb2a6d986	Setup	#ec4899	Smartphone	\N	\N	yMU7jh7qS3J8lG59AQBkgrY8SUfYPOy5	2026-06-20 15:55:46.268	2026-06-20 15:55:46.268
+\.
+
+
+--
+-- Data for Name: Debt; Type: TABLE DATA; Schema: public; Owner: -
+--
+
+COPY public."Debt" (id, description, amount, "isRecurring", date, "dueDay", "categoryId", "endDate", "isPaid", "userId", "createdAt", "updatedAt") FROM stdin;
+\.
+
+
+--
+-- Data for Name: FixedExpense; Type: TABLE DATA; Schema: public; Owner: -
+--
+
+COPY public."FixedExpense" (id, description, amount, "variationMargin", "dueDay", "recurrenceType", "recurrenceDay", "recurrenceMonth", "categoryId", "startDate", "endDate", "isActive", "userId", "createdAt", "updatedAt", "isEmergencyReserve") FROM stdin;
+8238a6a9-dafe-485c-ae1f-4fb4830dc982	Internet	62.45	0	27	MONTHLY	27	\N	a722cb8d-ac13-41fa-b4e4-438d97aef91d	2026-06-27 15:00:00	\N	t	yMU7jh7qS3J8lG59AQBkgrY8SUfYPOy5	2026-06-09 13:11:29.072	2026-06-09 13:11:29.072	f
+174792eb-02eb-4c7a-b513-c87055fccccf	DAS MEI	85	5	20	MONTHLY	20	\N	a722cb8d-ac13-41fa-b4e4-438d97aef91d	2026-06-20 15:00:00	\N	t	yMU7jh7qS3J8lG59AQBkgrY8SUfYPOy5	2026-06-09 13:21:33.244	2026-06-09 13:21:33.244	f
+a7dfbe40-bae9-4220-986b-ae409410401e	Barbeiro	40	15	15	BIWEEKLY	15	\N	cbe23cd8-3771-453f-b8e8-6877c4f17527	2026-06-15 15:00:00	\N	t	yMU7jh7qS3J8lG59AQBkgrY8SUfYPOy5	2026-06-09 20:49:31.598	2026-06-09 20:49:31.598	f
+987751e1-d941-4b80-b593-f5db4e3deca6	Youtube	11	0	12	MONTHLY	12	\N	180b5c58-43ed-495a-8dce-ec7135717675	2026-06-19 00:00:00	\N	t	yMU7jh7qS3J8lG59AQBkgrY8SUfYPOy5	2026-06-19 17:29:58.563	2026-06-19 17:30:26.948	f
+b9fb33d5-e1dc-4b2d-9c82-7857aaa70001	Energia	200	20	5	MONTHLY	5	\N	a722cb8d-ac13-41fa-b4e4-438d97aef91d	2026-06-05 00:00:00	\N	t	yMU7jh7qS3J8lG59AQBkgrY8SUfYPOy5	2026-06-11 14:15:48.128	2026-06-20 13:18:46.285	f
+54935fd6-dac5-4479-8105-a52c23d1b4a4	Mercado	400	20	15	BIWEEKLY	15	\N	a722cb8d-ac13-41fa-b4e4-438d97aef91d	2026-06-15 00:00:00	\N	t	yMU7jh7qS3J8lG59AQBkgrY8SUfYPOy5	2026-06-09 20:45:02.279	2026-06-20 15:15:31.232	f
+5fc706e3-bbc0-4bc2-879c-aa88132a190b	Spotify	7	0	20	MONTHLY	20	\N	180b5c58-43ed-495a-8dce-ec7135717675	2026-06-20 15:00:00	\N	t	yMU7jh7qS3J8lG59AQBkgrY8SUfYPOy5	2026-06-20 15:15:57.252	2026-06-20 15:15:57.252	f
+7c336387-e0de-454e-89e6-a7f3c85a2567	Reserva de emergência	1500	0	12	MONTHLY	12	\N	eead63a0-17c0-40ee-b3e2-bf1957a92ea8	2026-06-12 15:00:00	\N	t	yMU7jh7qS3J8lG59AQBkgrY8SUfYPOy5	2026-06-20 16:33:27.951	2026-06-20 16:33:27.951	f
+\.
+
+
+--
+-- Data for Name: FixedExpensePayment; Type: TABLE DATA; Schema: public; Owner: -
+--
+
+COPY public."FixedExpensePayment" (id, "fixedExpenseId", month, year, "isPaid", "paidAt", "createdAt", "updatedAt") FROM stdin;
+a64c36c1-271f-4cdf-843f-2ca2cf05609c	987751e1-d941-4b80-b593-f5db4e3deca6	6	2026	t	2026-06-20 13:25:03.213	2026-06-20 13:25:03.214	2026-06-20 13:25:03.214
+70cf4ea6-ac43-4160-bbec-42c2a7e8718e	174792eb-02eb-4c7a-b513-c87055fccccf	6	2026	t	2026-06-20 13:26:28.262	2026-06-20 13:26:28.263	2026-06-20 13:26:28.263
+a37ebcb7-ed63-44a1-8b98-a751edfd9ab0	7c336387-e0de-454e-89e6-a7f3c85a2567	6	2026	t	2026-06-20 16:33:42.539	2026-06-20 16:33:42.54	2026-06-20 16:33:42.54
+94f557d7-b0fc-4ffb-8a73-f94d808a4ca9	8238a6a9-dafe-485c-ae1f-4fb4830dc982	6	2026	t	2026-06-20 17:35:22.03	2026-06-09 13:11:32.51	2026-06-20 17:35:22.03
+85fcb8dd-cb05-446d-a8e9-13c906ec575e	5fc706e3-bbc0-4bc2-879c-aa88132a190b	6	2026	t	2026-06-20 17:35:55.247	2026-06-20 17:35:55.248	2026-06-20 17:35:55.248
+\.
+
+
+--
+-- Data for Name: Income; Type: TABLE DATA; Schema: public; Owner: -
+--
+
+COPY public."Income" (id, description, amount, "isRecurring", "recurrenceType", "recurrenceDay", "recurrenceMonth", date, "endDate", "recurrenceCount", "userId", "createdAt", "updatedAt", notes) FROM stdin;
+483a83bd-5447-43c2-b6ea-15e6ddd53b4a	Salário	5500	t	MONTHLY	12	\N	2026-06-12 15:00:00	\N	\N	yMU7jh7qS3J8lG59AQBkgrY8SUfYPOy5	2026-06-20 18:21:43.303	2026-06-20 18:21:43.303	Prestação de serviço na G4Flex
+6e8db771-dd58-4f83-86ad-758b2925fcbe	Projeto Cantina Kariri	600	t	MONTHLY	22	\N	2026-06-22 15:00:00	2026-07-22 15:00:00	2	yMU7jh7qS3J8lG59AQBkgrY8SUfYPOy5	2026-06-08 20:47:29.988	2026-06-20 18:23:47.791	Venda da identidade visual da Cantina Kariri
+a99eab01-a21a-42f6-b6a0-ff000b1b1aec	Monitor Leo	600	f	NONE	\N	\N	2026-07-30 00:00:00	\N	\N	yMU7jh7qS3J8lG59AQBkgrY8SUfYPOy5	2026-06-09 12:56:24.053	2026-06-20 18:27:21.278	Venda do monitor a Leonardo
+87451d72-001e-40eb-a9c3-97275eb6ad78	Monitor Eduarda	62.9	t	MONTHLY	5	\N	2026-04-05 15:00:00	2027-01-05 15:00:00	10	yMU7jh7qS3J8lG59AQBkgrY8SUfYPOy5	2026-06-12 15:08:24.314	2026-06-22 00:31:29.535	Compra que Eduarda fez no meu cartão e me paga mensalmente.
+\.
+
+
+--
+-- Data for Name: Installment; Type: TABLE DATA; Schema: public; Owner: -
+--
+
+COPY public."Installment" (id, description, "totalAmount", "totalInstallments", "currentInstallment", "amountPerInstallment", "startDate", "cardId", "categoryId", "userId", "createdAt", "updatedAt", "paymentMethod", "paymentMethodDescription") FROM stdin;
+fdae7bcb-b5d3-43f8-9b0b-bd929160a411	Iphone 13	1589.6	10	5	158.96	2026-01-28 00:00:00	d9c96b0f-1e7f-4f4b-948a-269ecbec4187	180b5c58-43ed-495a-8dce-ec7135717675	yMU7jh7qS3J8lG59AQBkgrY8SUfYPOy5	2026-06-12 12:31:59.797	2026-06-12 12:31:59.797	CARD	\N
+46702216-2837-4398-8c05-c6617499b575	Roupas TCC	300	6	3	50	2026-03-16 00:00:00	d9c96b0f-1e7f-4f4b-948a-269ecbec4187	180b5c58-43ed-495a-8dce-ec7135717675	yMU7jh7qS3J8lG59AQBkgrY8SUfYPOy5	2026-06-12 12:33:59.879	2026-06-12 12:33:59.879	CARD	\N
+0cc1cfaa-5c25-4031-b840-4af9c5f15bf7	Aliança	80	2	2	40	2026-04-18 00:00:00	d9c96b0f-1e7f-4f4b-948a-269ecbec4187	180b5c58-43ed-495a-8dce-ec7135717675	yMU7jh7qS3J8lG59AQBkgrY8SUfYPOy5	2026-06-12 12:42:12.969	2026-06-12 12:42:12.969	CARD	\N
+085be4d4-b60e-4774-854a-fb04fa335ca1	Óculos	1240	10	4	124	2026-02-26 00:00:00	93dd1ec0-3c05-4560-a5e7-08f1575b446f	cbe23cd8-3771-453f-b8e8-6877c4f17527	yMU7jh7qS3J8lG59AQBkgrY8SUfYPOy5	2026-06-12 13:02:28.17	2026-06-12 13:02:28.17	CARD	\N
+4ddddb35-3015-46fa-8757-f205e5a17aad	Mouse	449.84	8	7	56.23	2025-11-12 00:00:00	93dd1ec0-3c05-4560-a5e7-08f1575b446f	180b5c58-43ed-495a-8dce-ec7135717675	yMU7jh7qS3J8lG59AQBkgrY8SUfYPOy5	2026-06-12 13:06:52.299	2026-06-12 13:06:52.299	CARD	\N
+402b3d7a-83d4-423b-95ab-bcf51b948850	Gastos apartamento antigo	264.97	1	1	264.97	2026-06-06 00:00:00	e3d4d932-6a75-4fd1-9476-222eb5d88f5f	5fbcb172-7597-414b-a21a-1e176afc087c	yMU7jh7qS3J8lG59AQBkgrY8SUfYPOy5	2026-06-12 13:19:48.081	2026-06-20 15:58:41.298	CARD	Gastos com pintura/reforma do antigo apartamento em Várzea Alegre
+ad8c99cf-347f-4ec6-8af5-fd7920a066bc	Roupeiro	107.9	12	1	8.991666666666667	2026-02-15 00:00:00	\N	cbe23cd8-3771-453f-b8e8-6877c4f17527	yMU7jh7qS3J8lG59AQBkgrY8SUfYPOy5	2026-06-20 15:53:50.758	2026-06-21 02:11:32.38	CASH	Pagamento em boleto na Masterlar Várzea Alegre
+798172f1-d791-455c-bcdc-324ddc08919a	Placa mãe	417.84	4	3	104.46	2026-03-09 00:00:00	e3d4d932-6a75-4fd1-9476-222eb5d88f5f	180b5c58-43ed-495a-8dce-ec7135717675	yMU7jh7qS3J8lG59AQBkgrY8SUfYPOy5	2026-06-21 03:17:11.369	2026-06-21 03:20:14.849	CARD	\N
+bfd7eec0-a05a-4558-9190-3a85a231bc06	Monitor LG Ultragear 34pol	1619.6	10	1	161.96	2026-06-04 00:00:00	93dd1ec0-3c05-4560-a5e7-08f1575b446f	180b5c58-43ed-495a-8dce-ec7135717675	yMU7jh7qS3J8lG59AQBkgrY8SUfYPOy5	2026-06-12 12:59:55.585	2026-06-20 16:00:09.797	CARD	\N
+2402f6cd-6b3e-4be7-a586-3b220090f3f4	Janela de vidro	204	3	3	68	2026-03-16 00:00:00	d9c96b0f-1e7f-4f4b-948a-269ecbec4187	cbe23cd8-3771-453f-b8e8-6877c4f17527	yMU7jh7qS3J8lG59AQBkgrY8SUfYPOy5	2026-06-12 12:35:17.251	2026-06-20 16:02:03.092	CARD	Janela comprada para a casa de pai
+147ea5a0-28e4-46ab-8591-594ed8ba4518	Microfone Fifine AM8	426.48	8	5	53.31	2026-01-11 00:00:00	93dd1ec0-3c05-4560-a5e7-08f1575b446f	e1e3c434-c51f-46f1-96c1-9ca81030d461	yMU7jh7qS3J8lG59AQBkgrY8SUfYPOy5	2026-06-12 13:05:11.143	2026-06-20 15:56:38.231	CARD	Presente Duda (Aniversário de namoro 2 anos)
+c665c009-c5ec-44ac-a39c-e88322efdaa0	Monitor AOC 27pol 	629	10	3	62.9	2026-03-14 00:00:00	e3d4d932-6a75-4fd1-9476-222eb5d88f5f	e1e3c434-c51f-46f1-96c1-9ca81030d461	yMU7jh7qS3J8lG59AQBkgrY8SUfYPOy5	2026-06-12 13:11:00.088	2026-06-20 15:58:18.277	CARD	Monitor de Eduarda que ela paga no meu cartão.
+261f209d-98b2-44db-9479-2128d0a39918	Pix crédito	565.9	2	2	282.95	2026-04-05 00:00:00	e3d4d932-6a75-4fd1-9476-222eb5d88f5f	eead63a0-17c0-40ee-b3e2-bf1957a92ea8	yMU7jh7qS3J8lG59AQBkgrY8SUfYPOy5	2026-06-12 13:18:05.106	2026-06-20 16:02:46.5	CARD	Valor dos pagamentos remancecentes do antigo apartamento
+c4898061-4556-49fc-bc65-3eb3da62f231	Maquininha de barba	120	2	1	60	2026-06-06 00:00:00	e3d4d932-6a75-4fd1-9476-222eb5d88f5f	180b5c58-43ed-495a-8dce-ec7135717675	yMU7jh7qS3J8lG59AQBkgrY8SUfYPOy5	2026-06-12 13:20:08.186	2026-06-20 16:41:48.153	CARD	\N
+5bb15042-4a75-482c-827c-dd0925a7adc1	Sapatênis	170.15	5	1	34.03	2026-06-09 00:00:00	d9c96b0f-1e7f-4f4b-948a-269ecbec4187	180b5c58-43ed-495a-8dce-ec7135717675	yMU7jh7qS3J8lG59AQBkgrY8SUfYPOy5	2026-06-12 12:53:03.909	2026-06-20 16:00:37.107	CARD	Comprado para minha formatura
+a58441eb-de6b-4985-a310-bf95eceb4827	Roupas	160	2	1	80	2026-05-09 00:00:00	d9c96b0f-1e7f-4f4b-948a-269ecbec4187	180b5c58-43ed-495a-8dce-ec7135717675	yMU7jh7qS3J8lG59AQBkgrY8SUfYPOy5	2026-06-12 12:33:25.857	2026-06-20 16:01:06.216	CARD	Comprado para minha formatura
+a93eba6f-5c38-4a4d-8b66-ca01d61f931c	Kits Flora Pura	124.3	2	2	62.15	2026-04-18 00:00:00	d9c96b0f-1e7f-4f4b-948a-269ecbec4187	e1e3c434-c51f-46f1-96c1-9ca81030d461	yMU7jh7qS3J8lG59AQBkgrY8SUfYPOy5	2026-06-12 12:36:26.754	2026-06-20 16:01:37.507	CARD	Lembrancinha de aniversário dos meus sogros
+b3233fdc-92b0-43e8-8476-8343b6202825	RTX 5060 TI	2100	7	1	300	2026-06-12 00:00:00	\N	5ab13b58-20eb-402b-8c55-bfecb2a6d986	yMU7jh7qS3J8lG59AQBkgrY8SUfYPOy5	2026-06-20 17:53:05.637	2026-06-20 17:53:05.637	CASH	Pago mensalmente a pai
+bc48693e-adee-4efa-aee7-73e809138836	Iphone 13 Pro	648.3	5	1	129.66	2026-05-15 00:00:00	d9c96b0f-1e7f-4f4b-948a-269ecbec4187	180b5c58-43ed-495a-8dce-ec7135717675	yMU7jh7qS3J8lG59AQBkgrY8SUfYPOy5	2026-06-12 12:30:09.399	2026-06-21 02:06:33.647	CARD	Dei o Iphone 13 de entrada e parcelei o restante desse 13 Pro
+89f7c3ab-2bcc-4f8f-ae4c-acbbc9bf56b1	Teclado Logitech Master Keys	500.22	9	1	55.58000000000001	2025-11-12 00:00:00	\N	180b5c58-43ed-495a-8dce-ec7135717675	yMU7jh7qS3J8lG59AQBkgrY8SUfYPOy5	2026-06-20 17:43:32.181	2026-06-21 02:11:53.703	CASH	Pago a pai mensalmente
+d29d85e1-59f9-4016-bb1d-8749a8de6653	Viagem São Paulo (Parte 2)	360.34	1	1	360.34	2026-06-18 00:00:00	e3d4d932-6a75-4fd1-9476-222eb5d88f5f	cbe23cd8-3771-453f-b8e8-6877c4f17527	yMU7jh7qS3J8lG59AQBkgrY8SUfYPOy5	2026-06-21 03:09:53.775	2026-06-21 03:09:53.775	CARD	\N
+6f4690a4-9840-40ee-9e7a-069f825db96d	Viagem São Paulo (Parte 1)	750	4	1	187.5	2026-06-18 00:00:00	d9c96b0f-1e7f-4f4b-948a-269ecbec4187	cbe23cd8-3771-453f-b8e8-6877c4f17527	yMU7jh7qS3J8lG59AQBkgrY8SUfYPOy5	2026-06-21 03:05:21.812	2026-06-21 03:11:23.385	CARD	\N
+80b08668-1d69-450d-822b-aeb1d1e6344e	Viagem São Paulo (Parte 3)	159.7	6	1	26.61666666666666	2026-06-18 00:00:00	e3d4d932-6a75-4fd1-9476-222eb5d88f5f	cbe23cd8-3771-453f-b8e8-6877c4f17527	yMU7jh7qS3J8lG59AQBkgrY8SUfYPOy5	2026-06-21 03:10:55.007	2026-06-21 03:13:49.96	CARD	\N
+f8944d77-df87-4a33-8135-9532d0c0d046	Kit de pintura a óleo (parte 1)	188.52	4	1	47.13	2026-05-14 00:00:00	e3d4d932-6a75-4fd1-9476-222eb5d88f5f	e1e3c434-c51f-46f1-96c1-9ca81030d461	yMU7jh7qS3J8lG59AQBkgrY8SUfYPOy5	2026-06-12 13:21:38.947	2026-06-21 03:15:52.918	CARD	Presente de aniversário de Eduarda
+8e427b78-a731-496c-a296-d1c18018b7c0	Kit de pintura a óleo (parte 2)	278.88	8	1	34.86	2026-05-14 00:00:00	e3d4d932-6a75-4fd1-9476-222eb5d88f5f	e1e3c434-c51f-46f1-96c1-9ca81030d461	yMU7jh7qS3J8lG59AQBkgrY8SUfYPOy5	2026-06-12 13:22:21.076	2026-06-21 03:16:04.469	CARD	Presente de aniversário de Eduarda
+\.
+
+
+--
+-- Data for Name: InstallmentPayment; Type: TABLE DATA; Schema: public; Owner: -
+--
+
+COPY public."InstallmentPayment" (id, "installmentId", "installmentNumber", "isPaid", "paidAt", "createdAt", "updatedAt") FROM stdin;
+\.
+
+
+--
+-- Data for Name: Transaction; Type: TABLE DATA; Schema: public; Owner: -
+--
+
+COPY public."Transaction" (id, description, amount, date, type, "categoryId", "cardId", "installmentId", "userId", "createdAt", "updatedAt") FROM stdin;
+ec5af0b6-452a-4e32-a73a-6a79c55cf586	Iphone 13 Pro (Parcela 1/5)	129.66	2026-05-15 00:00:00	OUTFLOW	180b5c58-43ed-495a-8dce-ec7135717675	d9c96b0f-1e7f-4f4b-948a-269ecbec4187	bc48693e-adee-4efa-aee7-73e809138836	yMU7jh7qS3J8lG59AQBkgrY8SUfYPOy5	2026-06-12 12:30:09.426	2026-06-12 12:30:09.426
+2272e9a0-f8b4-447e-8c41-266cbe5ca4ac	Iphone 13 (Parcela 5/10)	158.96	2026-01-28 00:00:00	OUTFLOW	180b5c58-43ed-495a-8dce-ec7135717675	d9c96b0f-1e7f-4f4b-948a-269ecbec4187	fdae7bcb-b5d3-43f8-9b0b-bd929160a411	yMU7jh7qS3J8lG59AQBkgrY8SUfYPOy5	2026-06-12 12:31:59.805	2026-06-12 12:31:59.805
+9fb2810d-5cfe-4503-818c-49418992ca84	Roupa Formatura (Parcela 1/2)	80	2026-05-09 00:00:00	OUTFLOW	180b5c58-43ed-495a-8dce-ec7135717675	d9c96b0f-1e7f-4f4b-948a-269ecbec4187	a58441eb-de6b-4985-a310-bf95eceb4827	yMU7jh7qS3J8lG59AQBkgrY8SUfYPOy5	2026-06-12 12:33:25.867	2026-06-12 12:33:25.867
+2183f90e-a8b5-4c14-acf2-2f81aa4595e2	Roupas TCC (Parcela 3/6)	50	2026-03-16 00:00:00	OUTFLOW	180b5c58-43ed-495a-8dce-ec7135717675	d9c96b0f-1e7f-4f4b-948a-269ecbec4187	46702216-2837-4398-8c05-c6617499b575	yMU7jh7qS3J8lG59AQBkgrY8SUfYPOy5	2026-06-12 12:33:59.888	2026-06-12 12:33:59.888
+68dca96d-1da1-4bbd-98a9-c298e874af2d	Janela de vidro (Parcela 3/3)	68	2026-03-16 00:00:00	OUTFLOW	cbe23cd8-3771-453f-b8e8-6877c4f17527	d9c96b0f-1e7f-4f4b-948a-269ecbec4187	2402f6cd-6b3e-4be7-a586-3b220090f3f4	yMU7jh7qS3J8lG59AQBkgrY8SUfYPOy5	2026-06-12 12:35:17.278	2026-06-12 12:35:17.278
+fb6d3e2c-2277-4899-b993-66f209b15525	Presente sogros (Parcela 2/2)	62.15	2026-04-18 00:00:00	OUTFLOW	cbe23cd8-3771-453f-b8e8-6877c4f17527	d9c96b0f-1e7f-4f4b-948a-269ecbec4187	a93eba6f-5c38-4a4d-8b66-ca01d61f931c	yMU7jh7qS3J8lG59AQBkgrY8SUfYPOy5	2026-06-12 12:36:26.764	2026-06-12 12:36:26.764
+510a2a81-394f-4203-a924-7031ca2edcee	Aliança (Parcela 2/2)	40	2026-04-18 00:00:00	OUTFLOW	180b5c58-43ed-495a-8dce-ec7135717675	d9c96b0f-1e7f-4f4b-948a-269ecbec4187	0cc1cfaa-5c25-4031-b840-4af9c5f15bf7	yMU7jh7qS3J8lG59AQBkgrY8SUfYPOy5	2026-06-12 12:42:12.978	2026-06-12 12:42:12.978
+93cd36e6-488d-4e25-b92f-20cbb1e97d0c	Sapatênis (Parcela 1/5)	34.03	2026-06-09 00:00:00	OUTFLOW	180b5c58-43ed-495a-8dce-ec7135717675	d9c96b0f-1e7f-4f4b-948a-269ecbec4187	5bb15042-4a75-482c-827c-dd0925a7adc1	yMU7jh7qS3J8lG59AQBkgrY8SUfYPOy5	2026-06-12 12:53:03.92	2026-06-12 12:53:03.92
+8b61f432-34c1-46f0-b8a7-356c7a530911	Monitor (Parcela 1/10)	161.96	2026-06-04 00:00:00	OUTFLOW	180b5c58-43ed-495a-8dce-ec7135717675	93dd1ec0-3c05-4560-a5e7-08f1575b446f	bfd7eec0-a05a-4558-9190-3a85a231bc06	yMU7jh7qS3J8lG59AQBkgrY8SUfYPOy5	2026-06-12 12:59:55.612	2026-06-12 12:59:55.612
+f4a0779e-a2a5-4181-8e3a-d175b35aedc6	Óculos (Parcela 4/10)	124	2026-02-26 00:00:00	OUTFLOW	cbe23cd8-3771-453f-b8e8-6877c4f17527	93dd1ec0-3c05-4560-a5e7-08f1575b446f	085be4d4-b60e-4774-854a-fb04fa335ca1	yMU7jh7qS3J8lG59AQBkgrY8SUfYPOy5	2026-06-12 13:02:28.177	2026-06-12 13:02:28.177
+5051972f-08a4-4ad2-b81d-73b52f440dde	Presente Duda (Parcela 5/8)	53.31	2026-01-11 00:00:00	OUTFLOW	e1e3c434-c51f-46f1-96c1-9ca81030d461	93dd1ec0-3c05-4560-a5e7-08f1575b446f	147ea5a0-28e4-46ab-8591-594ed8ba4518	yMU7jh7qS3J8lG59AQBkgrY8SUfYPOy5	2026-06-12 13:05:11.17	2026-06-12 13:05:11.17
+35430e86-a666-485f-9906-512c58cadb0c	Mouse (Parcela 7/8)	56.23	2025-11-12 00:00:00	OUTFLOW	180b5c58-43ed-495a-8dce-ec7135717675	93dd1ec0-3c05-4560-a5e7-08f1575b446f	4ddddb35-3015-46fa-8757-f205e5a17aad	yMU7jh7qS3J8lG59AQBkgrY8SUfYPOy5	2026-06-12 13:06:52.307	2026-06-12 13:06:52.307
+5718b5a4-6b78-417e-bcb0-57fa8dad01ae	Monitor Eduarda (Parcela 3/10)	62.9	2026-03-14 00:00:00	OUTFLOW	e1e3c434-c51f-46f1-96c1-9ca81030d461	e3d4d932-6a75-4fd1-9476-222eb5d88f5f	c665c009-c5ec-44ac-a39c-e88322efdaa0	yMU7jh7qS3J8lG59AQBkgrY8SUfYPOy5	2026-06-12 13:11:00.117	2026-06-12 13:11:00.117
+326c505c-ce3d-4a8c-a631-6596f3ca8c98	Pix crédito (Parcela 2/2)	282.95	2026-04-05 00:00:00	OUTFLOW	cbe23cd8-3771-453f-b8e8-6877c4f17527	e3d4d932-6a75-4fd1-9476-222eb5d88f5f	261f209d-98b2-44db-9479-2128d0a39918	yMU7jh7qS3J8lG59AQBkgrY8SUfYPOy5	2026-06-12 13:18:05.134	2026-06-12 13:18:05.134
+70c0fc8e-077d-4f4e-a6a5-a9c5df845c83	Gastos apartamento antigo (Parcela 1/1)	264.97	2026-06-06 00:00:00	OUTFLOW	5fbcb172-7597-414b-a21a-1e176afc087c	e3d4d932-6a75-4fd1-9476-222eb5d88f5f	402b3d7a-83d4-423b-95ab-bcf51b948850	yMU7jh7qS3J8lG59AQBkgrY8SUfYPOy5	2026-06-12 13:19:48.09	2026-06-12 13:19:48.09
+af6c4456-4a25-4052-b4b6-d48f8828241b	Maquininha de cabelo (Parcela 1/2)	60	2026-06-06 00:00:00	OUTFLOW	180b5c58-43ed-495a-8dce-ec7135717675	e3d4d932-6a75-4fd1-9476-222eb5d88f5f	c4898061-4556-49fc-bc65-3eb3da62f231	yMU7jh7qS3J8lG59AQBkgrY8SUfYPOy5	2026-06-12 13:20:08.192	2026-06-12 13:20:08.192
+34b501e7-34c5-48e2-b06f-7565975102f1	Presente Eduarda parte 1 (Parcela 1/4)	47.13	2026-05-14 00:00:00	OUTFLOW	e1e3c434-c51f-46f1-96c1-9ca81030d461	e3d4d932-6a75-4fd1-9476-222eb5d88f5f	f8944d77-df87-4a33-8135-9532d0c0d046	yMU7jh7qS3J8lG59AQBkgrY8SUfYPOy5	2026-06-12 13:21:38.955	2026-06-12 13:21:38.955
+53d9c75f-7553-4465-b824-77f7bb8df628	Presente Eduarda parte 2 (Parcela 1/8)	34.86	2026-05-14 00:00:00	OUTFLOW	e1e3c434-c51f-46f1-96c1-9ca81030d461	e3d4d932-6a75-4fd1-9476-222eb5d88f5f	8e427b78-a731-496c-a296-d1c18018b7c0	yMU7jh7qS3J8lG59AQBkgrY8SUfYPOy5	2026-06-12 13:22:21.085	2026-06-12 13:22:21.085
+b9a7a28f-2a3f-43ff-b28d-1bc08cba3e66	Viagem São Paulo (Parte 2) (Parcela 1/1)	360.34	2026-06-18 00:00:00	OUTFLOW	cbe23cd8-3771-453f-b8e8-6877c4f17527	e3d4d932-6a75-4fd1-9476-222eb5d88f5f	d29d85e1-59f9-4016-bb1d-8749a8de6653	yMU7jh7qS3J8lG59AQBkgrY8SUfYPOy5	2026-06-21 03:09:53.827	2026-06-21 03:09:53.827
+4260d93f-79b8-4647-8c74-538b59d29549	Roupeiro (Parcela 5/12)	8.991666666666667	2026-02-15 00:00:00	OUTFLOW	cbe23cd8-3771-453f-b8e8-6877c4f17527	\N	ad8c99cf-347f-4ec6-8af5-fd7920a066bc	yMU7jh7qS3J8lG59AQBkgrY8SUfYPOy5	2026-06-20 15:53:50.783	2026-06-20 15:53:50.783
+fc9222a4-3abc-470c-ba52-ddbb3e509f10	Teclado Logitech Master Keys (Parcela 7/9)	55.58000000000001	2025-11-12 00:00:00	OUTFLOW	180b5c58-43ed-495a-8dce-ec7135717675	\N	89f7c3ab-2bcc-4f8f-ae4c-acbbc9bf56b1	yMU7jh7qS3J8lG59AQBkgrY8SUfYPOy5	2026-06-20 17:43:32.243	2026-06-20 17:43:32.243
+e1c1f98e-b308-488b-b23f-8334350cac43	RTX 5060 TI (Parcela 1/7)	300	2026-06-12 00:00:00	OUTFLOW	5ab13b58-20eb-402b-8c55-bfecb2a6d986	\N	b3233fdc-92b0-43e8-8476-8343b6202825	yMU7jh7qS3J8lG59AQBkgrY8SUfYPOy5	2026-06-20 17:53:05.662	2026-06-20 17:53:05.662
+d7d3a7d8-de42-49fb-bdac-324a2a1c6366	Viagem São Paulo (Parte 1) (Parcela 1/4)	187.5	2026-06-20 00:00:00	OUTFLOW	cbe23cd8-3771-453f-b8e8-6877c4f17527	d9c96b0f-1e7f-4f4b-948a-269ecbec4187	6f4690a4-9840-40ee-9e7a-069f825db96d	yMU7jh7qS3J8lG59AQBkgrY8SUfYPOy5	2026-06-21 03:05:21.869	2026-06-21 03:05:21.869
+7fc8869c-5937-4c41-9314-70c71c1fb21f	Viagem São Paulo (Parte 3) (Parcela 1/6)	26.55	2026-06-18 00:00:00	OUTFLOW	cbe23cd8-3771-453f-b8e8-6877c4f17527	e3d4d932-6a75-4fd1-9476-222eb5d88f5f	80b08668-1d69-450d-822b-aeb1d1e6344e	yMU7jh7qS3J8lG59AQBkgrY8SUfYPOy5	2026-06-21 03:10:55.049	2026-06-21 03:10:55.049
+73f2613a-168d-471b-9ba4-8cd962bb8529	Placa mãe (Parcela 4/4)	104.46	2026-03-09 00:00:00	OUTFLOW	180b5c58-43ed-495a-8dce-ec7135717675	e3d4d932-6a75-4fd1-9476-222eb5d88f5f	798172f1-d791-455c-bcdc-324ddc08919a	yMU7jh7qS3J8lG59AQBkgrY8SUfYPOy5	2026-06-21 03:17:11.403	2026-06-21 03:17:11.403
+\.
+
+
+--
+-- Data for Name: _prisma_migrations; Type: TABLE DATA; Schema: public; Owner: -
+--
+
+COPY public._prisma_migrations (id, checksum, finished_at, migration_name, logs, rolled_back_at, started_at, applied_steps_count) FROM stdin;
+895b884f-2a87-4d15-b10c-e347e28ca587	1eb8e1aa2e9e8fd5189af907d8866281ce365bac010f570b7aa6f06a43b6a7db	2026-06-13 18:37:47.595524+00	20260613175324_add_user_and_relations	\N	\N	2026-06-13 18:37:47.253432+00	1
+eeb9fae7-8987-4827-a20b-a34c340d0fa1	7b226ce922f85cdf2000666927cb039d1d226708d0358cf4316db3ee88bfbcad	2026-06-13 18:37:47.848485+00	20260613181611_configure_better_auth_schema	\N	\N	2026-06-13 18:37:47.600885+00	1
+c6ed9399-9e23-49f1-a632-b20752aa3a54	7e09b8780f19c2c88632e8a15daf36cbeec5861cd0c01f3d8114faed7873f0be	2026-06-13 18:38:32.118729+00	20260613183831_make_user_id_mandatory	\N	\N	2026-06-13 18:38:31.938365+00	1
+a1a49f6d-155e-4557-b8da-b9428cadcd92	cdf074b34025923226f54ee44c661c6830a001617136d6a6b150988e74906f11	2026-06-20 15:24:26.384798+00	20260620120000_add_installment_payment_method	\N	\N	2026-06-20 15:24:26.27683+00	1
+1ffc4dd2-3598-45da-8e72-6f17eb8a23c4	540d45e48d0476bcd1b6df0d81d504ab024d34469050d43d728b38a78025730e	2026-06-20 17:23:53.191699+00	20260620140000_financial_flow	\N	\N	2026-06-20 17:23:53.143292+00	1
+c919ab67-8540-493f-8044-e2cbb650bd29	e81500324f165d5ca25a8729ef691f6055fada7fcfd21e8c38e697c3dcaa68de	2026-06-20 18:17:24.27185+00	20260620160000_add_income_notes	\N	\N	2026-06-20 18:17:24.241306+00	1
+\.
+
+
+--
+-- Data for Name: account; Type: TABLE DATA; Schema: public; Owner: -
+--
+
+COPY public.account (id, "accountId", "providerId", "userId", "accessToken", "refreshToken", "idToken", "accessTokenExpiresAt", "refreshTokenExpiresAt", scope, password, "createdAt", "updatedAt") FROM stdin;
+Qddm9apgHS8D9Cz07OCExlv9RsbPIYdy	yMU7jh7qS3J8lG59AQBkgrY8SUfYPOy5	credential	yMU7jh7qS3J8lG59AQBkgrY8SUfYPOy5	\N	\N	\N	\N	\N	\N	4a79d533d99f2e243ae10356a7e2c845:b08b7e15b0cea982631b69a5300fedec808d9717fbab8b3c730909eca3306e6b7a86263351e77adeedea58fec8c49c9204a47603bf64ce659373c710bdb29a77	2026-06-13 20:57:40.572	2026-06-13 23:52:25.546
+qDM0mWPmyzGAn009oDjStJzJgPHhY7U6	cPb393QxJPWXEolplk764qQhiODk2SeL	credential	cPb393QxJPWXEolplk764qQhiODk2SeL	\N	\N	\N	\N	\N	\N	041838fd03f4d1e31b8f8a5a45395a29:cdfeb64e8ed89fd97abd1e88439749ba4d099c354bbeafb3757058c0ae618faef8bb0a26e3602bbda1ae90dd020e10aa32055e7d15a64bbf567cb1c9781b334e	2026-06-20 13:44:20.297	2026-06-20 13:44:20.297
+\.
+
+
+--
+-- Data for Name: session; Type: TABLE DATA; Schema: public; Owner: -
+--
+
+COPY public.session (id, "expiresAt", token, "createdAt", "updatedAt", "ipAddress", "userAgent", "userId") FROM stdin;
+n8rdK0qBgoflZca0RheprBEVB9Mow6ty	2026-06-26 15:38:36.368	M6vAe26HcyjQlul2hz3givJzJHKXDYDF	2026-06-14 00:05:53.8	2026-06-19 15:38:36.368	192.168.0.2	Mozilla/5.0 (X11; Linux x86_64; rv:151.0) Gecko/20100101 Firefox/151.0	yMU7jh7qS3J8lG59AQBkgrY8SUfYPOy5
+mVEYB8C0yVdQweK8phEPYJ2bXecTG2cr	2026-06-26 16:35:22.781	dMbJQ7hXkVEcFid3xjfQEJpG0YvESzC0	2026-06-14 00:25:51.647	2026-06-19 16:35:22.781	100.67.127.87	Mozilla/5.0 (iPhone; CPU iPhone OS 18_7 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/26.5 Mobile/15E148 Safari/604.1	yMU7jh7qS3J8lG59AQBkgrY8SUfYPOy5
+RO6XvZyngCWc4wUany8G5ojK679v1FT0	2026-06-20 23:43:00.036	IQgcUlhV5BiDYqCzNHS6Canen2uJ6vWb	2026-06-13 23:43:00.042	2026-06-13 23:43:00.043	100.67.127.87	Mozilla/5.0 (iPhone; CPU iPhone OS 18_7 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/26.5 Mobile/15E148 Safari/604.1	yMU7jh7qS3J8lG59AQBkgrY8SUfYPOy5
+NGCyRi9u0oiZyIXplsKLNzXnwxoEbj0L	2026-06-20 23:43:05.364	wGsmUTLQgq7lVvoQahuXSv2iYlxfcH0N	2026-06-13 23:43:05.364	2026-06-13 23:43:05.364	100.67.127.87	Mozilla/5.0 (iPhone; CPU iPhone OS 18_7 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/26.5 Mobile/15E148 Safari/604.1	yMU7jh7qS3J8lG59AQBkgrY8SUfYPOy5
+IMbEJN9lqL4jvRMz6fuwL9EMA2rXTUhp	2026-06-20 23:43:55.535	fcpIS3FIqF7e0ag4HglElLW5rhiCIAt6	2026-06-13 23:43:55.536	2026-06-13 23:43:55.536	100.67.127.87	Mozilla/5.0 (iPhone; CPU iPhone OS 18_7 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/26.5 Mobile/15E148 Safari/604.1	yMU7jh7qS3J8lG59AQBkgrY8SUfYPOy5
+4VZBU44e6m60fOIWVhPJgQmAK30eB1sw	2026-06-20 23:44:40.012	xaSt4l76o0TFwgmeJYY16SbJ3TYFZXFk	2026-06-13 23:44:40.012	2026-06-13 23:44:40.012	100.67.127.87	Mozilla/5.0 (iPhone; CPU iPhone OS 18_7 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/26.5 Mobile/15E148 Safari/604.1	yMU7jh7qS3J8lG59AQBkgrY8SUfYPOy5
+5OfEzennTgpcBBh8ex4cmc9rHAE9G4YN	2026-06-20 23:46:49.819	FUzoVtINBjitnYICjcmuNqAP2fJrrX96	2026-06-13 23:46:49.82	2026-06-13 23:46:49.82	192.168.0.2	Mozilla/5.0 (X11; Linux x86_64; rv:151.0) Gecko/20100101 Firefox/151.0	yMU7jh7qS3J8lG59AQBkgrY8SUfYPOy5
+IFN7uIRSoVFEsyk4O0dZ07UMFacBzZPB	2026-06-20 23:46:52.041	OhOeLwFO2yuH2Fn9HrFVi6uvRwmpdvtJ	2026-06-13 23:46:52.042	2026-06-13 23:46:52.042	192.168.0.2	Mozilla/5.0 (X11; Linux x86_64; rv:151.0) Gecko/20100101 Firefox/151.0	yMU7jh7qS3J8lG59AQBkgrY8SUfYPOy5
+0YMueC4yEw5N64AXgyWf6NIgSiJNTksO	2026-06-20 23:49:22.924	ZQbpIYeNkUHysRPlob67BocYpOqYHaSK	2026-06-13 23:49:22.928	2026-06-13 23:49:22.928	192.168.0.2	Mozilla/5.0 (X11; Linux x86_64; rv:151.0) Gecko/20100101 Firefox/151.0	yMU7jh7qS3J8lG59AQBkgrY8SUfYPOy5
+k58Lzy9hrfhgmCRunIOQb4umerbfTdWc	2026-06-20 23:50:17.191	gmquZEpjKNMNZOygnTmzLEglx8m7uPiX	2026-06-13 23:50:17.192	2026-06-13 23:50:17.192	192.168.0.2	Mozilla/5.0 (X11; Linux x86_64; rv:151.0) Gecko/20100101 Firefox/151.0	yMU7jh7qS3J8lG59AQBkgrY8SUfYPOy5
+arcq89hvAbLAdhZbeV70YCsx46cpFDKq	2026-06-20 23:50:38.537	TD46jV9hSBJEhGmn5Tgl8LQstUaTcI1E	2026-06-13 23:50:38.537	2026-06-13 23:50:38.537	192.168.0.2	Mozilla/5.0 (X11; Linux x86_64; rv:151.0) Gecko/20100101 Firefox/151.0	yMU7jh7qS3J8lG59AQBkgrY8SUfYPOy5
+lVb3Nxk7PCGVVYbAhpI14LfIeR7F9aRA	2026-06-20 23:52:45.767	0Kmlxnh7bwlBi328QikLf94p22eS6xEG	2026-06-13 23:52:45.767	2026-06-13 23:52:45.767	127.0.0.1	curl/7.81.0	yMU7jh7qS3J8lG59AQBkgrY8SUfYPOy5
+jS32X2TmsAcxsqAfeZcGHbJ1IMzUC9BU	2026-06-20 23:57:38.482	iJqIWemiMocy0MWGDgLjdH3fsyRtvpHM	2026-06-13 23:57:38.488	2026-06-13 23:57:38.488	127.0.0.1	curl/7.81.0	yMU7jh7qS3J8lG59AQBkgrY8SUfYPOy5
+3ORzYFPAN3niyL9oiY270UCaS59oeuMC	2026-06-25 19:48:25.751	oaPJHkGlLQvr4DYxZ3lN2Mzzc4R64wgP	2026-06-18 19:31:38.289	2026-06-18 19:48:25.751	192.168.0.33	Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Cursor/3.7.27 Chrome/142.0.7444.265 Electron/39.8.1 Safari/537.36	yMU7jh7qS3J8lG59AQBkgrY8SUfYPOy5
+GCT6jtRZwxu4KZLVK3LmNoPkYSJfiPvb	2026-06-25 19:58:20.904	MhYwwSAqfrxKJRsowHw93h3TXeYS4AH5	2026-06-18 19:58:20.905	2026-06-18 19:58:20.905	192.168.0.82	Mozilla/5.0 (iPhone; CPU iPhone OS 18_7 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/26.5 Mobile/15E148 Safari/604.1	yMU7jh7qS3J8lG59AQBkgrY8SUfYPOy5
+LSl6TeihwrfilQlLRNeCpoUhLofZpmZK	2026-06-25 20:05:33.052	pMSkBx4M7NKueUH37kVIKNgb1rXoM9aN	2026-06-18 19:31:06.671	2026-06-18 20:05:33.052	127.0.0.1	Mozilla/5.0 (X11; Linux x86_64; rv:151.0) Gecko/20100101 Firefox/151.0	yMU7jh7qS3J8lG59AQBkgrY8SUfYPOy5
+Pj3Jnp6gZdVIKE1ij3BG4QtEzgK4goEb	2026-06-27 23:19:23.16	mDJ3lYXCTEjqvnMAC6Bx6wM1wmsVvJ8F	2026-06-20 23:19:23.161	2026-06-20 23:19:23.161	127.0.0.1	Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Cursor/3.7.27 Chrome/142.0.7444.265 Electron/39.8.1 Safari/537.36	yMU7jh7qS3J8lG59AQBkgrY8SUfYPOy5
+Us5SHa26qOeQSK8J1amxTtmOIxlXc5eF	2026-06-27 19:38:06.974	kOaMAZ0o0RmjijA3CbdEkcvzbcpOLC4I	2026-06-20 13:15:23.574	2026-06-20 19:38:06.974	127.0.0.1	Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/149.0.0.0 Safari/537.36	yMU7jh7qS3J8lG59AQBkgrY8SUfYPOy5
+1VvwmrJAj5sBhtCPAyeVLkFJsa89dsQM	2026-06-26 18:14:53.019	UyqbyuXogCe94UOVITwSe4kKC61vIpjY	2026-06-19 17:26:51.471	2026-06-19 18:14:53.019	127.0.0.1	Mozilla/5.0 (X11; Linux x86_64; rv:151.0) Gecko/20100101 Firefox/151.0	yMU7jh7qS3J8lG59AQBkgrY8SUfYPOy5
+qm0YuCwnLaBqRmrxzfUvGjU3NnK8UVSF	2026-06-26 14:58:26.612	W43YusoVpOK7JfE35w5ENnj8M7xYKCfa	2026-06-13 21:13:56.506	2026-06-19 14:58:26.612	0000:0000:0000:0000:0000:0000:0000:0000	Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Cursor/3.7.27 Chrome/142.0.7444.265 Electron/39.8.1 Safari/537.36	yMU7jh7qS3J8lG59AQBkgrY8SUfYPOy5
+fCZQl7upcEXAn5kPq4dK8OQyySTsjYHa	2026-06-24 19:54:48.501	NwAYzhVm4UQW1N6wECZ3cBdkBcXPJIl3	2026-06-16 20:16:26.219	2026-06-17 19:54:48.501	127.0.0.1	Mozilla/5.0 (X11; Linux x86_64; rv:151.0) Gecko/20100101 Firefox/151.0	yMU7jh7qS3J8lG59AQBkgrY8SUfYPOy5
+ZYc3wl22oh42HlEnIih8Rkrv4bi0txln	2026-06-26 18:14:58.635	ocXOhDmzZmrgIFMmefkkA4EADM19y2q3	2026-06-19 15:41:31.855	2026-06-19 18:14:58.635	127.0.0.1	Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/149.0.0.0 Safari/537.36	yMU7jh7qS3J8lG59AQBkgrY8SUfYPOy5
+9KurlkFtCxVRcVpDnnnkFKJRZD0pGshH	2026-06-26 16:35:26.35	oegeUgB7V66gLECIxOhF0hBnjRXJQjIo	2026-06-18 15:25:38.187	2026-06-19 16:35:26.35	192.168.0.82	Mozilla/5.0 (iPhone; CPU iPhone OS 18_7 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/26.5 Mobile/15E148 Safari/604.1	yMU7jh7qS3J8lG59AQBkgrY8SUfYPOy5
+kpwvMJ0e70Q4h0oJeoIYUmNQSQMljrBF	2026-06-26 18:19:55.711	zi8nMyXuk3n4eHBSHmdwaZywbGvJUKjf	2026-06-19 18:19:55.712	2026-06-19 18:19:55.712	127.0.0.1	Mozilla/5.0 (X11; Linux x86_64; rv:151.0) Gecko/20100101 Firefox/151.0	yMU7jh7qS3J8lG59AQBkgrY8SUfYPOy5
+fNBElrjP3eZobWfQ64qqMpMs84wCQo2p	2026-06-28 00:33:13.663	Crsg5htJqoQcBSdTP4PILluk1WXX2geq	2026-06-20 23:21:32.904	2026-06-21 00:33:13.663	127.0.0.1	Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Cursor/3.7.27 Chrome/142.0.7444.265 Electron/39.8.1 Safari/537.36	yMU7jh7qS3J8lG59AQBkgrY8SUfYPOy5
+MCegZFVeWgeMnpySAzvbBnQFcvjV4VZ1	2026-06-29 00:43:41.904	8J71cbgIdmT9LMWrHCXBf1b5cAG8UQII	2026-06-21 03:01:00.554	2026-06-22 00:43:41.904	127.0.0.1	Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Cursor/3.7.27 Chrome/142.0.7444.265 Electron/39.8.1 Safari/537.36	yMU7jh7qS3J8lG59AQBkgrY8SUfYPOy5
+6j0heDZYdkuLCObYqiZVrwQgTmLoGfi8	2026-06-27 15:52:52.888	jj62fuFro7l8pT9aPelfRD0BkQCxuyo9	2026-06-20 13:45:17.982	2026-06-20 15:52:52.888	192.168.0.2	Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/149.0.0.0 Safari/537.36	yMU7jh7qS3J8lG59AQBkgrY8SUfYPOy5
+2mM1ruI4TLunR8Wd0xML4bkW2Uupmfof	2026-06-28 07:17:19.492	m9UhmxQNHtL1Q18vwwD9rdTxjnp9j7ad	2026-06-21 02:09:35.648	2026-06-21 07:17:19.492		Mozilla/5.0 (iPhone; CPU iPhone OS 18_7 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/26.5 Mobile/15E148 Safari/604.1	yMU7jh7qS3J8lG59AQBkgrY8SUfYPOy5
+5eoFuznxyeuSiEg8hzHiPlq5KnKGQ4b1	2026-06-27 23:06:09.791	H3UONEckc4I2dKfpJD7I8J3Q6KYM3qXn	2026-06-20 17:30:08.114	2026-06-20 23:06:09.791	127.0.0.1	Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Cursor/3.7.27 Chrome/142.0.7444.265 Electron/39.8.1 Safari/537.36	yMU7jh7qS3J8lG59AQBkgrY8SUfYPOy5
+hLfCfRWclr7H9AcEp2orjcxZ16tT1Hh3	2026-06-29 02:37:49.526	cBEE9icdw8yxX7g3QtYjHTzmtbkHHedT	2026-06-21 02:05:30.962	2026-06-22 02:37:49.526		Mozilla/5.0 (X11; Linux x86_64; rv:151.0) Gecko/20100101 Firefox/151.0	yMU7jh7qS3J8lG59AQBkgrY8SUfYPOy5
+hiSKb41om8tW4cvzdhtSp1eAcSsbqWGX	2026-06-29 10:38:17.088	EHovCh6VnrTBUR5I1vvNFxflX0WT3SY8	2026-06-22 02:38:31.279	2026-06-22 10:38:17.088	127.0.0.1	Mozilla/5.0 (X11; Linux x86_64; rv:151.0) Gecko/20100101 Firefox/151.0	yMU7jh7qS3J8lG59AQBkgrY8SUfYPOy5
+\.
+
+
+--
+-- Data for Name: user; Type: TABLE DATA; Schema: public; Owner: -
+--
+
+COPY public."user" (id, name, email, "emailVerified", image, "createdAt", "updatedAt", "financialPeriodStartDay") FROM stdin;
+cPb393QxJPWXEolplk764qQhiODk2SeL	Maria Eduarda	ferreirabatistam34@gmail.com	f	\N	2026-06-20 13:44:20.286	2026-06-20 13:44:20.286	1
+yMU7jh7qS3J8lG59AQBkgrY8SUfYPOy5	Leandro Félix	eu@leandrofelix.dev.br	f	/uploads/1781384581523-778370697-IMG_1455.jpg	2026-06-13 20:57:40.559	2026-06-20 17:28:44.437	12
+\.
+
+
+--
+-- Data for Name: verification; Type: TABLE DATA; Schema: public; Owner: -
+--
+
+COPY public.verification (id, identifier, value, "expiresAt", "createdAt", "updatedAt") FROM stdin;
+\.
+
+
+--
+-- Name: CardInvoice CardInvoice_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public."CardInvoice"
+    ADD CONSTRAINT "CardInvoice_pkey" PRIMARY KEY (id);
+
+
+--
+-- Name: Card Card_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public."Card"
+    ADD CONSTRAINT "Card_pkey" PRIMARY KEY (id);
+
+
+--
+-- Name: Category Category_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public."Category"
+    ADD CONSTRAINT "Category_pkey" PRIMARY KEY (id);
+
+
+--
+-- Name: Debt Debt_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public."Debt"
+    ADD CONSTRAINT "Debt_pkey" PRIMARY KEY (id);
+
+
+--
+-- Name: FixedExpensePayment FixedExpensePayment_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public."FixedExpensePayment"
+    ADD CONSTRAINT "FixedExpensePayment_pkey" PRIMARY KEY (id);
+
+
+--
+-- Name: FixedExpense FixedExpense_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public."FixedExpense"
+    ADD CONSTRAINT "FixedExpense_pkey" PRIMARY KEY (id);
+
+
+--
+-- Name: Income Income_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public."Income"
+    ADD CONSTRAINT "Income_pkey" PRIMARY KEY (id);
+
+
+--
+-- Name: InstallmentPayment InstallmentPayment_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public."InstallmentPayment"
+    ADD CONSTRAINT "InstallmentPayment_pkey" PRIMARY KEY (id);
+
+
+--
+-- Name: Installment Installment_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public."Installment"
+    ADD CONSTRAINT "Installment_pkey" PRIMARY KEY (id);
+
+
+--
+-- Name: Transaction Transaction_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public."Transaction"
+    ADD CONSTRAINT "Transaction_pkey" PRIMARY KEY (id);
+
+
+--
+-- Name: _prisma_migrations _prisma_migrations_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public._prisma_migrations
+    ADD CONSTRAINT _prisma_migrations_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: account account_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.account
+    ADD CONSTRAINT account_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: session session_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.session
+    ADD CONSTRAINT session_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: user user_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public."user"
+    ADD CONSTRAINT user_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: verification verification_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.verification
+    ADD CONSTRAINT verification_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: CardInvoice_cardId_month_year_key; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE UNIQUE INDEX "CardInvoice_cardId_month_year_key" ON public."CardInvoice" USING btree ("cardId", month, year);
+
+
+--
+-- Name: Category_name_key; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE UNIQUE INDEX "Category_name_key" ON public."Category" USING btree (name);
+
+
+--
+-- Name: FixedExpensePayment_fixedExpenseId_month_year_key; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE UNIQUE INDEX "FixedExpensePayment_fixedExpenseId_month_year_key" ON public."FixedExpensePayment" USING btree ("fixedExpenseId", month, year);
+
+
+--
+-- Name: InstallmentPayment_installmentId_installmentNumber_key; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE UNIQUE INDEX "InstallmentPayment_installmentId_installmentNumber_key" ON public."InstallmentPayment" USING btree ("installmentId", "installmentNumber");
+
+
+--
+-- Name: account_userId_idx; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX "account_userId_idx" ON public.account USING btree ("userId");
+
+
+--
+-- Name: session_token_key; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE UNIQUE INDEX session_token_key ON public.session USING btree (token);
+
+
+--
+-- Name: session_userId_idx; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX "session_userId_idx" ON public.session USING btree ("userId");
+
+
+--
+-- Name: user_email_key; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE UNIQUE INDEX user_email_key ON public."user" USING btree (email);
+
+
+--
+-- Name: verification_identifier_idx; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX verification_identifier_idx ON public.verification USING btree (identifier);
+
+
+--
+-- Name: CardInvoice CardInvoice_cardId_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public."CardInvoice"
+    ADD CONSTRAINT "CardInvoice_cardId_fkey" FOREIGN KEY ("cardId") REFERENCES public."Card"(id) ON UPDATE CASCADE ON DELETE CASCADE;
+
+
+--
+-- Name: CardInvoice CardInvoice_userId_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public."CardInvoice"
+    ADD CONSTRAINT "CardInvoice_userId_fkey" FOREIGN KEY ("userId") REFERENCES public."user"(id) ON UPDATE CASCADE ON DELETE RESTRICT;
+
+
+--
+-- Name: Card Card_userId_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public."Card"
+    ADD CONSTRAINT "Card_userId_fkey" FOREIGN KEY ("userId") REFERENCES public."user"(id) ON UPDATE CASCADE ON DELETE RESTRICT;
+
+
+--
+-- Name: Category Category_userId_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public."Category"
+    ADD CONSTRAINT "Category_userId_fkey" FOREIGN KEY ("userId") REFERENCES public."user"(id) ON UPDATE CASCADE ON DELETE RESTRICT;
+
+
+--
+-- Name: Debt Debt_categoryId_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public."Debt"
+    ADD CONSTRAINT "Debt_categoryId_fkey" FOREIGN KEY ("categoryId") REFERENCES public."Category"(id) ON UPDATE CASCADE ON DELETE SET NULL;
+
+
+--
+-- Name: Debt Debt_userId_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public."Debt"
+    ADD CONSTRAINT "Debt_userId_fkey" FOREIGN KEY ("userId") REFERENCES public."user"(id) ON UPDATE CASCADE ON DELETE RESTRICT;
+
+
+--
+-- Name: FixedExpensePayment FixedExpensePayment_fixedExpenseId_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public."FixedExpensePayment"
+    ADD CONSTRAINT "FixedExpensePayment_fixedExpenseId_fkey" FOREIGN KEY ("fixedExpenseId") REFERENCES public."FixedExpense"(id) ON UPDATE CASCADE ON DELETE CASCADE;
+
+
+--
+-- Name: FixedExpense FixedExpense_categoryId_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public."FixedExpense"
+    ADD CONSTRAINT "FixedExpense_categoryId_fkey" FOREIGN KEY ("categoryId") REFERENCES public."Category"(id) ON UPDATE CASCADE ON DELETE RESTRICT;
+
+
+--
+-- Name: FixedExpense FixedExpense_userId_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public."FixedExpense"
+    ADD CONSTRAINT "FixedExpense_userId_fkey" FOREIGN KEY ("userId") REFERENCES public."user"(id) ON UPDATE CASCADE ON DELETE RESTRICT;
+
+
+--
+-- Name: Income Income_userId_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public."Income"
+    ADD CONSTRAINT "Income_userId_fkey" FOREIGN KEY ("userId") REFERENCES public."user"(id) ON UPDATE CASCADE ON DELETE RESTRICT;
+
+
+--
+-- Name: InstallmentPayment InstallmentPayment_installmentId_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public."InstallmentPayment"
+    ADD CONSTRAINT "InstallmentPayment_installmentId_fkey" FOREIGN KEY ("installmentId") REFERENCES public."Installment"(id) ON UPDATE CASCADE ON DELETE CASCADE;
+
+
+--
+-- Name: Installment Installment_cardId_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public."Installment"
+    ADD CONSTRAINT "Installment_cardId_fkey" FOREIGN KEY ("cardId") REFERENCES public."Card"(id) ON UPDATE CASCADE ON DELETE SET NULL;
+
+
+--
+-- Name: Installment Installment_categoryId_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public."Installment"
+    ADD CONSTRAINT "Installment_categoryId_fkey" FOREIGN KEY ("categoryId") REFERENCES public."Category"(id) ON UPDATE CASCADE ON DELETE RESTRICT;
+
+
+--
+-- Name: Installment Installment_userId_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public."Installment"
+    ADD CONSTRAINT "Installment_userId_fkey" FOREIGN KEY ("userId") REFERENCES public."user"(id) ON UPDATE CASCADE ON DELETE RESTRICT;
+
+
+--
+-- Name: Transaction Transaction_cardId_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public."Transaction"
+    ADD CONSTRAINT "Transaction_cardId_fkey" FOREIGN KEY ("cardId") REFERENCES public."Card"(id) ON UPDATE CASCADE ON DELETE SET NULL;
+
+
+--
+-- Name: Transaction Transaction_categoryId_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public."Transaction"
+    ADD CONSTRAINT "Transaction_categoryId_fkey" FOREIGN KEY ("categoryId") REFERENCES public."Category"(id) ON UPDATE CASCADE ON DELETE SET NULL;
+
+
+--
+-- Name: Transaction Transaction_installmentId_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public."Transaction"
+    ADD CONSTRAINT "Transaction_installmentId_fkey" FOREIGN KEY ("installmentId") REFERENCES public."Installment"(id) ON UPDATE CASCADE ON DELETE CASCADE;
+
+
+--
+-- Name: Transaction Transaction_userId_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public."Transaction"
+    ADD CONSTRAINT "Transaction_userId_fkey" FOREIGN KEY ("userId") REFERENCES public."user"(id) ON UPDATE CASCADE ON DELETE RESTRICT;
+
+
+--
+-- Name: account account_userId_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.account
+    ADD CONSTRAINT "account_userId_fkey" FOREIGN KEY ("userId") REFERENCES public."user"(id) ON UPDATE CASCADE ON DELETE CASCADE;
+
+
+--
+-- Name: session session_userId_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.session
+    ADD CONSTRAINT "session_userId_fkey" FOREIGN KEY ("userId") REFERENCES public."user"(id) ON UPDATE CASCADE ON DELETE CASCADE;
+
+
+--
+-- PostgreSQL database dump complete
+--
+
+\unrestrict 4sdO0084RMbGhPriZTVAPdhKItJjhBilKWtChLRiy0ytSFyCc7eTPm5gIgR2oYB
+

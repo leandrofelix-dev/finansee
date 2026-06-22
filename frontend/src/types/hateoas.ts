@@ -1,36 +1,13 @@
-export type HttpMethod = "GET" | "POST" | "PUT" | "PATCH" | "DELETE";
-
-export type Link = {
-  href: string;
-  method?: HttpMethod;
-};
-
-export type ActionField = {
-  name: string;
-  type: string;
-  required?: boolean;
-  enum?: string[];
-};
-
-export type Action = {
-  name: string;
-  href: string;
-  method: HttpMethod;
-  fields?: ActionField[];
-};
-
-export type HateoasResponse<T> = {
-  data: T;
-  _links: Record<string, Link>;
-  _actions?: Action[];
-  _meta?: Record<string, unknown>;
-};
-
-export type HateoasCollectionResponse<T> = {
-  data: T[];
-  _links: Record<string, Link>;
-  _meta?: Record<string, unknown>;
-};
+export type {
+  Action,
+  ActionField,
+  CollectionResponse,
+  HateoasCollectionResponse,
+  HateoasResponse,
+  HttpMethod,
+  Link,
+  ResourceResponse,
+} from "@finances/shared-types";
 
 export type ProblemDetails = {
   type: string;

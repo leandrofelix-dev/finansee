@@ -19,7 +19,7 @@ Tipos em [`src/types/hateoas.ts`](../src/types/hateoas.ts).
 
 Após autenticação, `ApiDiscoveryProvider` em [`ProtectedLayout`](../src/routes/ProtectedLayout.tsx) chama `getMe()` e expõe links via [`useApiDiscovery()`](../src/context/ApiDiscoveryContext.tsx).
 
-Componentes consomem `links.dashboard`, `links.categories`, `links.search`, etc. — sem paths hardcoded.
+Componentes consomem `links.dashboard`, `links.categorias`, `links.search`, etc. — sem paths hardcoded.
 
 ## Clientes HTTP
 
@@ -35,7 +35,7 @@ Componentes consomem `links.dashboard`, `links.categories`, `links.search`, etc.
 
 ```tsx
 const { links: meLinks } = useApiDiscovery();
-const { data, links } = await fetchCollection<Category>(meLinks?.categories);
+const { data, links } = await fetchCollection<Categoria>(meLinks?.categorias);
 ```
 
 ### Botão condicional
@@ -60,7 +60,7 @@ Despesas fixas: `fixedExpensePaymentLink(collectionHref, id)` para marcar pagame
 | Arquivo | Papel |
 |---------|------|
 | [`src/context/ApiDiscoveryContext.tsx`](../src/context/ApiDiscoveryContext.tsx) | `getMe()` + links globais |
-| [`src/hooks/useApiQuery.ts`](../src/hooks/useApiQuery.ts) | GET com loading/error + links (uso pontual) |
+| [`src/components/templates/dashboard/hooks/useDashboardData.ts`](../src/components/templates/dashboard/hooks/useDashboardData.ts) | Carregamento de coleções, filtros e links HATEOAS |
 | [`src/hooks/useHateoasActions.ts`](../src/hooks/useHateoasActions.ts) | `canCreate`, `canUpdate`, `canDelete` |
 | [`src/components/templates/FinanceDashboard.tsx`](../src/components/templates/FinanceDashboard.tsx) | CRUD via discovery + `followLink` |
 

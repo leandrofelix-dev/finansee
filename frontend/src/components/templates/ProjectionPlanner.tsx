@@ -7,6 +7,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { DateInput } from "@/components/moleculas/FormControls";
 import { PageHeader } from "@/components/moleculas/PageHeader";
 import { formatCurrency } from "@/lib/format";
+import { toDateInputValue } from "@/lib/form-dates";
 import styles from "./ProjectionPlanner.module.css";
 
 type ProjectionEvent = {
@@ -27,10 +28,10 @@ type EventGroup = {
 
 type InstallmentEnding = {
   id: string;
-  description: string;
-  card: string;
+  descricao: string;
+  cartao: string;
   endsAt: string;
-  totalInstallments: number;
+  quantidadeParcelas: number;
 };
 
 type Projection = {
@@ -50,7 +51,7 @@ const dateFormatter = new Intl.DateTimeFormat("pt-BR", {
 function defaultTargetDate() {
   const date = new Date();
   date.setMonth(date.getMonth() + 3);
-  return date.toISOString().slice(0, 10);
+  return toDateInputValue(date);
 }
 
 export function ProjectionPlanner() {
@@ -102,7 +103,7 @@ export function ProjectionPlanner() {
         actions={
           <form className="flex min-w-0 flex-col items-stretch gap-2 self-start rounded-xl border border-border bg-card p-2 shadow-sm sm:flex-row sm:items-center" onSubmit={submit}>
             <DateInput
-              min={new Date().toISOString().slice(0, 10)}
+              min={toDateInputValue(new Date())}
               onChange={(event) => setTargetDate(event.target.value)}
               value={targetDate}
             />
@@ -189,9 +190,9 @@ export function ProjectionPlanner() {
             {projection?.installmentEndings.length ? (
               projection.installmentEndings.map((ending) => (
                 <div key={ending.id} className={styles.ending}>
-                  <strong>{ending.description}</strong>
+                  <strong>{ending.descricao}</strong>
                   <div className={styles.endingDate}>
-                    {ending.card} · {ending.totalInstallments} parcelas · termina em{" "}
+                    {ending.cartao} · {ending.quantidadeParcelas} parcelas · termina em{" "}
                     {dateFormatter.format(new Date(ending.endsAt))}
                   </div>
                 </div>

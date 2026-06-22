@@ -1,12 +1,12 @@
 export type IncomeReceiptRecord = {
-  amount?: number;
-  isRecurring: boolean;
-  recurrenceType?: string | null;
-  recurrenceDay?: number | null;
-  recurrenceMonth?: number | null;
-  recurrenceCount?: number | null;
-  date: string | Date;
-  endDate?: string | Date | null;
+  valor?: number;
+  recorrente: boolean;
+  tipoRecorrencia?: string | null;
+  diaRecorrencia?: number | null;
+  mesRecorrencia?: number | null;
+  quantidadeRecorrencias?: number | null;
+  data: string | Date;
+  dataFim?: string | Date | null;
 };
 
 export type IncomeInstallment = {
@@ -37,17 +37,17 @@ function occurrenceDate(start: Date, type: string, index: number) {
   const occurrenceIndex = Math.max(0, index - 1);
   const result = new Date(start);
 
-  if (type === "WEEKLY") {
+  if (type === "SEMANAL" || type === "WEEKLY") {
     result.setDate(result.getDate() + occurrenceIndex * 7);
     return startOfDay(result);
   }
 
-  if (type === "BIWEEKLY") {
+  if (type === "QUINZENAL" || type === "BIWEEKLY") {
     result.setDate(result.getDate() + occurrenceIndex * 14);
     return startOfDay(result);
   }
 
-  if (type === "YEARLY") {
+  if (type === "ANUAL" || type === "YEARLY") {
     result.setFullYear(result.getFullYear() + occurrenceIndex);
     return startOfDay(result);
   }
@@ -63,30 +63,30 @@ function addOccurrences(start: Date, type: string, count: number) {
 }
 
 export function incomeIsInstallmentPlan(income: IncomeReceiptRecord) {
-  return Boolean(income.isRecurring && income.recurrenceCount && income.recurrenceCount > 0);
+  return Boolean(income.recorrente && income.quantidadeRecorrencias && income.quantidadeRecorrencias > 0);
 }
 
 export function incomeInstallmentParcelAmount(income: IncomeReceiptRecord) {
-  return income.amount ?? 0;
+  return income.valor ?? 0;
 }
 
 export function incomeInstallmentPlanTotal(income: IncomeReceiptRecord) {
   if (!incomeIsInstallmentPlan(income)) {
-    return income.amount ?? 0;
+    return income.valor ?? 0;
   }
 
-  return incomeInstallmentParcelAmount(income) * (income.recurrenceCount ?? 0);
+  return incomeInstallmentParcelAmount(income) * (income.quantidadeRecorrencias ?? 0);
 }
 
 export function buildIncomeInstallments(income: IncomeReceiptRecord, referenceDate = new Date()) {
-  const count = income.recurrenceCount ?? 0;
+  const count = income.quantidadeRecorrencias ?? 0;
   if (!incomeIsInstallmentPlan(income) || count <= 0) {
     return [] as IncomeInstallment[];
   }
 
   const today = startOfDay(referenceDate);
-  const start = startOfDay(parseDate(income.date));
-  const type = income.recurrenceType ?? "MONTHLY";
+  const start = startOfDay(parseDate(income.data));
+  const type = income.tipoRecorrencia ?? "MENSAL";
   const amount = incomeInstallmentParcelAmount(income);
 
   return Array.from({ length: count }, (_, index) => {
@@ -117,18 +117,18 @@ export function incomeIsFullyPaid(income: IncomeReceiptRecord, referenceDate = n
 }
 
 export function incomeLastReceiptDate(income: IncomeReceiptRecord) {
-  const start = startOfDay(parseDate(income.date));
+  const start = startOfDay(parseDate(income.data));
 
-  if (!income.isRecurring) {
+  if (!income.recorrente) {
     return start;
   }
 
-  if (income.endDate) {
-    return startOfDay(parseDate(income.endDate));
+  if (income.dataFim) {
+    return startOfDay(parseDate(income.dataFim));
   }
 
-  if (income.recurrenceCount && income.recurrenceCount > 0) {
-    return startOfDay(addOccurrences(start, income.recurrenceType ?? "MONTHLY", income.recurrenceCount));
+  if (income.quantidadeRecorrencias && income.quantidadeRecorrencias > 0) {
+    return startOfDay(addOccurrences(start, income.tipoRecorrencia ?? "MENSAL", income.quantidadeRecorrencias));
   }
 
   return new Date(8640000000000000);
@@ -140,9 +140,13 @@ export function incomeHasUpcomingReceipt(income: IncomeReceiptRecord, referenceD
 }
 
 const RECURRENCE_TYPE_SORT_ORDER: Record<string, number> = {
+  SEMANAL: 0,
   WEEKLY: 0,
+  QUINZENAL: 1,
   BIWEEKLY: 1,
+  MENSAL: 2,
   MONTHLY: 2,
+  ANUAL: 3,
   YEARLY: 3,
 };
 
@@ -151,7 +155,7 @@ export function incomeDisplayCategory(income: IncomeReceiptRecord) {
     return 2;
   }
 
-  if (!income.isRecurring) {
+  if (!income.recorrente) {
     return 1;
   }
 
@@ -163,8 +167,8 @@ export function incomeRecurrenceSortKey(income: IncomeReceiptRecord) {
 }
 
 export function compareIncomesByRecurrenceType(
-  left: IncomeReceiptRecord & { description: string },
-  right: IncomeReceiptRecord & { description: string }
+  left: IncomeReceiptRecord & { descricao: string },
+  right: IncomeReceiptRecord & { descricao: string }
 ) {
   const byCategory = incomeDisplayCategory(left) - incomeDisplayCategory(right);
   if (byCategory !== 0) {
@@ -172,12 +176,12 @@ export function compareIncomesByRecurrenceType(
   }
 
   if (incomeDisplayCategory(left) === 0) {
-    const leftType = RECURRENCE_TYPE_SORT_ORDER[left.recurrenceType ?? "MONTHLY"] ?? 99;
-    const rightType = RECURRENCE_TYPE_SORT_ORDER[right.recurrenceType ?? "MONTHLY"] ?? 99;
+    const leftType = RECURRENCE_TYPE_SORT_ORDER[left.tipoRecorrencia ?? "MENSAL"] ?? 99;
+    const rightType = RECURRENCE_TYPE_SORT_ORDER[right.tipoRecorrencia ?? "MENSAL"] ?? 99;
     if (leftType !== rightType) {
       return leftType - rightType;
     }
   }
 
-  return left.description.localeCompare(right.description, "pt-BR");
+  return left.descricao.localeCompare(right.descricao, "pt-BR");
 }

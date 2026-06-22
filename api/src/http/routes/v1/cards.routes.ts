@@ -3,9 +3,10 @@ import { prisma } from "../../../infrastructure/prisma/client.js";
 import { cardLinks } from "../../hateoas/resources.js";
 import { collectionResponse, resourceResponse } from "../../hateoas/types.js";
 import { requireAuth } from "../../middleware/require-auth.js";
+import { createCartaoSchema, updateCartaoSchema } from "../../schemas/cartao.schema.js";
 import { asyncHandler, paramId, serialize } from "../../utils/helpers.js";
 import { getQueryString, textContains } from "../../utils/collection-filters.js";
-import { AppError } from "../../middleware/error-handler.js";
+import { parseBody } from "../../utils/validate.js";
 
 export const cardsRouter = Router();
 
@@ -15,13 +16,13 @@ cardsRouter.get(
   "/",
   asyncHandler(async (req, res) => {
     const q = getQueryString(req, "q");
-    const cards = await prisma.card.findMany({
+    const cards = await prisma.cartao.findMany({
       where: {
-        userId: req.user!.id,
-        ...(q ? { name: textContains(q) } : {}),
+        usuarioId: req.user!.id,
+        ...(q ? { nome: textContains(q) } : {}),
       },
-      orderBy: { name: "asc" },
-      include: { invoices: true },
+      orderBy: { nome: "asc" },
+      include: { faturas: true },
     });
     res.json(collectionResponse(serialize(cards), cardLinks(), { count: cards.length }));
   })
@@ -30,18 +31,15 @@ cardsRouter.get(
 cardsRouter.post(
   "/",
   asyncHandler(async (req, res) => {
-    const { name, limit, closingDay, dueDay, color } = req.body;
-    if (!name || limit === undefined || !closingDay || !dueDay || !color) {
-      throw new AppError(400, "Missing required fields");
-    }
-    const card = await prisma.card.create({
+    const { nome, limite, diaFechamento, diaVencimento, cor } = parseBody(createCartaoSchema, req.body);
+    const card = await prisma.cartao.create({
       data: {
-        userId: req.user!.id,
-        name,
-        limit: Number.parseFloat(String(limit)),
-        closingDay: Number.parseInt(String(closingDay), 10),
-        dueDay: Number.parseInt(String(dueDay), 10),
-        color,
+        usuarioId: req.user!.id,
+        nome,
+        limite: Number.parseFloat(String(limite)),
+        diaFechamento: Number.parseInt(String(diaFechamento), 10),
+        diaVencimento: Number.parseInt(String(diaVencimento), 10),
+        cor,
       },
     });
     res.status(201).json(resourceResponse(serialize(card), cardLinks(card.id)));
@@ -51,18 +49,15 @@ cardsRouter.post(
 cardsRouter.put(
   "/:id",
   asyncHandler(async (req, res) => {
-    const { name, limit, closingDay, dueDay, color } = req.body;
-    if (!name || limit === undefined || !closingDay || !dueDay || !color) {
-      throw new AppError(400, "Missing required fields");
-    }
-    const card = await prisma.card.update({
-      where: { id: paramId(req.params.id), userId: req.user!.id },
+    const { nome, limite, diaFechamento, diaVencimento, cor } = parseBody(updateCartaoSchema, req.body);
+    const card = await prisma.cartao.update({
+      where: { id: paramId(req.params.id), usuarioId: req.user!.id },
       data: {
-        name,
-        limit: Number.parseFloat(String(limit)),
-        closingDay: Number.parseInt(String(closingDay), 10),
-        dueDay: Number.parseInt(String(dueDay), 10),
-        color,
+        nome,
+        limite: Number.parseFloat(String(limite)),
+        diaFechamento: Number.parseInt(String(diaFechamento), 10),
+        diaVencimento: Number.parseInt(String(diaVencimento), 10),
+        cor,
       },
     });
     res.json(resourceResponse(serialize(card), cardLinks(card.id)));
@@ -72,7 +67,7 @@ cardsRouter.put(
 cardsRouter.delete(
   "/:id",
   asyncHandler(async (req, res) => {
-    await prisma.card.delete({ where: { id: paramId(req.params.id), userId: req.user!.id } });
+    await prisma.cartao.delete({ where: { id: paramId(req.params.id), usuarioId: req.user!.id } });
     res.json(resourceResponse({ success: true }, cardLinks()));
   })
 );

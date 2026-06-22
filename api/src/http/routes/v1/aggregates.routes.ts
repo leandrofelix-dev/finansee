@@ -11,6 +11,7 @@ import { apiPath, defaultMeta, rootLinks, searchResultLinks } from "../../hateoa
 import { link, resourceResponse } from "../../hateoas/types.js";
 import { requireAuth } from "../../middleware/require-auth.js";
 import { AppError } from "../../middleware/error-handler.js";
+import { presentDashboard } from "../../presenters/dashboard.js";
 import { asyncHandler, serialize } from "../../utils/helpers.js";
 
 export const aggregatesRouter = Router();
@@ -26,43 +27,7 @@ aggregatesRouter.get(
 
     res.json(
       resourceResponse(
-        serialize({
-          month: {
-            start: snapshot.month.start.toISOString(),
-            end: snapshot.month.end.toISOString(),
-          },
-          period: {
-            start: snapshot.period.start.toISOString(),
-            end: snapshot.period.end.toISOString(),
-            label: snapshot.periodLabel,
-            startDay: snapshot.financialPeriodStartDay,
-          },
-          daysRemaining: snapshot.daysRemaining,
-          totals: {
-            spendableIncome: snapshot.spendableIncome,
-            incomeToDate: snapshot.incomeToDate,
-            fixedProjected: snapshot.fixedProjected,
-            installmentProjected: snapshot.installmentProjected,
-            remainingInstallment: snapshot.remainingInstallment,
-            debtProjected: snapshot.debtProjected,
-            invoiceProjected: snapshot.invoiceProjected,
-            outflowToDate: snapshot.outflowToDate,
-            balanceNow: snapshot.balanceNow,
-            projectedMonthEnd: snapshot.projectedMonthEnd,
-            availableForMisc: snapshot.availableForMisc,
-            miscDailyAllowance: snapshot.miscDailyAllowance,
-            miscSpentToDate: snapshot.miscSpentToDate,
-          },
-          healthyDailySpend: snapshot.healthyDailySpend,
-          workflowSteps: snapshot.workflowSteps,
-          categoryAllocations: snapshot.categoryAllocations,
-          monthlyDebts: snapshot.monthlyDebts,
-          invoices: snapshot.invoices,
-          recentTransactions: snapshot.transactions
-            .filter((transaction) => !transaction.installmentId)
-            .slice(0, 8),
-          monthlyCashflow,
-        }),
+        serialize(presentDashboard(snapshot, monthlyCashflow)),
         {
           self: link(apiPath("/dashboard")),
           calendar: link(apiPath("/calendar")),
@@ -150,42 +115,42 @@ aggregatesRouter.get(
 
     const [transactions, categories, incomes, cards, fixedExpenses, installments, invoices, debts] =
       await Promise.all([
-        prisma.transaction.findMany({
-          where: { description: contains, userId },
+        prisma.movimentacao.findMany({
+          where: { descricao: contains, usuarioId: userId },
           take: 6,
-          orderBy: { date: "desc" },
-          include: { category: true },
+          orderBy: { data: "desc" },
+          include: { categoria: true },
         }),
-        prisma.category.findMany({ where: { name: contains, userId }, take: 6, orderBy: { name: "asc" } }),
-        prisma.income.findMany({
-          where: { description: contains, userId },
+        prisma.categoria.findMany({ where: { nome: contains, usuarioId: userId }, take: 6, orderBy: { nome: "asc" } }),
+        prisma.entrada.findMany({
+          where: { descricao: contains, usuarioId: userId },
           take: 6,
-          orderBy: { date: "desc" },
+          orderBy: { data: "desc" },
         }),
-        prisma.card.findMany({ where: { name: contains, userId }, take: 6, orderBy: { name: "asc" } }),
-        prisma.fixedExpense.findMany({
-          where: { description: contains, userId },
+        prisma.cartao.findMany({ where: { nome: contains, usuarioId: userId }, take: 6, orderBy: { nome: "asc" } }),
+        prisma.despesaFixa.findMany({
+          where: { descricao: contains, usuarioId: userId },
           take: 6,
-          orderBy: { dueDay: "asc" },
-          include: { category: true },
+          orderBy: { diaVencimento: "asc" },
+          include: { categoria: true },
         }),
-        prisma.installment.findMany({
-          where: { description: contains, userId },
+        prisma.compraParcelada.findMany({
+          where: { descricao: contains, usuarioId: userId },
           take: 6,
-          orderBy: { startDate: "desc" },
-          include: { card: true },
+          orderBy: { dataInicio: "desc" },
+          include: { cartao: true },
         }),
-        prisma.cardInvoice.findMany({
-          where: { card: { name: contains }, userId },
+        prisma.faturaCartao.findMany({
+          where: { cartao: { nome: contains }, usuarioId: userId },
           take: 6,
-          orderBy: [{ year: "desc" }, { month: "desc" }],
-          include: { card: true },
+          orderBy: [{ ano: "desc" }, { mes: "desc" }],
+          include: { cartao: true },
         }),
-        prisma.debt.findMany({
-          where: { description: contains, userId },
+        prisma.divida.findMany({
+          where: { descricao: contains, usuarioId: userId },
           take: 6,
-          orderBy: { date: "desc" },
-          include: { category: true },
+          orderBy: { data: "desc" },
+          include: { categoria: true },
         }),
       ]);
 
@@ -201,15 +166,15 @@ aggregatesRouter.get(
     const results: SearchItem[] = [
       ...transactions.map((t) => ({
         id: `tx-${t.id}`,
-        label: t.description,
-        sublabel: t.category?.name ?? (t.type === "INFLOW" ? "Entrada" : "Compra"),
+        label: t.descricao,
+        sublabel: t.categoria?.nome ?? (t.tipo === "ENTRADA" ? "Entrada" : "Compra"),
         resource: "transactions",
         resourceId: t.id,
         _links: searchResultLinks("transactions", t.id),
       })),
       ...categories.map((c) => ({
         id: `cat-${c.id}`,
-        label: c.name,
+        label: c.nome,
         sublabel: "Categoria",
         resource: "categories",
         resourceId: c.id,
@@ -217,7 +182,7 @@ aggregatesRouter.get(
       })),
       ...incomes.map((i) => ({
         id: `income-${i.id}`,
-        label: i.description,
+        label: i.descricao,
         sublabel: "Entrada",
         resource: "incomes",
         resourceId: i.id,
@@ -225,7 +190,7 @@ aggregatesRouter.get(
       })),
       ...cards.map((c) => ({
         id: `card-${c.id}`,
-        label: c.name,
+        label: c.nome,
         sublabel: "Cartão",
         resource: "cards",
         resourceId: c.id,
@@ -233,15 +198,15 @@ aggregatesRouter.get(
       })),
       ...fixedExpenses.map((e) => ({
         id: `fixed-${e.id}`,
-        label: e.description,
-        sublabel: e.category.name,
+        label: e.descricao,
+        sublabel: e.categoria.nome,
         resource: "fixed",
         resourceId: e.id,
         _links: searchResultLinks("fixed", e.id),
       })),
       ...installments.map((i) => ({
         id: `installment-${i.id}`,
-        label: i.description,
+        label: i.descricao,
         sublabel: installmentPaymentLabel(i),
         resource: "installments",
         resourceId: i.id,
@@ -249,7 +214,7 @@ aggregatesRouter.get(
       })),
       ...invoices.map((inv) => ({
         id: `invoice-${inv.id}`,
-        label: `${inv.card.name} ${String(inv.month).padStart(2, "0")}/${inv.year}`,
+        label: `${inv.cartao.nome} ${String(inv.mes).padStart(2, "0")}/${inv.ano}`,
         sublabel: inv.status,
         resource: "invoices",
         resourceId: inv.id,
@@ -257,8 +222,8 @@ aggregatesRouter.get(
       })),
       ...debts.map((d) => ({
         id: `debt-${d.id}`,
-        label: d.description,
-        sublabel: d.category?.name ?? "Dívida",
+        label: d.descricao,
+        sublabel: d.categoria?.nome ?? "Dívida",
         resource: "debts",
         resourceId: d.id,
         _links: searchResultLinks("debts", d.id),

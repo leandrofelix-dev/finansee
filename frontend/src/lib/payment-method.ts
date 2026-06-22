@@ -1,31 +1,34 @@
-export type PaymentMethod = "CASH" | "CARD";
+export type PaymentMethod = "DINHEIRO" | "CARTAO";
 
 export const PAYMENT_METHOD_LABELS: Record<PaymentMethod, string> = {
-  CASH: "Dinheiro",
-  CARD: "Cartão",
+  DINHEIRO: "Dinheiro",
+  CARTAO: "Cartão",
 };
 
 export function paymentMethodLabel(method?: string | null) {
-  if (method === "CASH") return PAYMENT_METHOD_LABELS.CASH;
-  if (method === "CARD") return PAYMENT_METHOD_LABELS.CARD;
-  return PAYMENT_METHOD_LABELS.CARD;
+  if (method === "DINHEIRO" || method === "CASH") return PAYMENT_METHOD_LABELS.DINHEIRO;
+  if (method === "CARTAO" || method === "CARD") return PAYMENT_METHOD_LABELS.CARTAO;
+  return PAYMENT_METHOD_LABELS.CARTAO;
 }
 
 export function installmentPaymentSummary(installment: {
-  paymentMethod?: PaymentMethod | string | null;
-  paymentMethodDescription?: string | null;
-  card?: { name: string } | null;
+  formaPagamento?: PaymentMethod | string | null;
+  descricaoFormaPagamento?: string | null;
+  cartao?: { nome: string } | null;
 }) {
-  const method = installment.paymentMethod === "CASH" ? "CASH" : "CARD";
+  const method =
+    installment.formaPagamento === "DINHEIRO" || installment.formaPagamento === "CASH"
+      ? "DINHEIRO"
+      : "CARTAO";
   const methodLabel = paymentMethodLabel(method);
 
-  if (method === "CARD" && installment.card?.name) {
-    return installment.paymentMethodDescription?.trim()
-      ? `${methodLabel} · ${installment.card.name} · ${installment.paymentMethodDescription.trim()}`
-      : `${methodLabel} · ${installment.card.name}`;
+  if (method === "CARTAO" && installment.cartao?.nome) {
+    return installment.descricaoFormaPagamento?.trim()
+      ? `${methodLabel} · ${installment.cartao.nome} · ${installment.descricaoFormaPagamento.trim()}`
+      : `${methodLabel} · ${installment.cartao.nome}`;
   }
 
-  return installment.paymentMethodDescription?.trim()
-    ? `${methodLabel} · ${installment.paymentMethodDescription.trim()}`
+  return installment.descricaoFormaPagamento?.trim()
+    ? `${methodLabel} · ${installment.descricaoFormaPagamento.trim()}`
     : methodLabel;
 }

@@ -5,7 +5,7 @@ flowchart TB
   subgraph browser [Browser]
     Router[ReactRouter]
     Pages[Pages]
-    Hooks[useApiQuery]
+    Hooks[useDashboardData]
     ApiClient[api-client]
   end
   subgraph backend [API :3001]
@@ -38,7 +38,7 @@ URLs resolvidas via `VITE_API_URL` (default `http://localhost:3001`).
 
 ### `src/hooks/`
 
-- `useApiQuery` — GET com estado loading/error + `_links`
+- `useDashboardData` — carregamento de coleções e filtros do dashboard
 - `useHateoasActions` — helpers `canUpdate`, `canDelete`, `actions`
 
 ### `src/components/`
@@ -48,7 +48,7 @@ UI do app de finanças. Mutations via `apiFetchJson` (legado) ou `followLink` (a
 ### Timeline unificada de parcelamentos
 
 - Rota: `/installments/timeline`.
-- Escopo: reúne parcelamentos com `paymentMethod = CARD` e `paymentMethod = CASH` na mesma grade mensual (estilo Gantt).
+- Escopo: reúne compras parceladas com `formaPagamento = CARTAO` e `formaPagamento = DINHEIRO` na mesma grade mensual (estilo Gantt).
 - Visual: colunas = dias do mês; barras no dia de vencimento; sólidas (cartão) e listradas (dinheiro); card de detalhe ao selecionar.
 
 ## Dev proxy

@@ -4,9 +4,9 @@ import styles from "./dashboard.module.css";
 
 type CategorySlice = {
   id: string;
-  name: string;
-  color: string;
-  spent: number;
+  nome: string;
+  cor: string;
+  gasto: number;
 };
 
 type CategoryDonutProps = {
@@ -14,13 +14,13 @@ type CategoryDonutProps = {
 };
 
 export function CategoryDonut({ categories }: CategoryDonutProps) {
-  const slices = categories.filter((category) => category.spent > 0);
+  const slices = categories.filter((category) => category.gasto > 0);
 
   if (!slices.length) {
     return <div className={styles.empty}>Sem gastos por categoria neste mês.</div>;
   }
 
-  const total = slices.reduce((sum, slice) => sum + slice.spent, 0);
+  const total = slices.reduce((sum, slice) => sum + slice.gasto, 0);
 
   return (
     <div className={styles.donutWrap}>
@@ -31,14 +31,14 @@ export function CategoryDonut({ categories }: CategoryDonutProps) {
               cx="50%"
               cy="50%"
               data={slices}
-              dataKey="spent"
+              dataKey="gasto"
               innerRadius={58}
-              nameKey="name"
+              nameKey="nome"
               outerRadius={88}
               paddingAngle={2}
             >
               {slices.map((slice) => (
-                <Cell fill={slice.color} key={slice.id} />
+                <Cell fill={slice.cor} key={slice.id} />
               ))}
             </Pie>
             <Tooltip formatter={(value) => formatCurrency(Number(value ?? 0))} />
@@ -48,9 +48,9 @@ export function CategoryDonut({ categories }: CategoryDonutProps) {
       <div className={styles.legend}>
         {slices.map((slice) => (
           <div className={styles.legendItem} key={slice.id}>
-            <span className={styles.legendDot} style={{ background: slice.color }} />
+            <span className={styles.legendDot} style={{ background: slice.cor }} />
             <span>
-              {slice.name} ({Math.round((slice.spent / total) * 100)}%)
+              {slice.nome} ({Math.round((slice.gasto / total) * 100)}%)
             </span>
           </div>
         ))}

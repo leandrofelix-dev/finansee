@@ -4,10 +4,10 @@ import styles from "./dashboard.module.css";
 
 export type WorkflowStep = {
   id: string;
-  label: string;
-  done: boolean;
-  hint?: string;
-  amount?: number;
+  rotulo: string;
+  concluido: boolean;
+  dica?: string;
+  valor?: number;
 };
 
 type PeriodWorkflowProps = {
@@ -46,17 +46,17 @@ export function PeriodWorkflowCard({
         <ol className={styles.workflowList}>
           {steps.map((step) => (
             <li className={styles.workflowItem} key={step.id}>
-              {step.done ? (
+              {step.concluido ? (
                 <CheckCircle2 className={styles.workflowIconDone} size={18} />
               ) : (
                 <Circle className={styles.workflowIconPending} size={18} />
               )}
               <div className={styles.workflowContent}>
-                <strong>{step.label}</strong>
-                {step.hint ? <span>{step.hint}</span> : null}
+                <strong>{step.rotulo}</strong>
+                {step.dica ? <span>{step.dica}</span> : null}
               </div>
-              {step.amount !== undefined ? (
-                <span className={styles.workflowAmount}>{formatCurrency(step.amount)}</span>
+              {step.valor !== undefined ? (
+                <span className={styles.workflowAmount}>{formatCurrency(step.valor)}</span>
               ) : null}
             </li>
           ))}

@@ -9,9 +9,9 @@ import { cn } from "@/lib/utils";
 
 type CategoryOption = {
   id: string;
-  name: string;
-  color: string;
-  icon: string;
+  nome: string;
+  cor: string;
+  icone: string;
 };
 
 export function CategoryMultiSelect({
@@ -59,18 +59,18 @@ export function CategoryMultiSelect({
         {selectedCategories.length > 0 ? (
           <span className="flex min-w-0 flex-1 flex-wrap content-start items-start gap-1.5 text-left text-foreground">
             {selectedCategories.map((category) => {
-              const Icon = getCategoryIcon(category.icon);
+              const Icon = getCategoryIcon(category.icone);
 
               return (
                 <span
                   className="inline-flex shrink-0 items-center gap-1 rounded-full py-0.5 pr-1 pl-2 text-xs font-semibold text-white"
                   key={category.id}
-                  style={{ backgroundColor: category.color ?? "var(--primary)" }}
+                  style={{ backgroundColor: category.cor ?? "var(--primary)" }}
                 >
                   <Icon className="shrink-0" size={12} />
-                  <span>{category.name}</span>
+                  <span>{category.nome}</span>
                   <button
-                    aria-label={`Remover ${category.name}`}
+                    aria-label={`Remover ${category.nome}`}
                     className="rounded-full p-0.5 text-white/90 hover:bg-black/15 hover:text-white"
                     onClick={(event) => removeCategory(category.id, event)}
                     type="button"
@@ -98,7 +98,7 @@ export function CategoryMultiSelect({
       >
         {availableCategories.length > 0 ? (
           availableCategories.map((category) => {
-            const Icon = getCategoryIcon(category.icon);
+            const Icon = getCategoryIcon(category.icone);
 
             return (
               <button
@@ -110,9 +110,9 @@ export function CategoryMultiSelect({
                 <Icon
                   className="shrink-0"
                   size={14}
-                  style={{ color: category.color ?? "var(--primary)" }}
+                  style={{ color: category.cor ?? "var(--primary)" }}
                 />
-                <span>{category.name}</span>
+                <span>{category.nome}</span>
               </button>
             );
           })

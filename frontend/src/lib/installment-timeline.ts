@@ -3,31 +3,31 @@ import type { PaymentMethod } from "@/lib/payment-method";
 
 export type InstallmentTimelineItem = {
   id: string;
-  description: string;
-  totalAmount: number;
-  totalInstallments: number;
-  currentInstallment: number;
-  amountPerInstallment: number;
-  startDate: string;
-  paymentMethod: PaymentMethod;
-  paymentMethodDescription?: string | null;
-  cardId?: string | null;
-  card?: { name: string; color: string; dueDay?: number } | null;
-  category: { name: string; color: string };
-  parcels?: InstallmentParcel[];
+  descricao: string;
+  valorTotal: number;
+  quantidadeParcelas: number;
+  parcelaInicial: number;
+  valorParcela: number;
+  dataInicio: string;
+  formaPagamento: PaymentMethod;
+  descricaoFormaPagamento?: string | null;
+  cartaoId?: string | null;
+  cartao?: { nome: string; cor: string; diaVencimento?: number } | null;
+  categoria: { nome: string; cor: string };
+  parcelas?: InstallmentParcel[];
 };
 
 export type InstallmentSpan = {
   id: string;
-  description: string;
-  paymentMethod: PaymentMethod;
-  paymentMethodDescription?: string | null;
-  card?: { name: string; color: string; dueDay?: number } | null;
-  category: { name: string; color: string };
-  totalAmount: number;
-  amountPerInstallment: number;
-  currentInstallment: number;
-  totalInstallments: number;
+  descricao: string;
+  formaPagamento: PaymentMethod;
+  descricaoFormaPagamento?: string | null;
+  cartao?: { nome: string; cor: string; diaVencimento?: number } | null;
+  categoria: { nome: string; cor: string };
+  valorTotal: number;
+  valorParcela: number;
+  parcelaInicial: number;
+  quantidadeParcelas: number;
   firstMonth: Date;
   lastMonth: Date;
   remainingStart: Date;
@@ -88,33 +88,33 @@ function monthIndex(date: Date) {
 }
 
 export function installmentDueDay(installment: InstallmentTimelineItem) {
-  if (installment.paymentMethod === "CARD" && installment.card?.dueDay) {
-    return installment.card.dueDay;
+  if (installment.formaPagamento === "CARTAO" && installment.cartao?.diaVencimento) {
+    return installment.cartao.diaVencimento;
   }
-  return new Date(installment.startDate).getDate();
+  return new Date(installment.dataInicio).getDate();
 }
 
 export function getInstallmentSpan(installment: InstallmentTimelineItem): InstallmentSpan {
-  const remainingStart = new Date(installment.startDate);
+  const remainingStart = new Date(installment.dataInicio);
   const firstMonth = new Date(remainingStart);
-  firstMonth.setMonth(firstMonth.getMonth() - (installment.currentInstallment - 1));
+  firstMonth.setMonth(firstMonth.getMonth() - (installment.parcelaInicial - 1));
   firstMonth.setDate(1);
 
   const lastMonth = new Date(remainingStart);
-  lastMonth.setMonth(lastMonth.getMonth() + (installment.totalInstallments - installment.currentInstallment));
+  lastMonth.setMonth(lastMonth.getMonth() + (installment.quantidadeParcelas - installment.parcelaInicial));
   lastMonth.setDate(1);
 
   return {
     id: installment.id,
-    description: installment.description,
-    paymentMethod: installment.paymentMethod,
-    paymentMethodDescription: installment.paymentMethodDescription,
-    card: installment.card ?? null,
-    category: installment.category,
-    totalAmount: installment.totalAmount,
-    amountPerInstallment: installment.amountPerInstallment,
-    currentInstallment: installment.currentInstallment,
-    totalInstallments: installment.totalInstallments,
+    descricao: installment.descricao,
+    formaPagamento: installment.formaPagamento,
+    descricaoFormaPagamento: installment.descricaoFormaPagamento,
+    cartao: installment.cartao ?? null,
+    categoria: installment.categoria,
+    valorTotal: installment.valorTotal,
+    valorParcela: installment.valorParcela,
+    parcelaInicial: installment.parcelaInicial,
+    quantidadeParcelas: installment.quantidadeParcelas,
     firstMonth,
     lastMonth,
     remainingStart: new Date(remainingStart.getFullYear(), remainingStart.getMonth(), 1),
@@ -139,7 +139,7 @@ export function getYearMonths(year: number): TimelineMonthColumn[] {
 }
 
 function parcelMonthIndex(parcel: InstallmentParcel) {
-  return parcel.year * 12 + (parcel.month - 1);
+  return parcel.ano * 12 + (parcel.mes - 1);
 }
 
 function findParcelForMonthIndex(parcels: InstallmentParcel[], index: number) {
@@ -159,7 +159,7 @@ function buildSegmentsFromParcels(
 
   for (let index = visibleStart; index <= visibleEnd; index += 1) {
     const parcel = findParcelForMonthIndex(parcels, index);
-    const kind: YearBarSegment["kind"] = parcel?.isPaid ? "paid" : "remaining";
+    const kind: YearBarSegment["kind"] = parcel?.pago ? "paid" : "remaining";
 
     if (currentKind !== kind) {
       if (currentKind !== null && segmentStart <= index - 1) {
@@ -201,7 +201,7 @@ export function layoutInstallmentInYear(
       span,
       visible: false,
       segments: [],
-      progressLabel: `${span.currentInstallment}/${span.totalInstallments}`,
+      progressLabel: `${span.parcelaInicial}/${span.quantidadeParcelas}`,
     };
   }
 
@@ -209,7 +209,7 @@ export function layoutInstallmentInYear(
   const visibleEnd = clampMonthToYear(span.lastMonth, year);
 
   if (parcels.length > 0) {
-    const paidCount = parcels.filter((parcel) => parcel.isPaid).length;
+    const paidCount = parcels.filter((parcel) => parcel.pago).length;
     const remainingCount = parcels.length - paidCount;
 
     return {
@@ -240,8 +240,8 @@ export function layoutInstallmentInYear(
     });
   }
 
-  const paidCount = Math.max(0, span.currentInstallment - 1);
-  const remainingCount = span.totalInstallments - paidCount;
+  const paidCount = Math.max(0, span.parcelaInicial - 1);
+  const remainingCount = span.quantidadeParcelas - paidCount;
 
   return {
     span,
@@ -263,7 +263,7 @@ export function monthlyCommitmentInYear(installments: InstallmentTimelineItem[],
       const lastIndex = monthIndex(span.lastMonth);
 
       if (monthIndexValue >= firstIndex && monthIndexValue <= lastIndex) {
-        total += installment.amountPerInstallment;
+        total += installment.valorParcela;
       }
     }
   }
@@ -274,7 +274,7 @@ export function monthlyCommitmentInYear(installments: InstallmentTimelineItem[],
 export function activeInstallmentsInYear(installments: InstallmentTimelineItem[], year: number) {
   return installments.filter(
     (installment) =>
-      layoutInstallmentInYear(getInstallmentSpan(installment), year, installment.parcels ?? []).visible
+      layoutInstallmentInYear(getInstallmentSpan(installment), year, installment.parcelas ?? []).visible
   ).length;
 }
 

@@ -4,18 +4,21 @@ const prisma = new PrismaClient();
 
 async function main() {
   console.log("Deletando dados antigos...");
-  await prisma.transaction.deleteMany();
-  await prisma.debt.deleteMany();
-  await prisma.fixedExpense.deleteMany();
-  await prisma.installment.deleteMany();
-  await prisma.cardInvoice.deleteMany();
-  await prisma.income.deleteMany();
-  await prisma.card.deleteMany();
-  await prisma.category.deleteMany();
-  await prisma.user.deleteMany();
+  await prisma.movimentacao.deleteMany();
+  await prisma.parcela.deleteMany();
+  await prisma.pagamentoParcela.deleteMany();
+  await prisma.divida.deleteMany();
+  await prisma.pagamentoDespesaFixa.deleteMany();
+  await prisma.despesaFixa.deleteMany();
+  await prisma.compraParcelada.deleteMany();
+  await prisma.faturaCartao.deleteMany();
+  await prisma.entrada.deleteMany();
+  await prisma.cartao.deleteMany();
+  await prisma.categoria.deleteMany();
+  await prisma.usuario.deleteMany();
 
   console.log("Criando usuário padrão...");
-  const user = await prisma.user.create({
+  const user = await prisma.usuario.create({
     data: {
       name: "Usuário Teste",
       email: "teste@example.com",
@@ -24,286 +27,276 @@ async function main() {
   });
 
   console.log("Criando categorias...");
-  const catBills = await prisma.category.create({
-    data: { name: "Contas Fixas", color: "#eebefa", icon: "Home", allocationPercentage: 40.0, userId: user.id },
+  const catBills = await prisma.categoria.create({
+    data: { nome: "Contas Fixas", cor: "#eebefa", icone: "Home", percentualAlocacao: 40.0, usuarioId: user.id },
   });
-  const catFood = await prisma.category.create({
-    data: { name: "Alimentação", color: "#ffc9c9", icon: "Utensils", allocationPercentage: 25.0, userId: user.id },
+  const catFood = await prisma.categoria.create({
+    data: { nome: "Alimentação", cor: "#ffc9c9", icone: "Utensils", percentualAlocacao: 25.0, usuarioId: user.id },
   });
-  const catLeisure = await prisma.category.create({
-    data: { name: "Lazer", color: "#ffd8a8", icon: "Smile", allocationPercentage: 15.0, userId: user.id },
+  const catLeisure = await prisma.categoria.create({
+    data: { nome: "Lazer", cor: "#ffd8a8", icone: "Smile", percentualAlocacao: 15.0, usuarioId: user.id },
   });
-  const catReserve = await prisma.category.create({
-    data: { name: "Investimentos/Reserva", color: "#b2f2bb", icon: "TrendingUp", allocationPercentage: 20.0, userId: user.id },
+  const catReserve = await prisma.categoria.create({
+    data: { nome: "Investimentos/Reserva", cor: "#b2f2bb", icone: "TrendingUp", percentualAlocacao: 20.0, usuarioId: user.id },
   });
-  const catShopping = await prisma.category.create({
-    data: { name: "Compras", color: "#d0ebff", icon: "ShoppingBag", allocationPercentage: 0.0, userId: user.id },
+  const catShopping = await prisma.categoria.create({
+    data: { nome: "Compras", cor: "#d0ebff", icone: "ShoppingBag", percentualAlocacao: 0.0, usuarioId: user.id },
   });
-  const catOthers = await prisma.category.create({
-    data: { name: "Outros", color: "#e9ecef", icon: "DollarSign", allocationPercentage: 0.0, userId: user.id },
+  const catOthers = await prisma.categoria.create({
+    data: { nome: "Outros", cor: "#e9ecef", icone: "DollarSign", percentualAlocacao: 0.0, usuarioId: user.id },
   });
 
   console.log("Criando cartões...");
-  const cardNubank = await prisma.card.create({
+  const cardNubank = await prisma.cartao.create({
     data: {
-      name: "Nubank",
-      limit: 5000.0,
-      closingDay: 5,
-      dueDay: 10,
-      color: "#8a05be",
-      userId: user.id,
+      nome: "Nubank",
+      limite: 5000.0,
+      diaFechamento: 5,
+      diaVencimento: 10,
+      cor: "#8a05be",
+      usuarioId: user.id,
     },
   });
-  const cardXP = await prisma.card.create({
+  const cardXP = await prisma.cartao.create({
     data: {
-      name: "XP Visa Infinite",
-      limit: 10000.0,
-      closingDay: 15,
-      dueDay: 25,
-      color: "#000000",
-      userId: user.id,
+      nome: "XP Visa Infinite",
+      limite: 10000.0,
+      diaFechamento: 15,
+      diaVencimento: 25,
+      cor: "#000000",
+      usuarioId: user.id,
     },
   });
 
-  console.log("Criando receitas...");
-  // Receita principal para gastos comuns
-  await prisma.income.create({
+  console.log("Criando entradas...");
+  await prisma.entrada.create({
     data: {
-      description: "Salário Principal",
-      amount: 5500.0,
-      isRecurring: true,
-      date: new Date("2026-06-01T00:00:00.000Z"),
-      userId: user.id,
+      descricao: "Salário Principal",
+      valor: 5500.0,
+      recorrente: true,
+      data: new Date("2026-06-01T00:00:00.000Z"),
+      usuarioId: user.id,
     },
   });
-  // Receita reservada para investimento
-  await prisma.income.create({
+  await prisma.entrada.create({
     data: {
-      description: "Freelance Design",
-      amount: 1200.0,
-      isRecurring: false,
-      date: new Date("2026-06-05T00:00:00.000Z"),
-      userId: user.id,
+      descricao: "Freelance Design",
+      valor: 1200.0,
+      recorrente: false,
+      data: new Date("2026-06-05T00:00:00.000Z"),
+      usuarioId: user.id,
     },
   });
-  // Outra receita de investimentos
-  await prisma.income.create({
+  await prisma.entrada.create({
     data: {
-      description: "Rendimento FIIs",
-      amount: 300.0,
-      isRecurring: true,
-      date: new Date("2026-06-08T00:00:00.000Z"),
-      userId: user.id,
+      descricao: "Rendimento FIIs",
+      valor: 300.0,
+      recorrente: true,
+      data: new Date("2026-06-08T00:00:00.000Z"),
+      usuarioId: user.id,
     },
   });
 
   console.log("Criando despesas fixas...");
-  await prisma.fixedExpense.create({
+  await prisma.despesaFixa.create({
     data: {
-      description: "Reserva de emergência",
-      amount: 550.0,
-      variationMargin: 0.0,
-      dueDay: 5,
-      categoryId: catReserve.id,
-      startDate: new Date("2026-06-01T00:00:00.000Z"),
-      isEmergencyReserve: true,
-      userId: user.id,
+      descricao: "Reserva de emergência",
+      valor: 550.0,
+      margemVariacao: 0.0,
+      diaVencimento: 5,
+      categoriaId: catReserve.id,
+      dataInicio: new Date("2026-06-01T00:00:00.000Z"),
+      reservaEmergencia: true,
+      usuarioId: user.id,
     },
   });
-  await prisma.fixedExpense.create({
+  await prisma.despesaFixa.create({
     data: {
-      description: "Aluguel & Condomínio",
-      amount: 1600.0,
-      variationMargin: 0.0,
-      dueDay: 10,
-      categoryId: catBills.id,
-      startDate: new Date("2026-06-01T00:00:00.000Z"),
-      userId: user.id,
+      descricao: "Aluguel & Condomínio",
+      valor: 1600.0,
+      margemVariacao: 0.0,
+      diaVencimento: 10,
+      categoriaId: catBills.id,
+      dataInicio: new Date("2026-06-01T00:00:00.000Z"),
+      usuarioId: user.id,
     },
   });
-  await prisma.fixedExpense.create({
+  await prisma.despesaFixa.create({
     data: {
-      description: "Energia Elétrica (Enel)",
-      amount: 180.0,
-      variationMargin: 15.0, // varia +/- 15%
-      dueDay: 15,
-      categoryId: catBills.id,
-      startDate: new Date("2026-06-01T00:00:00.000Z"),
-      userId: user.id,
+      descricao: "Energia Elétrica (Enel)",
+      valor: 180.0,
+      margemVariacao: 15.0,
+      diaVencimento: 15,
+      categoriaId: catBills.id,
+      dataInicio: new Date("2026-06-01T00:00:00.000Z"),
+      usuarioId: user.id,
     },
   });
-  await prisma.fixedExpense.create({
+  await prisma.despesaFixa.create({
     data: {
-      description: "Assinatura Netflix",
-      amount: 55.9,
-      variationMargin: 0.0,
-      dueDay: 20,
-      categoryId: catLeisure.id,
-      startDate: new Date("2026-06-01T00:00:00.000Z"),
-      userId: user.id,
+      descricao: "Assinatura Netflix",
+      valor: 55.9,
+      margemVariacao: 0.0,
+      diaVencimento: 20,
+      categoriaId: catLeisure.id,
+      dataInicio: new Date("2026-06-01T00:00:00.000Z"),
+      usuarioId: user.id,
     },
   });
-  await prisma.fixedExpense.create({
+  await prisma.despesaFixa.create({
     data: {
-      description: "Internet Banda Larga",
-      amount: 120.0,
-      variationMargin: 0.0,
-      dueDay: 8,
-      categoryId: catBills.id,
-      startDate: new Date("2026-06-01T00:00:00.000Z"),
-      userId: user.id,
+      descricao: "Internet Banda Larga",
+      valor: 120.0,
+      margemVariacao: 0.0,
+      diaVencimento: 8,
+      categoriaId: catBills.id,
+      dataInicio: new Date("2026-06-01T00:00:00.000Z"),
+      usuarioId: user.id,
     },
   });
 
   console.log("Criando dívidas...");
-  await prisma.debt.create({
+  await prisma.divida.create({
     data: {
-      description: "IPTU",
-      amount: 210.0,
-      isRecurring: true,
-      date: new Date("2026-06-01T00:00:00.000Z"),
-      dueDay: 12,
-      categoryId: catBills.id,
-      userId: user.id,
+      descricao: "IPTU",
+      valor: 210.0,
+      recorrente: true,
+      data: new Date("2026-06-01T00:00:00.000Z"),
+      diaVencimento: 12,
+      categoriaId: catBills.id,
+      usuarioId: user.id,
     },
   });
-  await prisma.debt.create({
+  await prisma.divida.create({
     data: {
-      description: "Consulta médica parcelada fora do cartão",
-      amount: 320.0,
-      isRecurring: false,
-      date: new Date("2026-06-18T00:00:00.000Z"),
-      categoryId: catOthers.id,
-      userId: user.id,
-    },
-  });
-
-  console.log("Criando parcelamentos...");
-  const instLaptop = await prisma.installment.create({
-    data: {
-      description: "Notebook MacBook Air",
-      totalAmount: 6000.0,
-      totalInstallments: 10,
-      currentInstallment: 3,
-      amountPerInstallment: 600.0,
-      startDate: new Date("2026-04-10T00:00:00.000Z"),
-      paymentMethod: "CARD",
-      paymentMethodDescription: "Fatura do cartão Nubank",
-      cardId: cardNubank.id,
-      categoryId: catShopping.id,
-      userId: user.id,
+      descricao: "Consulta médica parcelada fora do cartão",
+      valor: 320.0,
+      recorrente: false,
+      data: new Date("2026-06-18T00:00:00.000Z"),
+      categoriaId: catOthers.id,
+      usuarioId: user.id,
     },
   });
 
-  const instGym = await prisma.installment.create({
+  console.log("Criando compras parceladas...");
+  const instLaptop = await prisma.compraParcelada.create({
     data: {
-      description: "Plano Anual Academia",
-      totalAmount: 1200.0,
-      totalInstallments: 12,
-      currentInstallment: 6,
-      amountPerInstallment: 100.0,
-      startDate: new Date("2026-01-15T00:00:00.000Z"),
-      paymentMethod: "CASH",
-      paymentMethodDescription: "Débito automático na conta corrente",
-      categoryId: catOthers.id,
-      userId: user.id,
+      descricao: "Notebook MacBook Air",
+      valorTotal: 6000.0,
+      quantidadeParcelas: 10,
+      parcelaInicial: 3,
+      valorParcela: 600.0,
+      dataInicio: new Date("2026-04-10T00:00:00.000Z"),
+      formaPagamento: "CARTAO",
+      descricaoFormaPagamento: "Fatura do cartão Nubank",
+      cartaoId: cardNubank.id,
+      categoriaId: catShopping.id,
+      usuarioId: user.id,
     },
   });
 
-  console.log("Criando transações reais...");
-  // Transações de débito / conta corrente normais
-  await prisma.transaction.create({
+  const instGym = await prisma.compraParcelada.create({
     data: {
-      description: "Supermercado Extra",
-      amount: 245.5,
-      type: "OUTFLOW",
-      date: new Date("2026-06-03T14:30:00.000Z"),
-      categoryId: catFood.id,
-      userId: user.id,
-    },
-  });
-  await prisma.transaction.create({
-    data: {
-      description: "Jantar Pizzaria",
-      amount: 110.0,
-      type: "OUTFLOW",
-      date: new Date("2026-06-06T20:00:00.000Z"),
-      categoryId: catFood.id,
-      userId: user.id,
-    },
-  });
-  await prisma.transaction.create({
-    data: {
-      description: "Uber Cinema",
-      amount: 35.0,
-      type: "OUTFLOW",
-      date: new Date("2026-06-07T18:15:00.000Z"),
-      categoryId: catLeisure.id,
-      userId: user.id,
+      descricao: "Plano Anual Academia",
+      valorTotal: 1200.0,
+      quantidadeParcelas: 12,
+      parcelaInicial: 6,
+      valorParcela: 100.0,
+      dataInicio: new Date("2026-01-15T00:00:00.000Z"),
+      formaPagamento: "DINHEIRO",
+      descricaoFormaPagamento: "Débito automático na conta corrente",
+      categoriaId: catOthers.id,
+      usuarioId: user.id,
     },
   });
 
-  // Transações do cartão de crédito (Nubank - Fatura de Junho)
-  await prisma.transaction.create({
+  console.log("Criando movimentações...");
+  await prisma.movimentacao.create({
     data: {
-      description: "Notebook MacBook Air (Parcela 3/10)",
-      amount: 600.0,
-      type: "OUTFLOW",
-      date: new Date("2026-06-10T12:00:00.000Z"), // cai na fatura
-      categoryId: catShopping.id,
-      cardId: cardNubank.id,
-      installmentId: instLaptop.id,
-      userId: user.id,
+      descricao: "Supermercado Extra",
+      valor: 245.5,
+      tipo: "SAIDA",
+      data: new Date("2026-06-03T14:30:00.000Z"),
+      categoriaId: catFood.id,
+      usuarioId: user.id,
     },
   });
-  await prisma.transaction.create({
+  await prisma.movimentacao.create({
     data: {
-      description: "Restaurante Japonês",
-      amount: 150.0,
-      type: "OUTFLOW",
-      date: new Date("2026-06-02T21:30:00.000Z"), // antes do fechamento dia 5
-      categoryId: catFood.id,
-      cardId: cardNubank.id,
-      userId: user.id,
+      descricao: "Jantar Pizzaria",
+      valor: 110.0,
+      tipo: "SAIDA",
+      data: new Date("2026-06-06T20:00:00.000Z"),
+      categoriaId: catFood.id,
+      usuarioId: user.id,
+    },
+  });
+  await prisma.movimentacao.create({
+    data: {
+      descricao: "Uber Cinema",
+      valor: 35.0,
+      tipo: "SAIDA",
+      data: new Date("2026-06-07T18:15:00.000Z"),
+      categoriaId: catLeisure.id,
+      usuarioId: user.id,
+    },
+  });
+  await prisma.movimentacao.create({
+    data: {
+      descricao: "Notebook MacBook Air (Parcela 3/10)",
+      valor: 600.0,
+      tipo: "SAIDA",
+      data: new Date("2026-06-10T12:00:00.000Z"),
+      categoriaId: catShopping.id,
+      cartaoId: cardNubank.id,
+      compraParceladaId: instLaptop.id,
+      usuarioId: user.id,
+    },
+  });
+  await prisma.movimentacao.create({
+    data: {
+      descricao: "Restaurante Japonês",
+      valor: 150.0,
+      tipo: "SAIDA",
+      data: new Date("2026-06-02T21:30:00.000Z"),
+      categoriaId: catFood.id,
+      cartaoId: cardNubank.id,
+      usuarioId: user.id,
+    },
+  });
+  await prisma.movimentacao.create({
+    data: {
+      descricao: "Plano Anual Academia (Parcela 6/12)",
+      valor: 100.0,
+      tipo: "SAIDA",
+      data: new Date("2026-06-15T09:00:00.000Z"),
+      categoriaId: catOthers.id,
+      compraParceladaId: instGym.id,
+      usuarioId: user.id,
     },
   });
 
-  // Transações do cartão XP (Fatura de Junho - vence dia 25, fecha dia 15)
-  await prisma.transaction.create({
+  console.log("Criando faturas...");
+  await prisma.faturaCartao.create({
     data: {
-      description: "Plano Anual Academia (Parcela 6/12)",
-      amount: 100.0,
-      type: "OUTFLOW",
-      date: new Date("2026-06-15T09:00:00.000Z"),
-      categoryId: catOthers.id,
-      installmentId: instGym.id,
-      userId: user.id,
-    },
-  });
-
-  console.log("Criando valores reais de faturas...");
-  // Cadastrar a fatura real fechada de Nubank em Maio
-  await prisma.cardInvoice.create({
-    data: {
-      cardId: cardNubank.id,
-      month: 5,
-      year: 2026,
-      realAmount: 750.0,
+      cartaoId: cardNubank.id,
+      mes: 5,
+      ano: 2026,
+      valorReal: 750.0,
       status: "PAGA",
-      userId: user.id,
+      usuarioId: user.id,
     },
   });
-  // Cadastrar a fatura estimada/real para Nubank em Junho
-  await prisma.cardInvoice.create({
+  await prisma.faturaCartao.create({
     data: {
-      cardId: cardNubank.id,
-      month: 6,
-      year: 2026,
-      expectedAmount: 600.0,
-      realAmount: 750.0,
-      realAmountOverridden: true,
+      cartaoId: cardNubank.id,
+      mes: 6,
+      ano: 2026,
+      valorEsperado: 600.0,
+      valorReal: 750.0,
+      valorRealManual: true,
       status: "FECHADA",
-      userId: user.id,
+      usuarioId: user.id,
     },
   });
 

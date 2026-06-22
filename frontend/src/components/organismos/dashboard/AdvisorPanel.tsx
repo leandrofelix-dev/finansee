@@ -6,15 +6,15 @@ import { Card, CardContent } from "@/components/atoms/card";
 import { formatCurrency } from "@/lib/format";
 
 type AdvisorPanelProps = {
-  healthyDailySpend: number;
-  daysRemaining: number;
+  gastoDiarioSaudavel: number;
+  diasRestantes: number;
   onShowCategories?: () => void;
   onShowCashflow?: () => void;
 };
 
 export function AdvisorPanel({
-  healthyDailySpend,
-  daysRemaining,
+  gastoDiarioSaudavel,
+  diasRestantes,
   onShowCategories,
   onShowCashflow,
 }: AdvisorPanelProps) {
@@ -27,7 +27,7 @@ export function AdvisorPanel({
           seus dados reais.
         </p>
         <div className="rounded-lg border border-border bg-muted/40 px-4 py-3 text-sm font-medium text-foreground">
-          Gasto diário saudável: {formatCurrency(healthyDailySpend)} · {daysRemaining} dias restantes
+          Gasto diário saudável: {formatCurrency(gastoDiarioSaudavel)} · {diasRestantes} dias restantes
         </div>
         <div className="flex flex-wrap gap-2">
           <Button onClick={onShowCategories} type="button" variant="secondary">

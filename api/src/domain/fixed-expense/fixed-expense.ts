@@ -1,93 +1,80 @@
-export type ExpenseRecurrenceType = "WEEKLY" | "BIWEEKLY" | "MONTHLY" | "YEARLY";
+import type { TipoRecorrencia } from "@prisma/client";
+import {
+  dueDayFromRecurrenceDay,
+  normalizeRecurrenceType,
+  validateRecurrenceSchedule,
+  type ActiveRecurrenceType,
+} from "../recurrence/recurrence.js";
+
+export type ExpenseRecurrenceType = ActiveRecurrenceType;
 
 type FixedExpensePayload = {
-  description?: string;
-  amount?: string | number;
-  variationMargin?: string | number;
-  recurrenceType?: string;
+  descricao?: string;
+  valor?: string | number;
+  margemVariacao?: string | number;
+  tipoRecorrencia?: string;
+  diaRecorrencia?: string | number;
   recurrenceDay?: string | number;
+  mesRecorrencia?: string | number;
   recurrenceMonth?: string | number;
-  categoryId?: string;
-  startDate?: string;
-  endDate?: string;
-  isActive?: string | boolean;
-  isEmergencyReserve?: string | boolean;
+  categoriaId?: string;
+  dataInicio?: string;
+  dataFim?: string;
+  ativo?: string | boolean;
+  reservaEmergencia?: string | boolean;
 };
-
-function toInt(value: string | number | undefined) {
-  if (value === undefined || value === "") return null;
-  return Number.parseInt(String(value), 10);
-}
 
 function dateFromParts(year: number, month: number, day: number) {
   return new Date(year, month - 1, day, 12, 0, 0, 0);
 }
 
 export function buildFixedExpenseData(body: FixedExpensePayload) {
-  const { description, amount, categoryId } = body;
+  const { descricao, valor, categoriaId } = body;
 
-  if (!description || amount === undefined || !categoryId) {
+  if (!descricao || valor === undefined || !categoriaId) {
     throw new Error("Missing required fields");
   }
 
   const now = new Date();
-  const recurrenceType = (body.recurrenceType || "MONTHLY") as ExpenseRecurrenceType;
-  const recurrenceDay = toInt(body.recurrenceDay);
-  let recurrenceMonth = toInt(body.recurrenceMonth);
+  const tipoRecorrencia = normalizeRecurrenceType(body.tipoRecorrencia, "MENSAL") as ActiveRecurrenceType;
+  const schedule = validateRecurrenceSchedule({
+    tipoRecorrencia,
+    diaRecorrencia: body.diaRecorrencia ?? body.recurrenceDay,
+    mesRecorrencia: body.mesRecorrencia ?? body.recurrenceMonth,
+  });
+  const { diaRecorrencia, mesRecorrencia } = schedule;
 
-  if (recurrenceType === "WEEKLY") {
-    if (recurrenceDay === null || recurrenceDay < 0 || recurrenceDay > 6) {
-      throw new Error("Invalid recurrence day");
-    }
-  } else if (recurrenceType === "BIWEEKLY" || recurrenceType === "MONTHLY") {
-    if (recurrenceDay === null || recurrenceDay < 1 || recurrenceDay > 31) {
-      throw new Error("Invalid recurrence day");
-    }
-  } else if (recurrenceType === "YEARLY") {
-    if (
-      recurrenceDay === null ||
-      recurrenceDay < 1 ||
-      recurrenceDay > 31 ||
-      recurrenceMonth === null ||
-      recurrenceMonth < 1 ||
-      recurrenceMonth > 12
-    ) {
-      throw new Error("Invalid yearly recurrence");
-    }
-  } else {
-    throw new Error("Invalid recurrence type");
-  }
+  const dataInicio =
+    body.dataInicio ||
+    (tipoRecorrencia === "ANUAL"
+      ? dateFromParts(
+          now.getFullYear(),
+          mesRecorrencia ?? now.getMonth() + 1,
+          diaRecorrencia ?? now.getDate()
+        ).toISOString()
+      : dateFromParts(now.getFullYear(), now.getMonth() + 1, diaRecorrencia ?? now.getDate()).toISOString());
 
-  if (recurrenceType !== "YEARLY") {
-    recurrenceMonth = null;
-  }
-
-  const startDate =
-    body.startDate ||
-    (recurrenceType === "YEARLY"
-      ? dateFromParts(now.getFullYear(), recurrenceMonth ?? now.getMonth() + 1, recurrenceDay ?? now.getDate()).toISOString()
-      : dateFromParts(now.getFullYear(), now.getMonth() + 1, recurrenceDay ?? now.getDate()).toISOString());
-
-  const dueDay = recurrenceType === "WEEKLY" ? 1 : recurrenceDay ?? 1;
+  // diaVencimento is kept in DB for legacy queries/sorting; always synced from diaRecorrencia on write.
+  const diaVencimento = dueDayFromRecurrenceDay(tipoRecorrencia, diaRecorrencia);
 
   return {
-    description,
-    amount: Number.parseFloat(String(amount)),
-    variationMargin:
-      body.variationMargin !== undefined && body.variationMargin !== ""
-        ? Number.parseFloat(String(body.variationMargin))
+    descricao,
+    valor: Number.parseFloat(String(valor)),
+    margemVariacao:
+      body.margemVariacao !== undefined && body.margemVariacao !== ""
+        ? Number.parseFloat(String(body.margemVariacao))
         : 0,
-    dueDay,
-    recurrenceType,
-    recurrenceDay,
-    recurrenceMonth,
-    categoryId,
-    startDate: new Date(startDate),
-    endDate: body.endDate ? new Date(body.endDate) : null,
-    isActive: body.isActive !== undefined ? body.isActive === true || body.isActive === "true" : true,
-    isEmergencyReserve:
-      body.isEmergencyReserve !== undefined
-        ? body.isEmergencyReserve === true || body.isEmergencyReserve === "true"
+    diaVencimento,
+    tipoRecorrencia: tipoRecorrencia as TipoRecorrencia,
+    diaRecorrencia,
+    mesRecorrencia,
+    categoriaId,
+    dataInicio: new Date(dataInicio),
+    dataFim: body.dataFim ? new Date(body.dataFim) : null,
+    ativo: body.ativo !== undefined ? body.ativo === true || body.ativo === "true" : true,
+    reservaEmergencia:
+      body.reservaEmergencia !== undefined
+        ? body.reservaEmergencia === true || body.reservaEmergencia === "true"
         : false,
   };
 }

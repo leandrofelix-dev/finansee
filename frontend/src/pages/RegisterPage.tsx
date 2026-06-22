@@ -2,7 +2,7 @@ import { useState } from "react";
 import { Link } from "react-router-dom";
 import { Camera } from "lucide-react";
 import { authClient } from "@/lib/auth-client";
-import { apiUpload } from "@/lib/api-helpers";
+import { apiUpload } from "@/lib/api-client";
 import { notify } from "@/components/organismos/AppToast";
 import { Card, CardHeader, CardTitle, CardDescription, CardContent, CardFooter } from "@/components/atoms/card";
 import { Input } from "@/components/atoms/input";

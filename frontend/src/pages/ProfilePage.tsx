@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { Camera, CalendarRange, Loader2, LogOut, User } from "lucide-react";
 import { authClient } from "@/lib/auth-client";
-import { apiFetchJson, apiUpload, resolveAssetUrl } from "@/lib/api-helpers";
+import { apiFetchJson, apiUpload, resolveAssetUrl } from "@/lib/api-client";
 import { notify } from "@/components/organismos/AppToast";
 import { Button } from "@/components/atoms/Button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/atoms/card";

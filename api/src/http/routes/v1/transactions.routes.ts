@@ -4,7 +4,9 @@ import { transactionLinks } from "../../hateoas/resources.js";
 import { collectionResponse, resourceResponse } from "../../hateoas/types.js";
 import { requireAuth } from "../../middleware/require-auth.js";
 import { AppError } from "../../middleware/error-handler.js";
+import { createMovimentacaoSchema, updateMovimentacaoSchema } from "../../schemas/movimentacao.schema.js";
 import { asyncHandler, optionalId, paramId, serialize, toBool } from "../../utils/helpers.js";
+import { parseBody } from "../../utils/validate.js";
 import { getQueryString, getQueryStringList, categoryIdFilter, textContains } from "../../utils/collection-filters.js";
 
 export const transactionsRouter = Router();
@@ -20,25 +22,25 @@ transactionsRouter.get(
     const categoryIds = getQueryStringList(req, "categoryId");
     const cardId = getQueryString(req, "cardId");
 
-    const transactions = await prisma.transaction.findMany({
+    const transactions = await prisma.movimentacao.findMany({
       where: {
-        userId: req.user!.id,
-        ...(miscOnly ? { installmentId: null } : {}),
-        ...(type ? { type: type as "INFLOW" | "OUTFLOW" } : {}),
+        usuarioId: req.user!.id,
+        ...(miscOnly ? { compraParceladaId: null } : {}),
+        ...(type ? { tipo: type as "ENTRADA" | "SAIDA" } : {}),
         ...categoryIdFilter(categoryIds),
-        ...(cardId ? { cardId } : {}),
+        ...(cardId ? { cartaoId: cardId } : {}),
         ...(q
           ? {
               OR: [
-                { description: textContains(q) },
-                { category: { name: textContains(q) } },
-                { card: { name: textContains(q) } },
+                { descricao: textContains(q) },
+                { categoria: { nome: textContains(q) } },
+                { cartao: { nome: textContains(q) } },
               ],
             }
           : {}),
       },
-      orderBy: { date: "desc" },
-      include: { category: true, card: true },
+      orderBy: { data: "desc" },
+      include: { categoria: true, cartao: true },
     });
     res.json(
       collectionResponse(serialize(transactions), transactionLinks(), { count: transactions.length })
@@ -46,26 +48,41 @@ transactionsRouter.get(
   })
 );
 
+const MOVIMENTACAO_TIPO: Record<string, "ENTRADA" | "SAIDA"> = {
+  ENTRADA: "ENTRADA",
+  SAIDA: "SAIDA",
+  INCOME: "ENTRADA",
+  EXPENSE: "SAIDA",
+};
+
+function normalizeMovimentacaoTipo(tipo: string) {
+  const normalized = MOVIMENTACAO_TIPO[tipo.toUpperCase()];
+  if (!normalized) {
+    throw new AppError(400, "Invalid transaction type");
+  }
+  return normalized;
+}
+
 transactionsRouter.post(
   "/",
   asyncHandler(async (req, res) => {
-    const { description, amount, date, type, categoryId, cardId, installmentId } = req.body;
-    if (!description || amount === undefined || !date || !type) {
-      throw new AppError(400, "Missing required fields");
-    }
-    if (installmentId) {
+    const { descricao, valor, data, tipo, categoriaId, cartaoId, compraParceladaId } = parseBody(
+      createMovimentacaoSchema,
+      req.body
+    );
+    if (compraParceladaId) {
       throw new AppError(400, "Misc transactions cannot be linked to installments");
     }
-    const transaction = await prisma.transaction.create({
+    const transaction = await prisma.movimentacao.create({
       data: {
-        userId: req.user!.id,
-        description,
-        amount: Number.parseFloat(String(amount)),
-        date: new Date(date),
-        type,
-        categoryId: optionalId(categoryId),
-        cardId: optionalId(cardId),
-        installmentId: null,
+        usuarioId: req.user!.id,
+        descricao,
+        valor: Number.parseFloat(String(valor)),
+        data: new Date(data),
+        tipo: normalizeMovimentacaoTipo(tipo),
+        categoriaId: optionalId(categoriaId),
+        cartaoId: optionalId(cartaoId),
+        compraParceladaId: null,
       },
     });
     res.status(201).json(resourceResponse(serialize(transaction), transactionLinks(transaction.id)));
@@ -75,23 +92,23 @@ transactionsRouter.post(
 transactionsRouter.put(
   "/:id",
   asyncHandler(async (req, res) => {
-    const { description, amount, date, type, categoryId, cardId, installmentId } = req.body;
-    if (!description || amount === undefined || !date || !type) {
-      throw new AppError(400, "Missing required fields");
-    }
-    if (installmentId) {
+    const { descricao, valor, data, tipo, categoriaId, cartaoId, compraParceladaId } = parseBody(
+      updateMovimentacaoSchema,
+      req.body
+    );
+    if (compraParceladaId) {
       throw new AppError(400, "Misc transactions cannot be linked to installments");
     }
-    const transaction = await prisma.transaction.update({
-      where: { id: paramId(req.params.id), userId: req.user!.id },
+    const transaction = await prisma.movimentacao.update({
+      where: { id: paramId(req.params.id), usuarioId: req.user!.id },
       data: {
-        description,
-        amount: Number.parseFloat(String(amount)),
-        date: new Date(date),
-        type,
-        categoryId: optionalId(categoryId),
-        cardId: optionalId(cardId),
-        installmentId: null,
+        descricao,
+        valor: Number.parseFloat(String(valor)),
+        data: new Date(data),
+        tipo: normalizeMovimentacaoTipo(tipo),
+        categoriaId: optionalId(categoriaId),
+        cartaoId: optionalId(cartaoId),
+        compraParceladaId: null,
       },
     });
     res.json(resourceResponse(serialize(transaction), transactionLinks(transaction.id)));
@@ -101,7 +118,7 @@ transactionsRouter.put(
 transactionsRouter.delete(
   "/:id",
   asyncHandler(async (req, res) => {
-    await prisma.transaction.delete({ where: { id: paramId(req.params.id), userId: req.user!.id } });
+    await prisma.movimentacao.delete({ where: { id: paramId(req.params.id), usuarioId: req.user!.id } });
     res.json(resourceResponse({ success: true }, transactionLinks()));
   })
 );

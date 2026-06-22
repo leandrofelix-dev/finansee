@@ -1,4 +1,5 @@
 import { API } from "../../hateoas/resources.js";
+import { openapiSchemas } from "./openapi-schemas.js";
 
 export const openapiSpec = {
   openapi: "3.1.0",
@@ -103,6 +104,7 @@ export const openapiSpec = {
     "/upload": { post: { tags: ["Upload"], summary: "Upload file (multipart field: file)" } },
   },
   components: {
+    schemas: openapiSchemas,
     securitySchemes: {
       cookieAuth: { type: "apiKey", in: "cookie", name: "better-auth.session_token" },
     },

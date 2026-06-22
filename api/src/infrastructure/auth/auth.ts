@@ -6,6 +6,9 @@ import { prisma } from "../prisma/client.js";
 const env = getEnv();
 
 export const auth = betterAuth({
+  user: {
+    modelName: "usuario",
+  },
   database: prismaAdapter(prisma, {
     provider: "postgresql",
   }),

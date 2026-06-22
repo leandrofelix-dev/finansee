@@ -1,3 +1,4 @@
+import { Prisma } from "@prisma/client";
 import type { NextFunction, Request, Response } from "express";
 
 type AsyncRoute = (req: Request, res: Response, next: NextFunction) => Promise<unknown>;
@@ -27,6 +28,10 @@ export function paramId(value: string | string[]) {
 
 export function serialize<T>(value: T): T {
   return JSON.parse(
-    JSON.stringify(value, (_key, current) => (current instanceof Date ? current.toISOString() : current))
+    JSON.stringify(value, (_key, current) => {
+      if (current instanceof Date) return current.toISOString();
+      if (Prisma.Decimal.isDecimal(current)) return current.toNumber();
+      return current;
+    })
   ) as T;
 }

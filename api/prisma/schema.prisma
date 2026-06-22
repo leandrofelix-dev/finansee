@@ -7,219 +7,295 @@ generator client {
   provider = "prisma-client-js"
 }
 
-enum InvoiceStatus {
+enum StatusFatura {
   ABERTA
   FECHADA
   PAGA
 }
 
-enum PaymentMethod {
-  CASH
-  CARD
+enum FormaPagamento {
+  DINHEIRO
+  CARTAO
+}
+
+enum TipoRecorrencia {
+  NENHUMA
+  SEMANAL
+  QUINZENAL
+  MENSAL
+  ANUAL
+}
+
+enum TipoMovimentacao {
+  ENTRADA
+  SAIDA
 }
 
 // -------------------------------------------------
-// Usuário
+// Autenticação (better-auth)
 // -------------------------------------------------
-model User {
-  id            String    @id @default(uuid())
-  name          String
-  email         String    @unique
-  emailVerified Boolean   @default(false)
-  image         String?
-  financialPeriodStartDay Int @default(1)
-  createdAt     DateTime  @default(now())
-  updatedAt     DateTime  @updatedAt
-  sessions      Session[]
-  accounts      Account[]
+model Usuario {
+  id                      String    @id @default(uuid())
+  name                    String
+  email                   String    @unique
+  emailVerified           Boolean   @default(false)
+  image                   String?
+  financialPeriodStartDay Int       @default(1)
+  createdAt               DateTime  @default(now())
+  updatedAt               DateTime  @updatedAt
+  sessions                Session[]
+  accounts                Account[]
 
-  // relações (opcional)
-  categories    Category[]
-  cards         Card[]
-  incomes       Income[]
-  fixedExpenses FixedExpense[]
-  debts         Debt[]
-  installments  Installment[]
-  transactions  Transaction[]
-  cardInvoices  CardInvoice[] @relation("UserCardInvoices")
+  categorias         Categoria[]
+  cartoes            Cartao[]
+  entradas           Entrada[]
+  despesasFixas      DespesaFixa[]
+  dividas            Divida[]
+  comprasParceladas  CompraParcelada[]
+  movimentacoes      Movimentacao[]
+  faturasCartao      FaturaCartao[] @relation("UsuarioFaturasCartao")
 
   @@map("user")
 }
 
-model Category {
+model Categoria {
   id                   String   @id @default(uuid())
-  name                 String   @unique
-  color                String   // Hex or color name (e.g., "#FFD8D8", "blue", "gray")
-  icon                 String   // Lucide icon name (e.g., "ShoppingBag", "Utensils")
-  allocationPercentage Float?
-  maxLimit             Float?
-  userId               String
-  user                 User     @relation(fields: [userId], references: [id])
-  fixedExpenses        FixedExpense[]
-  installments         Installment[]
-  transactions         Transaction[]
-  debts                Debt[]
-  createdAt            DateTime @default(now())
-  updatedAt            DateTime @updatedAt
+  nome                 String
+  cor                  String
+  icone                String
+  percentualAlocacao   Float?   @map("percentual_alocacao")
+  limiteMaximo         Float?   @map("limite_maximo")
+  usuarioId            String   @map("usuario_id")
+  usuario              Usuario  @relation(fields: [usuarioId], references: [id])
+  despesasFixas        DespesaFixa[]
+  comprasParceladas    CompraParcelada[]
+  movimentacoes        Movimentacao[]
+  dividas              Divida[]
+  criadoEm             DateTime @default(now()) @map("criado_em")
+  atualizadoEm         DateTime @updatedAt @map("atualizado_em")
+
+  @@unique([usuarioId, nome])
+  @@index([usuarioId])
+  @@map("categoria")
 }
 
-model Card {
+model Cartao {
+  id                String   @id @default(uuid())
+  nome              String   @map("nome")
+  limite            Float    @map("limite")
+  diaFechamento     Int      @map("dia_fechamento")
+  diaVencimento     Int      @map("dia_vencimento")
+  cor               String   @map("cor")
+  usuarioId         String   @map("usuario_id")
+  usuario           Usuario  @relation(fields: [usuarioId], references: [id])
+  comprasParceladas CompraParcelada[]
+  faturas           FaturaCartao[]
+  movimentacoes     Movimentacao[]
+  criadoEm          DateTime @default(now()) @map("criado_em")
+  atualizadoEm      DateTime @updatedAt @map("atualizado_em")
+
+  @@index([usuarioId])
+  @@map("cartao")
+}
+
+model FaturaCartao {
+  id                        String        @id @default(uuid())
+  cartaoId                  String        @map("cartao_id")
+  cartao                    Cartao        @relation(fields: [cartaoId], references: [id], onDelete: Cascade)
+  usuarioId                 String        @map("usuario_id")
+  usuario                   Usuario       @relation("UsuarioFaturasCartao", fields: [usuarioId], references: [id])
+  mes                       Int           @map("mes")
+  ano                       Int           @map("ano")
+  valorReal                 Float         @map("valor_real")
+  valorEsperado             Float?        @map("valor_esperado")
+  valorRealManual           Boolean       @default(false) @map("valor_real_manual")
+  valorEsperadoAtualizadoEm DateTime?     @map("valor_esperado_atualizado_em")
+  status                    StatusFatura  @default(ABERTA) @map("status")
+  parcelas                  Parcela[]
+  criadoEm                  DateTime      @default(now()) @map("criado_em")
+  atualizadoEm              DateTime      @updatedAt @map("atualizado_em")
+
+  @@unique([cartaoId, mes, ano])
+  @@index([usuarioId, mes, ano])
+  @@map("fatura_cartao")
+}
+
+model Entrada {
+  id                     String           @id @default(uuid())
+  descricao              String           @map("descricao")
+  observacoes            String?          @map("observacoes")
+  valor                  Decimal          @db.Decimal(15, 2) @map("valor")
+  recorrente             Boolean          @default(false) @map("recorrente")
+  tipoRecorrencia        TipoRecorrencia  @default(NENHUMA) @map("tipo_recorrencia")
+  diaRecorrencia         Int?             @map("dia_recorrencia")
+  mesRecorrencia         Int?             @map("mes_recorrencia")
+  data                   DateTime         @map("data")
+  dataFim                DateTime?        @map("data_fim")
+  quantidadeRecorrencias Int?             @map("quantidade_recorrencias")
+  usuarioId              String           @map("usuario_id")
+  usuario                Usuario          @relation(fields: [usuarioId], references: [id])
+  criadoEm               DateTime         @default(now()) @map("criado_em")
+  atualizadoEm           DateTime         @updatedAt @map("atualizado_em")
+
+  @@index([usuarioId, data])
+  @@map("entrada")
+}
+
+model DespesaFixa {
+  id                 String                @id @default(uuid())
+  descricao          String                @map("descricao")
+  valor              Float                 @map("valor")
+  margemVariacao     Float                 @default(0.0) @map("margem_variacao")
+  diaVencimento      Int                   @map("dia_vencimento")
+  tipoRecorrencia    TipoRecorrencia       @default(MENSAL) @map("tipo_recorrencia")
+  diaRecorrencia     Int?                  @map("dia_recorrencia")
+  mesRecorrencia     Int?                  @map("mes_recorrencia")
+  categoriaId        String                @map("categoria_id")
+  categoria          Categoria             @relation(fields: [categoriaId], references: [id])
+  pagamentos         PagamentoDespesaFixa[]
+  dataInicio         DateTime              @map("data_inicio")
+  dataFim            DateTime?             @map("data_fim")
+  ativo              Boolean               @default(true) @map("ativo")
+  reservaEmergencia  Boolean               @default(false) @map("reserva_emergencia")
+  usuarioId          String                @map("usuario_id")
+  usuario            Usuario               @relation(fields: [usuarioId], references: [id])
+  criadoEm           DateTime              @default(now()) @map("criado_em")
+  atualizadoEm       DateTime              @updatedAt @map("atualizado_em")
+
+  @@index([usuarioId])
+  @@map("despesa_fixa")
+}
+
+model PagamentoDespesaFixa {
+  id            String      @id @default(uuid())
+  despesaFixaId String      @map("despesa_fixa_id")
+  despesaFixa   DespesaFixa @relation(fields: [despesaFixaId], references: [id], onDelete: Cascade)
+  mes           Int         @map("mes")
+  ano           Int         @map("ano")
+  pago          Boolean     @default(false) @map("pago")
+  pagoEm        DateTime?   @map("pago_em")
+  criadoEm      DateTime    @default(now()) @map("criado_em")
+  atualizadoEm  DateTime    @updatedAt @map("atualizado_em")
+
+  @@unique([despesaFixaId, mes, ano])
+  @@index([mes, ano])
+  @@map("pagamento_despesa_fixa")
+}
+
+model Divida {
+  id              String     @id @default(uuid())
+  descricao       String     @map("descricao")
+  valor           Float      @map("valor")
+  recorrente      Boolean    @default(false) @map("recorrente")
+  data            DateTime   @map("data")
+  diaVencimento   Int?       @map("dia_vencimento")
+  categoriaId     String?    @map("categoria_id")
+  categoria       Categoria? @relation(fields: [categoriaId], references: [id], onDelete: SetNull)
+  dataFim         DateTime?  @map("data_fim")
+  pago            Boolean    @default(false) @map("pago")
+  usuarioId       String     @map("usuario_id")
+  usuario         Usuario    @relation(fields: [usuarioId], references: [id])
+  pagamentos      PagamentoDivida[]
+  criadoEm        DateTime   @default(now()) @map("criado_em")
+  atualizadoEm    DateTime   @updatedAt @map("atualizado_em")
+
+  @@index([usuarioId, data])
+  @@map("divida")
+}
+
+model PagamentoDivida {
   id           String   @id @default(uuid())
-  name         String
-  limit        Float
-  closingDay   Int      // Day of month the invoice closes (e.g. 5)
-  dueDay       Int      // Day of month the invoice is due (e.g. 10)
-  color        String   // Hex or color name for the card visual representation
-  userId       String
-  user         User     @relation(fields: [userId], references: [id])
-  installments Installment[]
-  invoices     CardInvoice[]
-  transactions Transaction[]
-  createdAt    DateTime @default(now())
-  updatedAt    DateTime @updatedAt
+  dividaId     String   @map("divida_id")
+  divida       Divida   @relation(fields: [dividaId], references: [id], onDelete: Cascade)
+  mes          Int      @map("mes")
+  ano          Int      @map("ano")
+  pago         Boolean  @default(false) @map("pago")
+  pagoEm       DateTime? @map("pago_em")
+  criadoEm     DateTime @default(now()) @map("criado_em")
+  atualizadoEm DateTime @updatedAt @map("atualizado_em")
+
+  @@unique([dividaId, mes, ano])
+  @@index([mes, ano])
+  @@map("pagamento_divida")
 }
 
-model CardInvoice {
-  id         String   @id @default(uuid())
-  cardId     String
-  card       Card     @relation(fields: [cardId], references: [id], onDelete: Cascade)
-  userId     String
-  user       User     @relation("UserCardInvoices", fields: [userId], references: [id])
-  month      Int      // 1 to 12
-  year       Int
-  realAmount            Float    // User-entered actual invoice value
-  expectedAmount        Float?
-  realAmountOverridden  Boolean  @default(false)
-  expectedAmountUpdatedAt DateTime?
-  status     InvoiceStatus @default(ABERTA)
-  createdAt  DateTime @default(now())
-  updatedAt  DateTime @updatedAt
+model CompraParcelada {
+  id                     String            @id @default(uuid())
+  descricao              String            @map("descricao")
+  valorTotal             Decimal           @db.Decimal(15, 2) @map("valor_total")
+  quantidadeParcelas     Int               @map("quantidade_parcelas")
+  parcelaInicial         Int               @default(1) @map("parcela_inicial")
+  valorParcela           Decimal           @db.Decimal(15, 2) @map("valor_parcela")
+  dataInicio             DateTime          @map("data_inicio")
+  formaPagamento         FormaPagamento    @default(CARTAO) @map("forma_pagamento")
+  descricaoFormaPagamento String?          @map("descricao_forma_pagamento")
+  cartaoId               String?           @map("cartao_id")
+  cartao                 Cartao?           @relation(fields: [cartaoId], references: [id], onDelete: SetNull)
+  categoriaId            String            @map("categoria_id")
+  categoria              Categoria         @relation(fields: [categoriaId], references: [id])
+  usuarioId              String            @map("usuario_id")
+  usuario                Usuario           @relation(fields: [usuarioId], references: [id])
+  movimentacoes          Movimentacao[]
+  pagamentos             PagamentoParcela[]
+  parcelas               Parcela[]
+  criadoEm               DateTime          @default(now()) @map("criado_em")
+  atualizadoEm           DateTime          @updatedAt @map("atualizado_em")
 
-  @@unique([cardId, month, year])
+  @@index([usuarioId])
+  @@map("compra_parcelada")
 }
 
-model Income {
-  id                  String   @id @default(uuid())
-  description         String
-  notes               String?
-  amount              Float
-  isRecurring         Boolean  @default(false)
-  recurrenceType      String   @default("NONE") // "NONE", "WEEKLY", "BIWEEKLY", "MONTHLY", "YEARLY"
-  recurrenceDay       Int?     // Weekday (0-6) for weekly, day of month for biweekly/monthly/yearly
-  recurrenceMonth     Int?     // Month (1-12) for yearly recurrence
-  date                DateTime // Single date or recurrence start/fallback date
-  endDate             DateTime? // Optional recurrence end date; null means permanent
-  recurrenceCount     Int?     // Optional total expected occurrences for limited recurring incomes
-  userId              String
-  user                User     @relation(fields: [userId], references: [id])
-  createdAt           DateTime @default(now())
-  updatedAt           DateTime @updatedAt
+model PagamentoParcela {
+  id                String          @id @default(uuid())
+  compraParceladaId String          @map("compra_parcelada_id")
+  compraParcelada   CompraParcelada @relation(fields: [compraParceladaId], references: [id], onDelete: Cascade)
+  numeroParcela     Int             @map("numero_parcela")
+  pago              Boolean         @default(false) @map("pago")
+  pagoEm            DateTime?       @map("pago_em")
+  criadoEm          DateTime        @default(now()) @map("criado_em")
+  atualizadoEm      DateTime        @updatedAt @map("atualizado_em")
+
+  @@unique([compraParceladaId, numeroParcela])
+  @@map("pagamento_parcela")
 }
 
-model FixedExpense {
-  id              String   @id @default(uuid())
-  description     String
-  amount          Float
-  variationMargin Float    @default(0.0) // Variation margin percentage (e.g., 15.0 for 15%)
-  dueDay          Int      // Day of the month it's due
-  recurrenceType  String   @default("MONTHLY") // "WEEKLY", "BIWEEKLY", "MONTHLY", "YEARLY"
-  recurrenceDay   Int?      // Weekday (0-6) for weekly, day of month for biweekly/monthly/yearly
-  recurrenceMonth Int?      // Month (1-12) for yearly recurrence
-  categoryId      String
-  category        Category @relation(fields: [categoryId], references: [id])
-  payments        FixedExpensePayment[]
-  startDate       DateTime
-  endDate         DateTime?
-  isActive        Boolean   @default(true)
-  isEmergencyReserve Boolean @default(false)
-  userId          String
-  user            User     @relation(fields: [userId], references: [id])
-  createdAt       DateTime @default(now())
-  updatedAt       DateTime @updatedAt
+model Parcela {
+  id                String          @id @default(uuid())
+  compraParceladaId String          @map("compra_parcelada_id")
+  compraParcelada   CompraParcelada @relation(fields: [compraParceladaId], references: [id], onDelete: Cascade)
+  numero            Int             @map("numero")
+  valor             Decimal         @db.Decimal(15, 2) @map("valor")
+  dataCobranca      DateTime        @map("data_cobranca")
+  faturaCartaoId    String?         @map("fatura_cartao_id")
+  faturaCartao      FaturaCartao?   @relation(fields: [faturaCartaoId], references: [id], onDelete: SetNull)
+  pago              Boolean         @default(false) @map("pago")
+  pagoEm            DateTime?       @map("pago_em")
+  criadoEm          DateTime        @default(now()) @map("criado_em")
+  atualizadoEm      DateTime        @updatedAt @map("atualizado_em")
+
+  @@unique([compraParceladaId, numero])
+  @@map("parcela")
 }
 
-model FixedExpensePayment {
-  id             String   @id @default(uuid())
-  fixedExpenseId String
-  fixedExpense   FixedExpense @relation(fields: [fixedExpenseId], references: [id], onDelete: Cascade)
-  month          Int          // 1 to 12
-  year           Int
-  isPaid         Boolean      @default(false)
-  paidAt         DateTime?
-  createdAt      DateTime @default(now())
-  updatedAt      DateTime @updatedAt
+model Movimentacao {
+  id                String            @id @default(uuid())
+  descricao         String            @map("descricao")
+  valor             Decimal           @db.Decimal(15, 2) @map("valor")
+  data              DateTime          @map("data")
+  tipo              TipoMovimentacao  @map("tipo")
+  categoriaId       String?           @map("categoria_id")
+  categoria         Categoria?        @relation(fields: [categoriaId], references: [id], onDelete: SetNull)
+  cartaoId          String?           @map("cartao_id")
+  cartao            Cartao?           @relation(fields: [cartaoId], references: [id], onDelete: SetNull)
+  compraParceladaId String?           @map("compra_parcelada_id")
+  compraParcelada   CompraParcelada?  @relation(fields: [compraParceladaId], references: [id], onDelete: Cascade)
+  usuarioId         String            @map("usuario_id")
+  usuario           Usuario           @relation(fields: [usuarioId], references: [id])
+  criadoEm          DateTime          @default(now()) @map("criado_em")
+  atualizadoEm      DateTime          @updatedAt @map("atualizado_em")
 
-  @@unique([fixedExpenseId, month, year])
-}
-
-model Debt {
-  id          String   @id @default(uuid())
-  description String
-  amount      Float
-  isRecurring Boolean   @default(false)
-  date        DateTime // Single due date or recurrence start date
-  dueDay      Int?      // Day of month for recurring debts
-  categoryId  String?
-  category    Category? @relation(fields: [categoryId], references: [id], onDelete: SetNull)
-  endDate     DateTime?
-  isPaid      Boolean   @default(false)
-  userId      String
-  user        User     @relation(fields: [userId], references: [id])
-  createdAt   DateTime @default(now())
-  updatedAt   DateTime @updatedAt
-}
-
-model Installment {
-  id                       String        @id @default(uuid())
-  description              String
-  totalAmount              Float         // Total price of purchase
-  totalInstallments        Int           // Total number of installments (e.g., 12)
-  currentInstallment       Int           @default(1) // Current starting installment index
-  amountPerInstallment     Float         // Amount of each installment (totalAmount / totalInstallments)
-  startDate                DateTime      // Date of the first installment
-  paymentMethod            PaymentMethod @default(CARD)
-  paymentMethodDescription String?
-  cardId                   String?
-  card                     Card?         @relation(fields: [cardId], references: [id], onDelete: SetNull)
-  categoryId               String
-  category                 Category      @relation(fields: [categoryId], references: [id])
-  userId                   String
-  user                     User          @relation(fields: [userId], references: [id])
-  transactions             Transaction[]
-  payments                 InstallmentPayment[]
-  createdAt                DateTime      @default(now())
-  updatedAt                DateTime      @updatedAt
-}
-
-model InstallmentPayment {
-  id                String      @id @default(uuid())
-  installmentId     String
-  installment       Installment @relation(fields: [installmentId], references: [id], onDelete: Cascade)
-  installmentNumber Int
-  isPaid            Boolean     @default(false)
-  paidAt            DateTime?
-  createdAt         DateTime    @default(now())
-  updatedAt         DateTime    @updatedAt
-
-  @@unique([installmentId, installmentNumber])
-}
-
-model Transaction {
-  id            String   @id @default(uuid())
-  description   String
-  amount        Float
-  date          DateTime
-  type          String   // "INFLOW" or "OUTFLOW"
-  categoryId    String?
-  category      Category? @relation(fields: [categoryId], references: [id], onDelete: SetNull)
-  cardId        String?
-  card          Card?     @relation(fields: [cardId], references: [id], onDelete: SetNull)
-  installmentId String?
-  installment   Installment? @relation(fields: [installmentId], references: [id], onDelete: Cascade)
-  userId        String
-  user          User     @relation(fields: [userId], references: [id])
-  createdAt     DateTime @default(now())
-  updatedAt     DateTime @updatedAt
+  @@index([usuarioId, data])
+  @@map("movimentacao")
 }
 
 model Session {
@@ -231,7 +307,7 @@ model Session {
   ipAddress String?
   userAgent String?
   userId    String
-  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  usuario   Usuario  @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@unique([token])
   @@index([userId])
@@ -243,7 +319,7 @@ model Account {
   accountId             String
   providerId            String
   userId                String
-  user                  User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  usuario               Usuario   @relation(fields: [userId], references: [id], onDelete: Cascade)
   accessToken           String?
   refreshToken          String?
   idToken               String?

@@ -1,10 +1,13 @@
 import { Router } from "express";
+import { getUserFinancialPeriod } from "../../../domain/user/preferences.js";
 import { prisma } from "../../../infrastructure/prisma/client.js";
 import { debtLinks } from "../../hateoas/resources.js";
 import { collectionResponse, resourceResponse } from "../../hateoas/types.js";
 import { requireAuth } from "../../middleware/require-auth.js";
 import { AppError } from "../../middleware/error-handler.js";
+import { createDividaSchema, updateDividaSchema } from "../../schemas/divida.schema.js";
 import { asyncHandler, optionalId, paramId, serialize, toBool } from "../../utils/helpers.js";
+import { parseBody } from "../../utils/validate.js";
 import { getQueryString, getQueryStringList, categoryIdFilter, textContains } from "../../utils/collection-filters.js";
 
 export const debtsRouter = Router();
@@ -19,20 +22,20 @@ debtsRouter.get(
     const status = getQueryString(req, "status");
     const type = getQueryString(req, "type");
 
-    const debts = await prisma.debt.findMany({
+    const debts = await prisma.divida.findMany({
       where: {
-        userId: req.user!.id,
+        usuarioId: req.user!.id,
         ...categoryIdFilter(categoryIds),
-        ...(status === "true" ? { isPaid: true } : status === "false" ? { isPaid: false } : {}),
-        ...(type === "true" ? { isRecurring: true } : type === "false" ? { isRecurring: false } : {}),
+        ...(status === "true" ? { pago: true } : status === "false" ? { pago: false } : {}),
+        ...(type === "true" ? { recorrente: true } : type === "false" ? { recorrente: false } : {}),
         ...(q
           ? {
-              OR: [{ description: textContains(q) }, { category: { name: textContains(q) } }],
+              OR: [{ descricao: textContains(q) }, { categoria: { nome: textContains(q) } }],
             }
           : {}),
       },
-      include: { category: true },
-      orderBy: [{ isPaid: "asc" }, { date: "asc" }],
+      include: { categoria: true },
+      orderBy: [{ pago: "asc" }, { data: "asc" }],
     });
     res.json(collectionResponse(serialize(debts), debtLinks(), { count: debts.length }));
   })
@@ -41,73 +44,124 @@ debtsRouter.get(
 debtsRouter.post(
   "/",
   asyncHandler(async (req, res) => {
-    const { description, amount, isRecurring, date, dueDay, categoryId, endDate, isPaid } = req.body;
+    const { descricao, valor, recorrente, data, diaVencimento, categoriaId, dataFim, pago } = parseBody(
+      createDividaSchema,
+      req.body
+    );
 
-    if (!description || amount === undefined || !date) {
-      throw new AppError(400, "Missing required fields");
-    }
+    const recurring = toBool(recorrente);
 
-    const recurring = toBool(isRecurring);
-
-    const debt = await prisma.debt.create({
+    const debt = await prisma.divida.create({
       data: {
-        userId: req.user!.id,
-        description,
-        amount: Number.parseFloat(String(amount)),
-        isRecurring: recurring,
-        date: new Date(date),
-        dueDay:
-          recurring && dueDay !== undefined && dueDay !== ""
-            ? Number.parseInt(String(dueDay), 10)
+        usuarioId: req.user!.id,
+        descricao,
+        valor: Number.parseFloat(String(valor)),
+        recorrente: recurring,
+        data: new Date(data),
+        diaVencimento:
+          recurring && diaVencimento !== undefined && diaVencimento !== ""
+            ? Number.parseInt(String(diaVencimento), 10)
             : null,
-        categoryId: optionalId(categoryId),
-        endDate: endDate ? new Date(endDate) : null,
-        isPaid: toBool(isPaid),
+        categoriaId: optionalId(categoriaId),
+        dataFim: dataFim ? new Date(dataFim) : null,
+        pago: toBool(pago),
       },
-      include: { category: true },
+      include: { categoria: true },
     });
 
-    res.status(201).json(resourceResponse(serialize(debt), debtLinks(debt.id, debt.isPaid)));
+    res.status(201).json(resourceResponse(serialize(debt), debtLinks(debt.id, debt.pago)));
   })
 );
 
 debtsRouter.put(
   "/:id",
   asyncHandler(async (req, res) => {
-    const { description, amount, isRecurring, date, dueDay, categoryId, endDate, isPaid } = req.body;
+    const { descricao, valor, recorrente, data, diaVencimento, categoriaId, dataFim, pago } = parseBody(
+      updateDividaSchema,
+      req.body
+    );
 
-    if (!description || amount === undefined || !date) {
-      throw new AppError(400, "Missing required fields");
-    }
+    const recurring = toBool(recorrente);
 
-    const recurring = toBool(isRecurring);
-
-    const debt = await prisma.debt.update({
-      where: { id: paramId(req.params.id), userId: req.user!.id },
+    const debt = await prisma.divida.update({
+      where: { id: paramId(req.params.id), usuarioId: req.user!.id },
       data: {
-        description,
-        amount: Number.parseFloat(String(amount)),
-        isRecurring: recurring,
-        date: new Date(date),
-        dueDay:
-          recurring && dueDay !== undefined && dueDay !== ""
-            ? Number.parseInt(String(dueDay), 10)
+        descricao,
+        valor: Number.parseFloat(String(valor)),
+        recorrente: recurring,
+        data: new Date(data),
+        diaVencimento:
+          recurring && diaVencimento !== undefined && diaVencimento !== ""
+            ? Number.parseInt(String(diaVencimento), 10)
             : null,
-        categoryId: optionalId(categoryId),
-        endDate: endDate ? new Date(endDate) : null,
-        isPaid: toBool(isPaid),
+        categoriaId: optionalId(categoriaId),
+        dataFim: dataFim ? new Date(dataFim) : null,
+        pago: toBool(pago),
       },
-      include: { category: true },
+      include: { categoria: true },
     });
 
-    res.json(resourceResponse(serialize(debt), debtLinks(debt.id, debt.isPaid)));
+    res.json(resourceResponse(serialize(debt), debtLinks(debt.id, debt.pago)));
+  })
+);
+
+debtsRouter.put(
+  "/:id/payments",
+  asyncHandler(async (req, res) => {
+    const { paymentKey } = await getUserFinancialPeriod(req.user!.id);
+    const mes =
+      req.body.mes !== undefined && req.body.mes !== ""
+        ? Number.parseInt(String(req.body.mes), 10)
+        : paymentKey.month;
+    const ano =
+      req.body.ano !== undefined && req.body.ano !== ""
+        ? Number.parseInt(String(req.body.ano), 10)
+        : paymentKey.year;
+    const pago = toBool(req.body.pago ?? req.body.isPaid);
+
+    if (mes < 1 || mes > 12 || ano < 2000) {
+      throw new AppError(400, "Invalid payment period");
+    }
+
+    const debt = await prisma.divida.findFirst({
+      where: { id: paramId(req.params.id), usuarioId: req.user!.id },
+    });
+    if (!debt) {
+      throw new AppError(404, "Not Found");
+    }
+    if (!debt.recorrente) {
+      throw new AppError(400, "Only recurring debts support period payments");
+    }
+
+    const payment = await prisma.pagamentoDivida.upsert({
+      where: {
+        dividaId_mes_ano: {
+          dividaId: paramId(req.params.id),
+          mes,
+          ano,
+        },
+      },
+      create: {
+        dividaId: paramId(req.params.id),
+        mes,
+        ano,
+        pago,
+        pagoEm: pago ? new Date() : null,
+      },
+      update: {
+        pago,
+        pagoEm: pago ? new Date() : null,
+      },
+    });
+
+    res.json(resourceResponse(serialize(payment), debtLinks(debt.id, debt.pago)));
   })
 );
 
 debtsRouter.delete(
   "/:id",
   asyncHandler(async (req, res) => {
-    await prisma.debt.delete({ where: { id: paramId(req.params.id), userId: req.user!.id } });
+    await prisma.divida.delete({ where: { id: paramId(req.params.id), usuarioId: req.user!.id } });
     res.json(resourceResponse({ success: true }, debtLinks()));
   })
 );

@@ -3,9 +3,10 @@ import { prisma } from "../../../infrastructure/prisma/client.js";
 import { categoryLinks } from "../../hateoas/resources.js";
 import { collectionResponse, resourceResponse } from "../../hateoas/types.js";
 import { requireAuth } from "../../middleware/require-auth.js";
+import { createCategoriaSchema, updateCategoriaSchema } from "../../schemas/categoria.schema.js";
 import { asyncHandler, optionalFloat, paramId, serialize } from "../../utils/helpers.js";
 import { getQueryString, textContains } from "../../utils/collection-filters.js";
-import { AppError } from "../../middleware/error-handler.js";
+import { parseBody } from "../../utils/validate.js";
 
 export const categoriesRouter = Router();
 
@@ -15,12 +16,12 @@ categoriesRouter.get(
   "/",
   asyncHandler(async (req, res) => {
     const q = getQueryString(req, "q");
-    const categories = await prisma.category.findMany({
+    const categories = await prisma.categoria.findMany({
       where: {
-        userId: req.user!.id,
-        ...(q ? { name: textContains(q) } : {}),
+        usuarioId: req.user!.id,
+        ...(q ? { nome: textContains(q) } : {}),
       },
-      orderBy: { name: "asc" },
+      orderBy: { nome: "asc" },
     });
     res.json(
       collectionResponse(
@@ -35,18 +36,15 @@ categoriesRouter.get(
 categoriesRouter.post(
   "/",
   asyncHandler(async (req, res) => {
-    const { name, color, icon, allocationPercentage, maxLimit } = req.body;
-    if (!name || !color || !icon) {
-      throw new AppError(400, "Missing required fields");
-    }
-    const category = await prisma.category.create({
+    const { nome, cor, icone, percentualAlocacao, limiteMaximo } = parseBody(createCategoriaSchema, req.body);
+    const category = await prisma.categoria.create({
       data: {
-        userId: req.user!.id,
-        name,
-        color,
-        icon,
-        allocationPercentage: optionalFloat(allocationPercentage),
-        maxLimit: optionalFloat(maxLimit),
+        usuarioId: req.user!.id,
+        nome,
+        cor,
+        icone,
+        percentualAlocacao: optionalFloat(percentualAlocacao),
+        limiteMaximo: optionalFloat(limiteMaximo),
       },
     });
     res.status(201).json(resourceResponse(serialize(category), categoryLinks(category.id)));
@@ -56,18 +54,15 @@ categoriesRouter.post(
 categoriesRouter.put(
   "/:id",
   asyncHandler(async (req, res) => {
-    const { name, color, icon, allocationPercentage, maxLimit } = req.body;
-    if (!name || !color || !icon) {
-      throw new AppError(400, "Missing required fields");
-    }
-    const category = await prisma.category.update({
-      where: { id: paramId(req.params.id), userId: req.user!.id },
+    const { nome, cor, icone, percentualAlocacao, limiteMaximo } = parseBody(updateCategoriaSchema, req.body);
+    const category = await prisma.categoria.update({
+      where: { id: paramId(req.params.id), usuarioId: req.user!.id },
       data: {
-        name,
-        color,
-        icon,
-        allocationPercentage: optionalFloat(allocationPercentage),
-        maxLimit: optionalFloat(maxLimit),
+        nome,
+        cor,
+        icone,
+        percentualAlocacao: optionalFloat(percentualAlocacao),
+        limiteMaximo: optionalFloat(limiteMaximo),
       },
     });
     res.json(resourceResponse(serialize(category), categoryLinks(category.id)));
@@ -77,8 +72,8 @@ categoriesRouter.put(
 categoriesRouter.delete(
   "/:id",
   asyncHandler(async (req, res) => {
-    await prisma.category.delete({
-      where: { id: paramId(req.params.id), userId: req.user!.id },
+    await prisma.categoria.delete({
+      where: { id: paramId(req.params.id), usuarioId: req.user!.id },
     });
     res.json(resourceResponse({ success: true }, categoryLinks()));
   })

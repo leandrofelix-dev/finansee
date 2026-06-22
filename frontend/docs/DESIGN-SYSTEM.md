@@ -320,7 +320,7 @@ Evitar animações longas ou que atrasem feedback de ações financeiras.
 | Mês/ano | `mm/aaaa` | `formatMonthYear()` |
 | Recorrência | Label da API ou `incomeRecurrenceLabel()` | Tags de recorrência |
 
-Cores de categoria: definidas pelo usuário (`Category.color` hex) — usar em `CategoryTag`, donut e barras de alocação.
+Cores de categoria: definidas pelo usuário (`Categoria.cor` hex) — usar em `CategoryTag`, donut e barras de alocação.
 
 ---
 

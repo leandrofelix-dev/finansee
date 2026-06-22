@@ -13,6 +13,13 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/atoms/select";
+import {
+  formatMonthYearLabel,
+  parseDateInputValue,
+  parseMonthInputValue,
+  toDateInputValue,
+  toMonthInputValue,
+} from "@/lib/form-dates";
 import { cn } from "@/lib/utils";
 
 export function Form({ className, ...props }: React.ComponentProps<"form">) {
@@ -42,28 +49,11 @@ export function StyledInput({ className, ...props }: React.ComponentProps<typeof
     return <DateInput className={className} {...props} />;
   }
 
+  if (props.type === "month") {
+    return <MonthInput className={className} {...props} />;
+  }
+
   return <Input className={className} {...props} />;
-}
-
-function toDateInputValue(date: Date) {
-  const year = date.getFullYear();
-  const month = String(date.getMonth() + 1).padStart(2, "0");
-  const day = String(date.getDate()).padStart(2, "0");
-
-  return `${year}-${month}-${day}`;
-}
-
-function parseDateInputValue(value: string) {
-  if (!value) {
-    return undefined;
-  }
-
-  const [year, month, day] = value.split("-").map(Number);
-  if (!year || !month || !day) {
-    return undefined;
-  }
-
-  return new Date(year, month - 1, day);
 }
 
 function normalizeInputDateValue(value: React.ComponentProps<typeof Input>["value"]) {
@@ -115,6 +105,128 @@ export function DateInput({
         </PopoverTrigger>
         <PopoverContent align="start" className="w-auto p-0">
           <Calendar mode="single" onSelect={updateValue} selected={selectedDate} />
+        </PopoverContent>
+      </Popover>
+    </>
+  );
+}
+
+const MONTH_OPTIONS = Array.from({ length: 12 }, (_, index) => {
+  const month = index + 1;
+
+  return {
+    label: new Date(2000, index, 1).toLocaleDateString("pt-BR", { month: "long" }),
+    value: String(month).padStart(2, "0"),
+  };
+});
+
+function monthYearOptions(selectedYear?: number) {
+  const currentYear = new Date().getFullYear();
+  const base = selectedYear ?? currentYear;
+  const years: number[] = [];
+
+  for (let year = base - 10; year <= base + 10; year += 1) {
+    years.push(year);
+  }
+
+  return years;
+}
+
+export function MonthInput({
+  className,
+  defaultValue,
+  name,
+  onChange,
+  required,
+  value,
+}: Omit<React.ComponentProps<typeof Input>, "type">) {
+  const [internalValue, setInternalValue] = useState(normalizeInputDateValue(defaultValue));
+  const selectedValue = value === undefined ? internalValue : normalizeInputDateValue(value);
+  const selectedMonth = parseMonthInputValue(selectedValue);
+  const selectedMonthValue = selectedMonth ? String(selectedMonth.month).padStart(2, "0") : "";
+  const selectedYearValue = selectedMonth ? String(selectedMonth.year) : "";
+  const yearOptions = useMemo(() => monthYearOptions(selectedMonth?.year), [selectedMonth?.year]);
+
+  function updateValue(year: number, month: number) {
+    const nextValue = toMonthInputValue(new Date(year, month - 1, 1));
+
+    if (value === undefined) {
+      setInternalValue(nextValue);
+    }
+
+    onChange?.({ target: { value: nextValue } } as React.ChangeEvent<HTMLInputElement>);
+  }
+
+  function handleMonthChange(nextMonth: string | null) {
+    if (!nextMonth) {
+      return;
+    }
+
+    const month = Number(nextMonth);
+    const year = selectedMonth?.year ?? new Date().getFullYear();
+    updateValue(year, month);
+  }
+
+  function handleYearChange(nextYear: string | null) {
+    if (!nextYear) {
+      return;
+    }
+
+    const year = Number(nextYear);
+    const month = selectedMonth?.month ?? 1;
+    updateValue(year, month);
+  }
+
+  return (
+    <>
+      {name ? <input name={name} type="hidden" value={selectedValue} /> : null}
+      <Popover>
+        <PopoverTrigger
+          render={
+            <Button
+              aria-required={required}
+              className={cn(
+                "h-10 w-full justify-start gap-2 rounded-[8px] border-border bg-card px-4 font-normal hover:bg-card aria-expanded:border-primary aria-expanded:ring-2 aria-expanded:ring-primary/20 aria-expanded:bg-card",
+                !selectedMonth && "text-muted-foreground",
+                className
+              )}
+              type="button"
+              variant="secondary"
+            />
+          }
+        >
+          <CalendarIcon size={16} />
+          {selectedMonth
+            ? formatMonthYearLabel(selectedMonth.year, selectedMonth.month)
+            : "Selecionar mês"}
+        </PopoverTrigger>
+        <PopoverContent align="start" className="w-auto p-3">
+          <div className="grid grid-cols-2 gap-2">
+            <Select onValueChange={handleMonthChange} value={selectedMonthValue || undefined}>
+              <SelectTrigger aria-label="Mês" className="w-[140px]">
+                <SelectValue>{selectedMonth ? MONTH_OPTIONS[selectedMonth.month - 1]?.label : "Mês"}</SelectValue>
+              </SelectTrigger>
+              <SelectContent>
+                {MONTH_OPTIONS.map((option) => (
+                  <SelectItem key={option.value} value={option.value}>
+                    {option.label}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+            <Select onValueChange={handleYearChange} value={selectedYearValue || undefined}>
+              <SelectTrigger aria-label="Ano" className="w-[100px]">
+                <SelectValue>{selectedYearValue || "Ano"}</SelectValue>
+              </SelectTrigger>
+              <SelectContent>
+                {yearOptions.map((year) => (
+                  <SelectItem key={year} value={String(year)}>
+                    {year}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
         </PopoverContent>
       </Popover>
     </>

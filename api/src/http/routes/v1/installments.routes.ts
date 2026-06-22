@@ -1,13 +1,26 @@
 import { Router } from "express";
-import { buildInstallmentData, buildInstallmentParcels } from "../../../domain/installment/index.js";
+import {
+  buildInstallmentData,
+  resolveInstallmentParcels,
+} from "../../../domain/installment/index.js";
+import { moneyAmount } from "../../../domain/money.js";
+import { syncParcelasForInstallment } from "../../../domain/installment/sync-parcelas.js";
+import {
+  syncCompraParceladaTransaction,
+} from "../../../domain/installment/sync-transactions.js";
 import { recalculateInvoicesForInstallmentChange } from "../../../domain/invoice/recalculate.js";
 import { prisma } from "../../../infrastructure/prisma/client.js";
 import { installmentLinks, installmentResource } from "../../hateoas/resources.js";
 import { collectionResponse, resourceResponse } from "../../hateoas/types.js";
 import { requireAuth } from "../../middleware/require-auth.js";
 import { AppError } from "../../middleware/error-handler.js";
+import {
+  createCompraParceladaSchema,
+  updateCompraParceladaSchema,
+} from "../../schemas/compraParcelada.schema.js";
 import { asyncHandler, paramId, serialize, toBool } from "../../utils/helpers.js";
 import { getQueryString, getQueryStringList, categoryIdFilter, textContains } from "../../utils/collection-filters.js";
+import { parseBody } from "../../utils/validate.js";
 
 export const installmentsRouter = Router();
 
@@ -15,39 +28,52 @@ installmentsRouter.use(requireAuth);
 
 type InstallmentWithRelations = Awaited<
   ReturnType<
-    typeof prisma.installment.findMany<{
-      include: { card: true; category: true; payments: true };
+    typeof prisma.compraParcelada.findMany<{
+      include: { cartao: true; categoria: true; pagamentos: true; parcelas: true };
     }>
   >
 >[number];
 
 type InvoiceSummary = {
   id: string;
-  cardId: string;
-  month: number;
-  year: number;
+  cartaoId: string;
+  mes: number;
+  ano: number;
   status: string;
 };
 
 function presentInstallment(installment: InstallmentWithRelations, invoices: InvoiceSummary[]) {
-  const { payments, ...rest } = installment;
-  const parcels = buildInstallmentParcels(installment, payments, invoices);
+  const { pagamentos, parcelas, ...rest } = installment;
+  const parcelasResponse = resolveInstallmentParcels(
+    installment,
+    pagamentos.map((payment) => ({
+      numeroParcela: payment.numeroParcela,
+      pago: payment.pago,
+    })),
+    invoices,
+    parcelas.map((parcela) => ({
+      numero: parcela.numero,
+      pago: parcela.pago,
+      dataCobranca: parcela.dataCobranca,
+      faturaCartaoId: parcela.faturaCartaoId,
+    }))
+  );
 
   return {
     ...serialize(rest),
-    parcels,
+    parcelas: parcelasResponse,
   };
 }
 
 async function loadInvoicesForInstallments(userId: string, installments: InstallmentWithRelations[]) {
-  const cardIds = [...new Set(installments.map((item) => item.cardId).filter(Boolean))] as string[];
+  const cardIds = [...new Set(installments.map((item) => item.cartaoId).filter(Boolean))] as string[];
   if (!cardIds.length) {
     return [] as InvoiceSummary[];
   }
 
-  return prisma.cardInvoice.findMany({
-    where: { userId, cardId: { in: cardIds } },
-    select: { id: true, cardId: true, month: true, year: true, status: true },
+  return prisma.faturaCartao.findMany({
+    where: { usuarioId: userId, cartaoId: { in: cardIds } },
+    select: { id: true, cartaoId: true, mes: true, ano: true, status: true },
   });
 }
 
@@ -59,25 +85,25 @@ installmentsRouter.get(
     const categoryIds = getQueryStringList(req, "categoryId");
     const cardId = getQueryString(req, "cardId");
 
-    const installments = await prisma.installment.findMany({
+    const installments = await prisma.compraParcelada.findMany({
       where: {
-        userId: req.user!.id,
-        ...(type ? { paymentMethod: type as "CASH" | "CARD" } : {}),
+        usuarioId: req.user!.id,
+        ...(type ? { formaPagamento: type as "DINHEIRO" | "CARTAO" } : {}),
         ...categoryIdFilter(categoryIds),
-        ...(cardId ? { cardId } : {}),
+        ...(cardId ? { cartaoId: cardId } : {}),
         ...(q
           ? {
               OR: [
-                { description: textContains(q) },
-                { category: { name: textContains(q) } },
-                { card: { name: textContains(q) } },
-                { paymentMethodDescription: textContains(q) },
+                { descricao: textContains(q) },
+                { categoria: { nome: textContains(q) } },
+                { cartao: { nome: textContains(q) } },
+                { descricaoFormaPagamento: textContains(q) },
               ],
             }
           : {}),
       },
-      orderBy: { startDate: "desc" },
-      include: { card: true, category: true, payments: true },
+      orderBy: { dataInicio: "desc" },
+      include: { cartao: true, categoria: true, pagamentos: true, parcelas: true },
     });
 
     const invoices = await loadInvoicesForInstallments(req.user!.id, installments);
@@ -95,120 +121,144 @@ installmentsRouter.get(
 installmentsRouter.post(
   "/",
   asyncHandler(async (req, res) => {
+    const body = parseBody(createCompraParceladaSchema, req.body);
     let data;
     try {
-      data = buildInstallmentData(req.body);
+      data = buildInstallmentData(body);
     } catch (error) {
       throw new AppError(400, error instanceof Error ? error.message : "Invalid installment data");
     }
 
-    const installment = await prisma.installment.create({
-      data: { ...data, userId: req.user!.id },
-      include: { card: true, category: true, payments: true },
+    const installment = await prisma.compraParcelada.create({
+      data: { ...data, usuarioId: req.user!.id },
+      include: { cartao: true, categoria: true, pagamentos: true, parcelas: true },
     });
 
-    await prisma.transaction.create({
-      data: {
-        userId: req.user!.id,
-        description: `${data.description} (Parcela ${data.currentInstallment}/${data.totalInstallments})`,
-        amount: data.amountPerInstallment,
-        type: "OUTFLOW",
-        date: data.startDate,
-        categoryId: data.categoryId,
-        cardId: data.cardId,
-        installmentId: installment.id,
-      },
+    await syncCompraParceladaTransaction(installment.formaPagamento, {
+      usuarioId: req.user!.id,
+      compraParceladaId: installment.id,
+      descricao: data.descricao,
+      parcelaInicial: data.parcelaInicial,
+      quantidadeParcelas: data.quantidadeParcelas,
+      valorParcela: moneyAmount(data.valorParcela),
+      dataInicio: data.dataInicio,
+      categoriaId: data.categoriaId,
     });
 
-    await recalculateInvoicesForInstallmentChange(req.user!.id, data.cardId ?? null);
+    await syncParcelasForInstallment(installment);
+    await recalculateInvoicesForInstallmentChange(req.user!.id, data.cartaoId ?? null);
 
-    const invoices = await loadInvoicesForInstallments(req.user!.id, [installment]);
-    const { links, actions } = installmentResource(installment.id, installment.paymentMethod);
+    const refreshed = await prisma.compraParcelada.findFirstOrThrow({
+      where: { id: installment.id, usuarioId: req.user!.id },
+      include: { cartao: true, categoria: true, pagamentos: true, parcelas: true },
+    });
+
+    const invoices = await loadInvoicesForInstallments(req.user!.id, [refreshed]);
+    const { links, actions } = installmentResource(refreshed.id, refreshed.formaPagamento);
 
     res
       .status(201)
-      .json(resourceResponse(presentInstallment(installment, invoices), links, actions));
+      .json(resourceResponse(presentInstallment(refreshed, invoices), links, actions));
   })
 );
 
 installmentsRouter.put(
   "/:id",
   asyncHandler(async (req, res) => {
+    const body = parseBody(updateCompraParceladaSchema, req.body);
     let data;
     try {
-      data = buildInstallmentData(req.body);
+      data = buildInstallmentData(body);
     } catch (error) {
       throw new AppError(400, error instanceof Error ? error.message : "Invalid installment data");
     }
 
-    const installment = await prisma.installment.update({
-      where: { id: paramId(req.params.id), userId: req.user!.id },
+    const installment = await prisma.compraParcelada.update({
+      where: { id: paramId(req.params.id), usuarioId: req.user!.id },
       data,
-      include: { card: true, category: true, payments: true },
+      include: { cartao: true, categoria: true, pagamentos: true, parcelas: true },
     });
 
-    await recalculateInvoicesForInstallmentChange(req.user!.id, data.cardId ?? null);
+    await syncCompraParceladaTransaction(installment.formaPagamento, {
+      usuarioId: req.user!.id,
+      compraParceladaId: installment.id,
+      descricao: data.descricao,
+      parcelaInicial: data.parcelaInicial,
+      quantidadeParcelas: data.quantidadeParcelas,
+      valorParcela: moneyAmount(data.valorParcela),
+      dataInicio: data.dataInicio,
+      categoriaId: data.categoriaId,
+    });
 
-    const invoices = await loadInvoicesForInstallments(req.user!.id, [installment]);
-    const { links, actions } = installmentResource(installment.id, installment.paymentMethod);
+    await syncParcelasForInstallment(installment);
+    await recalculateInvoicesForInstallmentChange(req.user!.id, data.cartaoId ?? null);
 
-    res.json(resourceResponse(presentInstallment(installment, invoices), links, actions));
+    const refreshed = await prisma.compraParcelada.findFirstOrThrow({
+      where: { id: installment.id, usuarioId: req.user!.id },
+      include: { cartao: true, categoria: true, pagamentos: true, parcelas: true },
+    });
+
+    const invoices = await loadInvoicesForInstallments(req.user!.id, [refreshed]);
+    const { links, actions } = installmentResource(refreshed.id, refreshed.formaPagamento);
+
+    res.json(resourceResponse(presentInstallment(refreshed, invoices), links, actions));
   })
 );
 
 installmentsRouter.put(
   "/:id/payments",
   asyncHandler(async (req, res) => {
-    const installmentNumber = Number.parseInt(String(req.body.installmentNumber ?? ""), 10);
-    const isPaid = toBool(req.body.isPaid);
+    const numeroParcela = Number.parseInt(String(req.body.numeroParcela ?? req.body.installmentNumber ?? ""), 10);
+    const pago = toBool(req.body.pago ?? req.body.isPaid);
 
-    if (
-      !Number.isInteger(installmentNumber) ||
-      installmentNumber < 1
-    ) {
+    if (!Number.isInteger(numeroParcela) || numeroParcela < 1) {
       throw new AppError(400, "Invalid installment number");
     }
 
-    const installment = await prisma.installment.findFirst({
-      where: { id: paramId(req.params.id), userId: req.user!.id },
-      include: { card: true, category: true, payments: true },
+    const installment = await prisma.compraParcelada.findFirst({
+      where: { id: paramId(req.params.id), usuarioId: req.user!.id },
+      include: { cartao: true, categoria: true, pagamentos: true, parcelas: true },
     });
     if (!installment) {
       throw new AppError(404, "Not Found");
     }
-    if (installment.paymentMethod !== "CASH") {
+    if (installment.formaPagamento !== "DINHEIRO") {
       throw new AppError(400, "Only cash installments support manual parcel payments");
     }
-    if (installmentNumber > installment.totalInstallments) {
+    if (numeroParcela > installment.quantidadeParcelas) {
       throw new AppError(400, "Installment number exceeds total installments");
     }
 
-    await prisma.installmentPayment.upsert({
+    await prisma.pagamentoParcela.upsert({
       where: {
-        installmentId_installmentNumber: {
-          installmentId: installment.id,
-          installmentNumber,
+        compraParceladaId_numeroParcela: {
+          compraParceladaId: installment.id,
+          numeroParcela,
         },
       },
       create: {
-        installmentId: installment.id,
-        installmentNumber,
-        isPaid,
-        paidAt: isPaid ? new Date() : null,
+        compraParceladaId: installment.id,
+        numeroParcela,
+        pago,
+        pagoEm: pago ? new Date() : null,
       },
       update: {
-        isPaid,
-        paidAt: isPaid ? new Date() : null,
+        pago,
+        pagoEm: pago ? new Date() : null,
       },
     });
 
-    const updated = await prisma.installment.findFirstOrThrow({
-      where: { id: installment.id, userId: req.user!.id },
-      include: { card: true, category: true, payments: true },
+    const installmentWithPayment = await prisma.compraParcelada.findFirstOrThrow({
+      where: { id: installment.id, usuarioId: req.user!.id },
+      include: { cartao: true, categoria: true, pagamentos: true, parcelas: true },
     });
 
+    await syncParcelasForInstallment(installmentWithPayment);
+
+    const updated = installmentWithPayment;
+
     const invoices = await loadInvoicesForInstallments(req.user!.id, [updated]);
-    const { links, actions } = installmentResource(updated.id, updated.paymentMethod);
+    const { links, actions } = installmentResource(updated.id, updated.formaPagamento);
 
     res.json(resourceResponse(presentInstallment(updated, invoices), links, actions));
   })
@@ -217,11 +267,21 @@ installmentsRouter.put(
 installmentsRouter.delete(
   "/:id",
   asyncHandler(async (req, res) => {
-    const existing = await prisma.installment.findFirst({
-      where: { id: paramId(req.params.id), userId: req.user!.id },
+    const existing = await prisma.compraParcelada.findFirst({
+      where: { id: paramId(req.params.id), usuarioId: req.user!.id },
     });
-    await prisma.installment.delete({ where: { id: paramId(req.params.id), userId: req.user!.id } });
-    await recalculateInvoicesForInstallmentChange(req.user!.id, existing?.cardId ?? null);
+    await prisma.compraParcelada.delete({ where: { id: paramId(req.params.id), usuarioId: req.user!.id } });
+    await syncCompraParceladaTransaction("CARTAO", {
+      usuarioId: req.user!.id,
+      compraParceladaId: paramId(req.params.id),
+      descricao: "",
+      parcelaInicial: 1,
+      quantidadeParcelas: 1,
+      valorParcela: 0,
+      dataInicio: new Date(),
+      categoriaId: existing?.categoriaId ?? "",
+    });
+    await recalculateInvoicesForInstallmentChange(req.user!.id, existing?.cartaoId ?? null);
     res.json(resourceResponse({ success: true }, installmentLinks()));
   })
 );

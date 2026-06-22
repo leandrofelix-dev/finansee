@@ -7,24 +7,24 @@ import {
 } from "@/lib/installment-progress";
 
 const sampleParcels = [
-  { number: 1, isPaid: true, month: 1, year: 2026, invoiceId: null },
-  { number: 2, isPaid: true, month: 2, year: 2026, invoiceId: null },
-  { number: 3, isPaid: false, month: 3, year: 2026, invoiceId: null },
-  { number: 4, isPaid: false, month: 4, year: 2026, invoiceId: null },
+  { numero: 1, pago: true, mes: 1, ano: 2026, faturaCartaoId: null },
+  { numero: 2, pago: true, mes: 2, ano: 2026, faturaCartaoId: null },
+  { numero: 3, pago: false, mes: 3, ano: 2026, faturaCartaoId: null },
+  { numero: 4, pago: false, mes: 4, ano: 2026, faturaCartaoId: null },
 ];
 
 describe("countPaidInstallments", () => {
   it("counts paid parcels from API payload", () => {
     expect(
       countPaidInstallments({
-        totalInstallments: 4,
-        parcels: sampleParcels,
+        quantidadeParcelas: 4,
+        parcelas: sampleParcels,
       })
     ).toBe(2);
   });
 
   it("returns zero when parcels are missing", () => {
-    expect(countPaidInstallments({ totalInstallments: 4 })).toBe(0);
+    expect(countPaidInstallments({ quantidadeParcelas: 4 })).toBe(0);
   });
 });
 
@@ -32,10 +32,10 @@ describe("installmentIsFinished", () => {
   it("returns true when every parcel is paid", () => {
     expect(
       installmentIsFinished({
-        totalInstallments: 2,
-        parcels: [
-          { number: 1, isPaid: true, month: 1, year: 2026 },
-          { number: 2, isPaid: true, month: 2, year: 2026 },
+        quantidadeParcelas: 2,
+        parcelas: [
+          { numero: 1, pago: true, mes: 1, ano: 2026 },
+          { numero: 2, pago: true, mes: 2, ano: 2026 },
         ],
       })
     ).toBe(true);
@@ -44,8 +44,8 @@ describe("installmentIsFinished", () => {
   it("returns false when any parcel remains unpaid", () => {
     expect(
       installmentIsFinished({
-        totalInstallments: 4,
-        parcels: sampleParcels,
+        quantidadeParcelas: 4,
+        parcelas: sampleParcels,
       })
     ).toBe(false);
   });
@@ -54,8 +54,8 @@ describe("installmentIsFinished", () => {
 describe("getInstallmentProgress", () => {
   it("derives bar fill and labels from parcels", () => {
     const progress = getInstallmentProgress({
-      totalInstallments: 4,
-      parcels: sampleParcels,
+      quantidadeParcelas: 4,
+      parcelas: sampleParcels,
     });
 
     expect(progress).toEqual({
@@ -73,12 +73,12 @@ describe("summarizeInstallments", () => {
     const summary = summarizeInstallments(
       [
         {
-          totalInstallments: 4,
-          amountPerInstallment: 100,
-          parcels: sampleParcels,
+          quantidadeParcelas: 4,
+          valorParcela: 100,
+          parcelas: sampleParcels,
         },
       ],
-      { start: "2026-03-01", end: "2026-03-31", label: "01/03 – 31/03" }
+      { inicio: "2026-03-01", fim: "2026-03-31", rotulo: "01/03 – 31/03" }
     );
 
     expect(summary.monthTotal).toBe(100);

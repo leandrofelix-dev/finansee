@@ -1,0 +1,52 @@
+default:
+  image: node:24
+  interruptible: true
+
+variables:
+  POSTGRES_DB: finances
+  POSTGRES_USER: postgres
+  POSTGRES_PASSWORD: postgres
+  DATABASE_URL: "postgresql://postgres:postgres@postgres:5432/finances?schema=public"
+  BETTER_AUTH_SECRET: ci-test-secret
+  BETTER_AUTH_URL: "http://localhost:3001"
+  CORS_ORIGIN: "http://localhost:5173"
+
+api:
+  stage: test
+  services:
+    - name: postgres:16
+      alias: postgres
+  cache:
+    key:
+      files:
+        - api/package-lock.json
+    paths:
+      - api/node_modules/
+  before_script:
+    - cd api
+    - npm ci
+    - npm run db:generate
+  script:
+    - npm test
+    - npm run lint
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "merge_request_event"
+    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
+
+frontend:
+  stage: test
+  cache:
+    key:
+      files:
+        - frontend/package-lock.json
+    paths:
+      - frontend/node_modules/
+  before_script:
+    - cd frontend
+    - npm ci
+  script:
+    - npm test
+    - npm run lint
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "merge_request_event"
+    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH

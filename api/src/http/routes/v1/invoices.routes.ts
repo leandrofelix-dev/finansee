@@ -5,7 +5,9 @@ import { invoiceLinks } from "../../hateoas/resources.js";
 import { collectionResponse, link, resourceResponse } from "../../hateoas/types.js";
 import { requireAuth } from "../../middleware/require-auth.js";
 import { AppError } from "../../middleware/error-handler.js";
+import { createFaturaSchema, updateFaturaSchema } from "../../schemas/fatura.schema.js";
 import { asyncHandler, paramId, serialize, toBool } from "../../utils/helpers.js";
+import { parseBody } from "../../utils/validate.js";
 import { getQueryString, textContains } from "../../utils/collection-filters.js";
 
 export const invoicesRouter = Router();
@@ -19,15 +21,15 @@ invoicesRouter.get(
     const cardId = getQueryString(req, "cardId");
     const status = getQueryString(req, "status");
 
-    const invoices = await prisma.cardInvoice.findMany({
+    const invoices = await prisma.faturaCartao.findMany({
       where: {
-        userId: req.user!.id,
-        ...(cardId ? { cardId } : {}),
+        usuarioId: req.user!.id,
+        ...(cardId ? { cartaoId: cardId } : {}),
         ...(status ? { status: status as "ABERTA" | "FECHADA" | "PAGA" } : {}),
-        ...(q ? { card: { name: textContains(q) } } : {}),
+        ...(q ? { cartao: { nome: textContains(q) } } : {}),
       },
-      orderBy: [{ year: "desc" }, { month: "desc" }],
-      include: { card: true },
+      orderBy: [{ ano: "desc" }, { mes: "desc" }],
+      include: { cartao: true },
     });
     res.json(collectionResponse(serialize(invoices), invoiceLinks(), { count: invoices.length }));
   })
@@ -38,10 +40,10 @@ invoicesRouter.post(
   asyncHandler(async (req, res) => {
     const { from, to, cardId } = req.query;
     const result = await recalculateInvoicesExpected({
-      userId: req.user!.id,
+      usuarioId: req.user!.id,
       from: from ? new Date(String(from)) : undefined,
       to: to ? new Date(String(to)) : undefined,
-      cardId: cardId ? String(cardId) : undefined,
+      cartaoId: cardId ? String(cardId) : undefined,
     });
 
     res.json(
@@ -53,58 +55,75 @@ invoicesRouter.post(
   })
 );
 
+const STATUS_FATURA: Record<string, "ABERTA" | "FECHADA" | "PAGA"> = {
+  ABERTA: "ABERTA",
+  FECHADA: "FECHADA",
+  PAGA: "PAGA",
+  OPEN: "ABERTA",
+  CLOSED: "FECHADA",
+  PAID: "PAGA",
+};
+
+function normalizeInvoiceStatus(status: string | undefined, pago?: boolean) {
+  if (status) {
+    const normalized = STATUS_FATURA[status.toUpperCase()];
+    if (!normalized) {
+      throw new AppError(400, "Invalid invoice status");
+    }
+    return normalized;
+  }
+  return toBool(pago) ? "PAGA" : "ABERTA";
+}
+
 invoicesRouter.post(
   "/",
   asyncHandler(async (req, res) => {
-    const { cardId, month, year, realAmount, expectedAmount, status, isPaid, realAmountOverridden } =
-      req.body;
+    const { cartaoId, mes, ano, valorReal, valorEsperado, status, pago, valorRealManual } = parseBody(
+      createFaturaSchema,
+      req.body
+    );
 
-    if (!cardId || month === undefined || year === undefined || realAmount === undefined) {
-      throw new AppError(400, "Missing required fields");
-    }
+    const invoiceStatus = normalizeInvoiceStatus(status, pago);
+    const overridden = valorRealManual !== undefined ? toBool(valorRealManual) : true;
 
-    const invoiceStatus = status ?? (toBool(isPaid) ? "PAGA" : "ABERTA");
-    const overridden =
-      realAmountOverridden !== undefined ? toBool(realAmountOverridden) : true;
-
-    const card = await prisma.card.findFirst({
-      where: { id: cardId, userId: req.user!.id },
+    const card = await prisma.cartao.findFirst({
+      where: { id: cartaoId, usuarioId: req.user!.id },
     });
     if (!card) {
       throw new AppError(404, "Card Not Found");
     }
 
-    const parsedRealAmount = Number.parseFloat(String(realAmount));
+    const parsedRealAmount = Number.parseFloat(String(valorReal));
     const parsedExpected =
-      expectedAmount !== undefined && expectedAmount !== ""
-        ? Number.parseFloat(String(expectedAmount))
+      valorEsperado !== undefined && valorEsperado !== ""
+        ? Number.parseFloat(String(valorEsperado))
         : null;
 
-    const invoice = await prisma.cardInvoice.upsert({
+    const invoice = await prisma.faturaCartao.upsert({
       where: {
-        cardId_month_year: {
-          cardId,
-          month: Number.parseInt(String(month), 10),
-          year: Number.parseInt(String(year), 10),
+        cartaoId_mes_ano: {
+          cartaoId,
+          mes: Number.parseInt(String(mes), 10),
+          ano: Number.parseInt(String(ano), 10),
         },
       },
       update: {
-        realAmount: parsedRealAmount,
-        realAmountOverridden: overridden,
+        valorReal: parsedRealAmount,
+        valorRealManual: overridden,
         status: invoiceStatus,
-        ...(parsedExpected !== null ? { expectedAmount: parsedExpected } : {}),
+        ...(parsedExpected !== null ? { valorEsperado: parsedExpected } : {}),
       },
       create: {
-        cardId,
-        userId: req.user!.id,
-        month: Number.parseInt(String(month), 10),
-        year: Number.parseInt(String(year), 10),
-        realAmount: parsedRealAmount,
-        expectedAmount: parsedExpected,
-        realAmountOverridden: overridden,
+        cartaoId,
+        usuarioId: req.user!.id,
+        mes: Number.parseInt(String(mes), 10),
+        ano: Number.parseInt(String(ano), 10),
+        valorReal: parsedRealAmount,
+        valorEsperado: parsedExpected,
+        valorRealManual: overridden,
         status: invoiceStatus,
       },
-      include: { card: true },
+      include: { cartao: true },
     });
 
     res.json(resourceResponse(serialize(invoice), invoiceLinks(invoice.id, invoice.status)));
@@ -114,27 +133,25 @@ invoicesRouter.post(
 invoicesRouter.put(
   "/:id",
   asyncHandler(async (req, res) => {
-    const { cardId, month, year, realAmount, expectedAmount, status, realAmountOverridden } = req.body;
+    const { cartaoId, mes, ano, valorReal, valorEsperado, status, valorRealManual } = parseBody(
+      updateFaturaSchema,
+      req.body
+    );
 
-    if (!cardId || month === undefined || year === undefined || realAmount === undefined || !status) {
-      throw new AppError(400, "Missing required fields");
-    }
-
-    const invoice = await prisma.cardInvoice.update({
-      where: { id: paramId(req.params.id), userId: req.user!.id },
+    const invoice = await prisma.faturaCartao.update({
+      where: { id: paramId(req.params.id), usuarioId: req.user!.id },
       data: {
-        cardId,
-        month: Number.parseInt(String(month), 10),
-        year: Number.parseInt(String(year), 10),
-        realAmount: Number.parseFloat(String(realAmount)),
-        realAmountOverridden:
-          realAmountOverridden !== undefined ? toBool(realAmountOverridden) : true,
-        status,
-        ...(expectedAmount !== undefined && expectedAmount !== ""
-          ? { expectedAmount: Number.parseFloat(String(expectedAmount)) }
+        cartaoId,
+        mes: Number.parseInt(String(mes), 10),
+        ano: Number.parseInt(String(ano), 10),
+        valorReal: Number.parseFloat(String(valorReal)),
+        valorRealManual: valorRealManual !== undefined ? toBool(valorRealManual) : true,
+        status: normalizeInvoiceStatus(status),
+        ...(valorEsperado !== undefined && valorEsperado !== ""
+          ? { valorEsperado: Number.parseFloat(String(valorEsperado)) }
           : {}),
       },
-      include: { card: true },
+      include: { cartao: true },
     });
 
     res.json(resourceResponse(serialize(invoice), invoiceLinks(invoice.id, invoice.status)));
@@ -144,7 +161,7 @@ invoicesRouter.put(
 invoicesRouter.delete(
   "/:id",
   asyncHandler(async (req, res) => {
-    await prisma.cardInvoice.delete({ where: { id: paramId(req.params.id), userId: req.user!.id } });
+    await prisma.faturaCartao.delete({ where: { id: paramId(req.params.id), usuarioId: req.user!.id } });
     res.json(resourceResponse({ success: true }, invoiceLinks()));
   })
 );

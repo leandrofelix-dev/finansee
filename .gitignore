@@ -1,0 +1,3 @@
+# Dependencies (workspace root + todos os pacotes)
+node_modules/
+**/node_modules/

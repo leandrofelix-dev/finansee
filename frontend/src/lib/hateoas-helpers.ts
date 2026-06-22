@@ -1,27 +1,9 @@
 import { apiGet, apiGetCollection, hasLink } from "@/lib/api-client";
+import { COLLECTION_REL, type CrudResourceKey } from "@finances/shared-types";
 import type { Link } from "@/types/hateoas";
 
-export type CrudResourceKey =
-  | "cards"
-  | "categories"
-  | "incomes"
-  | "fixed"
-  | "transactions"
-  | "installments"
-  | "invoices"
-  | "debts";
-
-/** Relação `_links` retornada por `GET /api/v1/me` (ver `api/src/http/hateoas/resources.ts`). */
-export const COLLECTION_REL: Record<CrudResourceKey, string> = {
-  cards: "cards",
-  categories: "categories",
-  incomes: "incomes",
-  fixed: "fixedExpenses",
-  transactions: "transactions",
-  installments: "installments",
-  invoices: "invoices",
-  debts: "debts",
-};
+export type { CrudResourceKey };
+export { COLLECTION_REL };
 
 export function itemCrudLinks(collectionLinks: Record<string, Link> | undefined, id: string) {
   const base = collectionLinks?.self?.href?.replace(/\/$/, "");
@@ -58,22 +40,22 @@ export function linkWithQuery(link: Link, params: Record<string, string | number
 
 export function canItemUpdate(resource: CrudResourceKey, item: Record<string, unknown>) {
   if (resource === "invoices" && item.status === "PAGA") return false;
-  if (resource === "debts" && item.isPaid === true) return false;
+  if (resource === "debts" && item.pago === true) return false;
   return true;
 }
 
 export function canItemDelete(resource: CrudResourceKey, item: Record<string, unknown>) {
   if (resource === "invoices" && item.status === "PAGA") return false;
-  if (resource === "debts" && item.isPaid === true) return false;
+  if (resource === "debts" && item.pago === true) return false;
   return true;
 }
 
-export function canMarkInstallmentPayment(item: { paymentMethod?: string }) {
-  return item.paymentMethod === "CASH";
+export function canMarkInstallmentPayment(item: { formaPagamento?: string }) {
+  return item.formaPagamento === "DINHEIRO";
 }
 
-export function canMarkFixedPayment(item: { isActive?: boolean }) {
-  return item.isActive !== false;
+export function canMarkFixedPayment(item: { ativo?: boolean }) {
+  return item.ativo !== false;
 }
 
 export async function fetchCollection<T>(collectionLink: Link | undefined) {

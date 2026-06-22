@@ -1,0 +1,251 @@
+import type { TipoMovimentacao, TipoRecorrencia, StatusFatura, FormaPagamento } from "@finances/shared-types";
+import type { CashflowPoint } from "@/components/organismos/dashboard/CashflowChart";
+import type { InstallmentParcel } from "@/lib/installment-progress";
+import type { PaymentMethod } from "@/lib/payment-method";
+import type { CrudResourceKey } from "@finances/shared-types";
+import type { Link } from "@/types/hateoas";
+
+export type Categoria = {
+  id: string;
+  nome: string;
+  cor: string;
+  icone: string;
+  percentualAlocacao?: number | null;
+  limiteMaximo?: number | null;
+};
+
+/** @deprecated Use Categoria */
+export type Category = Categoria;
+
+export type Cartao = {
+  id: string;
+  nome: string;
+  limite: number;
+  diaFechamento: number;
+  diaVencimento: number;
+  cor: string;
+};
+
+/** @deprecated Use Cartao */
+export type Card = Cartao;
+
+export type Entrada = {
+  id: string;
+  descricao: string;
+  observacoes?: string | null;
+  valor: number;
+  recorrente: boolean;
+  recurrenceLabel?: string;
+  tipoRecorrencia?: TipoRecorrencia;
+  diaRecorrencia?: number | null;
+  mesRecorrencia?: number | null;
+  quantidadeRecorrencias?: number | null;
+  data: string;
+  dataFim?: string | null;
+};
+
+/** @deprecated Use Entrada */
+export type Income = Entrada;
+
+export type DespesaFixa = {
+  id: string;
+  descricao: string;
+  valor: number;
+  margemVariacao: number;
+  diaVencimento: number;
+  recurrenceLabel?: string;
+  tipoRecorrencia?: Exclude<TipoRecorrencia, "NENHUMA">;
+  diaRecorrencia?: number | null;
+  mesRecorrencia?: number | null;
+  categoriaId: string;
+  categoria: Categoria;
+  dataInicio: string;
+  dataFim?: string | null;
+  ativo: boolean;
+  reservaEmergencia?: boolean;
+  pagamentos?: Array<{
+    id: string;
+    pago: boolean;
+    mes: number;
+    ano: number;
+    pagoEm?: string | null;
+  }>;
+};
+
+/** @deprecated Use DespesaFixa */
+export type FixedExpense = DespesaFixa;
+
+export type CompraParcelada = {
+  id: string;
+  descricao: string;
+  valorTotal: number;
+  quantidadeParcelas: number;
+  parcelaInicial: number;
+  valorParcela: number;
+  dataInicio: string;
+  formaPagamento: PaymentMethod | FormaPagamento;
+  descricaoFormaPagamento?: string | null;
+  cartaoId?: string | null;
+  cartao?: Cartao | null;
+  categoriaId: string;
+  categoria: Categoria;
+  parcelas?: InstallmentParcel[];
+};
+
+/** @deprecated Use CompraParcelada */
+export type Installment = CompraParcelada;
+
+export type Movimentacao = {
+  id: string;
+  descricao: string;
+  valor: number;
+  tipo: TipoMovimentacao;
+  data: string;
+  categoriaId?: string | null;
+  categoria?: Categoria | null;
+  cartaoId?: string | null;
+  cartao?: Cartao | null;
+};
+
+/** @deprecated Use Movimentacao */
+export type Transaction = Movimentacao;
+
+export type Divida = {
+  id: string;
+  descricao: string;
+  valor: number;
+  recorrente: boolean;
+  data: string;
+  diaVencimento?: number | null;
+  categoriaId?: string | null;
+  categoria?: Categoria | null;
+  dataFim?: string | null;
+  pago: boolean;
+};
+
+/** @deprecated Use Divida */
+export type Debt = Divida;
+
+export type Fatura = {
+  id: string;
+  cartaoId: string;
+  mes: number;
+  ano: number;
+  valorReal: number;
+  valorEsperado?: number | null;
+  valorRealManual?: boolean;
+  status: StatusFatura;
+  cartao: Cartao;
+};
+
+/** @deprecated Use Fatura */
+export type Invoice = Fatura;
+
+export type AlocacaoCategoria = {
+  id: string;
+  nome: string;
+  cor: string;
+  meta: number;
+  gasto: number;
+  comprometido: number;
+  restante: number | null;
+  limiteDiario: number | null;
+  uso: number;
+};
+
+/** @deprecated Use AlocacaoCategoria */
+export type CategoryAllocation = AlocacaoCategoria;
+
+export type Advice = {
+  diasRestantes: number;
+  gastoDiarioSaudavel: number;
+  periodo?: {
+    inicio: string;
+    fim: string;
+    rotulo: string;
+    diaInicio: number;
+  };
+  passosFluxo?: Array<{
+    id: string;
+    rotulo: string;
+    concluido: boolean;
+    dica?: string;
+    valor?: number;
+  }>;
+  totais: {
+    rendaDisponivel: number;
+    rendaAteHoje: number;
+    fixosProjetados: number;
+    parcelamentosProjetados: number;
+    dividasProjetadas: number;
+    saidasAteHoje: number;
+    saldoAtual: number;
+    saldoFimMes: number;
+    disponivelDiversos?: number;
+    limiteDiarioDiversos?: number;
+    diversosGastosAteHoje?: number;
+  };
+  alocacoesCategorias: AlocacaoCategoria[];
+  fluxoMensal?: CashflowPoint[];
+};
+
+export type DashboardTab =
+  | "overview"
+  | "cards"
+  | "categories"
+  | "incomes"
+  | "fixed"
+  | "transactions"
+  | "installments"
+  | "invoices"
+  | "debts";
+
+export type CrudResource = Exclude<DashboardTab, "overview">;
+
+export type DashboardDataState = {
+  advice: Advice | null;
+  cards: Cartao[];
+  categories: Categoria[];
+  incomes: Entrada[];
+  fixedExpenses: DespesaFixa[];
+  installments: CompraParcelada[];
+  transactions: Movimentacao[];
+  debts: Divida[];
+  invoices: Fatura[];
+};
+
+export const RESOURCE_DATA_KEY = {
+  cards: "cards",
+  categories: "categories",
+  incomes: "incomes",
+  fixed: "fixedExpenses",
+  transactions: "transactions",
+  installments: "installments",
+  invoices: "invoices",
+  debts: "debts",
+} as const satisfies Record<CrudResource, keyof DashboardDataState>;
+
+export const emptyDashboardData: DashboardDataState = {
+  advice: null,
+  cards: [],
+  categories: [],
+  incomes: [],
+  fixedExpenses: [],
+  installments: [],
+  transactions: [],
+  debts: [],
+  invoices: [],
+};
+
+export type CollectionLinksState = Record<CrudResourceKey, Record<string, Link>>;
+
+export const emptyCollectionLinks: CollectionLinksState = {
+  cards: {},
+  categories: {},
+  incomes: {},
+  fixed: {},
+  transactions: {},
+  installments: {},
+  invoices: {},
+  debts: {},
+};

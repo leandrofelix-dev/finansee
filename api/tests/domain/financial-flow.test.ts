@@ -35,21 +35,21 @@ describe("computeInvoiceExpectedAmount", () => {
     const amount = computeInvoiceExpectedAmount("card-1", 6, 2026, 15, [
       {
         id: "i1",
-        cardId: "card-1",
-        paymentMethod: "CARD",
-        startDate: new Date(2026, 4, 10),
-        currentInstallment: 1,
-        totalInstallments: 6,
-        amountPerInstallment: 200,
+        cartaoId: "card-1",
+        formaPagamento: "CARTAO",
+        dataInicio: new Date(2026, 4, 10),
+        parcelaInicial: 1,
+        quantidadeParcelas: 6,
+        valorParcela: 200,
       },
       {
         id: "i2",
-        cardId: "card-1",
-        paymentMethod: "CASH",
-        startDate: new Date(2026, 4, 10),
-        currentInstallment: 1,
-        totalInstallments: 3,
-        amountPerInstallment: 100,
+        cartaoId: "card-1",
+        formaPagamento: "DINHEIRO",
+        dataInicio: new Date(2026, 4, 10),
+        parcelaInicial: 1,
+        quantidadeParcelas: 3,
+        valorParcela: 100,
       },
     ]);
 
@@ -61,9 +61,9 @@ describe("invoiceEffectiveAmount", () => {
   it("prefers real amount when overridden", () => {
     expect(
       invoiceEffectiveAmount({
-        realAmount: 900,
-        expectedAmount: 1200,
-        realAmountOverridden: true,
+        valorReal: 900,
+        valorEsperado: 1200,
+        valorRealManual: true,
       })
     ).toBe(900);
   });
@@ -71,9 +71,9 @@ describe("invoiceEffectiveAmount", () => {
   it("falls back to expected amount", () => {
     expect(
       invoiceEffectiveAmount({
-        realAmount: 0,
-        expectedAmount: 1200,
-        realAmountOverridden: false,
+        valorReal: 0,
+        valorEsperado: 1200,
+        valorRealManual: false,
       })
     ).toBe(1200);
   });

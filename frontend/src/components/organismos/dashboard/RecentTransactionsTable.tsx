@@ -10,23 +10,23 @@ import {
 import { Table, TableBody, TableHeader, TableRow } from "@/components/atoms/table";
 
 type Category = {
-  name: string;
-  color: string;
+  nome: string;
+  cor: string;
 };
 
 type Card = {
-  name: string;
-  color?: string | null;
+  nome: string;
+  cor?: string | null;
 };
 
 type Transaction = {
   id: string;
-  description: string;
-  amount: number;
-  type: "INFLOW" | "OUTFLOW";
-  date: string;
-  category?: Category | null;
-  card?: Card | null;
+  descricao: string;
+  valor: number;
+  tipo: "ENTRADA" | "SAIDA";
+  data: string;
+  categoria?: Category | null;
+  cartao?: Card | null;
 };
 
 type RecentTransactionsTableProps = {
@@ -57,20 +57,20 @@ export function RecentTransactionsTable({ transactions, onEdit }: RecentTransact
             onClick={() => onEdit?.(transaction)}
           >
             <DescriptionCell
-              subtitle={transaction.category?.name ?? "Sem categoria"}
-              title={transaction.description}
+              subtitle={transaction.categoria?.nome ?? "Sem categoria"}
+              title={transaction.descricao}
             />
             <TextCell>
-              {transaction.card ? (
-                <CardTag color={transaction.card.color} name={transaction.card.name} />
+              {transaction.cartao ? (
+                <CardTag color={transaction.cartao.cor} name={transaction.cartao.nome} />
               ) : (
-                transaction.type === "INFLOW" ? "Entrada" : "Conta"
+                transaction.tipo === "ENTRADA" ? "Entrada" : "Conta"
               )}
             </TextCell>
-            <DateCell format="datetime" value={transaction.date} />
+            <DateCell format="datetime" value={transaction.data} />
             <MoneyCell
-              tone={transaction.type === "INFLOW" ? "positive" : "negative"}
-              value={transaction.amount}
+              tone={transaction.tipo === "ENTRADA" ? "positive" : "negative"}
+              value={transaction.valor}
             />
           </TableRow>
         ))}

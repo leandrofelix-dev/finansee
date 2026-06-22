@@ -24,7 +24,7 @@ export function categoryIdFilter(categoryIds?: string[]) {
     return {};
   }
 
-  return { categoryId: { in: categoryIds } };
+  return { categoriaId: { in: categoryIds } };
 }
 
 export function textContains(value: string) {

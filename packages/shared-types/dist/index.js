@@ -1,0 +1,32 @@
+export const TipoRecorrencia = {
+    NENHUMA: "NENHUMA",
+    SEMANAL: "SEMANAL",
+    QUINZENAL: "QUINZENAL",
+    MENSAL: "MENSAL",
+    ANUAL: "ANUAL",
+};
+export const FormaPagamento = {
+    DINHEIRO: "DINHEIRO",
+    CARTAO: "CARTAO",
+};
+export const TipoMovimentacao = {
+    ENTRADA: "ENTRADA",
+    SAIDA: "SAIDA",
+};
+export const StatusFatura = {
+    ABERTA: "ABERTA",
+    FECHADA: "FECHADA",
+    PAGA: "PAGA",
+};
+/** Relação `_links` retornada por `GET /api/v1/me` (ver `api/src/http/hateoas/resources.ts`). */
+export const COLLECTION_REL = {
+    cards: "cartoes",
+    categories: "categorias",
+    incomes: "entradas",
+    fixed: "despesasFixas",
+    transactions: "movimentacoes",
+    installments: "comprasParceladas",
+    invoices: "faturas",
+    debts: "dividas",
+};
+export * from "./api-schemas.js";

@@ -1,0 +1,1050 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "Finances API",
+    "version": "1.0.0",
+    "description": "API REST com HATEOAS para finanças pessoais. Regras de negócio documentadas em docs/BUSINESS-RULES.md."
+  },
+  "servers": [
+    {
+      "url": "/api/v1"
+    }
+  ],
+  "tags": [
+    {
+      "name": "Auth"
+    },
+    {
+      "name": "Categories"
+    },
+    {
+      "name": "Cards"
+    },
+    {
+      "name": "Incomes"
+    },
+    {
+      "name": "Transactions"
+    },
+    {
+      "name": "FixedExpenses"
+    },
+    {
+      "name": "Installments"
+    },
+    {
+      "name": "Invoices"
+    },
+    {
+      "name": "Debts"
+    },
+    {
+      "name": "Aggregates"
+    },
+    {
+      "name": "Upload"
+    }
+  ],
+  "paths": {
+    "/": {
+      "get": {
+        "tags": [
+          "Aggregates"
+        ],
+        "summary": "API root (HATEOAS discovery)"
+      }
+    },
+    "/health": {
+      "get": {
+        "tags": [
+          "Aggregates"
+        ],
+        "summary": "Health check"
+      }
+    },
+    "/me": {
+      "get": {
+        "tags": [
+          "Auth"
+        ],
+        "summary": "Authenticated user + discovery links"
+      }
+    },
+    "/auth/{path}": {
+      "get": {
+        "tags": [
+          "Auth"
+        ],
+        "summary": "better-auth endpoints"
+      },
+      "post": {
+        "tags": [
+          "Auth"
+        ]
+      }
+    },
+    "/categories": {
+      "get": {
+        "tags": [
+          "Categories"
+        ],
+        "summary": "List categories"
+      },
+      "post": {
+        "tags": [
+          "Categories"
+        ],
+        "summary": "Create category"
+      }
+    },
+    "/categories/{id}": {
+      "put": {
+        "tags": [
+          "Categories"
+        ],
+        "summary": "Update category"
+      },
+      "delete": {
+        "tags": [
+          "Categories"
+        ],
+        "summary": "Delete category"
+      }
+    },
+    "/cards": {
+      "get": {
+        "tags": [
+          "Cards"
+        ],
+        "summary": "List cards"
+      },
+      "post": {
+        "tags": [
+          "Cards"
+        ],
+        "summary": "Create card"
+      }
+    },
+    "/cards/{id}": {
+      "put": {
+        "tags": [
+          "Cards"
+        ],
+        "summary": "Update card"
+      },
+      "delete": {
+        "tags": [
+          "Cards"
+        ],
+        "summary": "Delete card"
+      }
+    },
+    "/incomes": {
+      "get": {
+        "tags": [
+          "Incomes"
+        ],
+        "summary": "List incomes"
+      },
+      "post": {
+        "tags": [
+          "Incomes"
+        ],
+        "summary": "Create income"
+      }
+    },
+    "/incomes/{id}": {
+      "put": {
+        "tags": [
+          "Incomes"
+        ],
+        "summary": "Update income"
+      },
+      "delete": {
+        "tags": [
+          "Incomes"
+        ],
+        "summary": "Delete income"
+      }
+    },
+    "/transactions": {
+      "get": {
+        "tags": [
+          "Transactions"
+        ],
+        "summary": "List transactions"
+      },
+      "post": {
+        "tags": [
+          "Transactions"
+        ],
+        "summary": "Create transaction"
+      }
+    },
+    "/transactions/{id}": {
+      "put": {
+        "tags": [
+          "Transactions"
+        ],
+        "summary": "Update transaction"
+      },
+      "delete": {
+        "tags": [
+          "Transactions"
+        ],
+        "summary": "Delete transaction"
+      }
+    },
+    "/fixed-expenses": {
+      "get": {
+        "tags": [
+          "FixedExpenses"
+        ],
+        "summary": "List fixed expenses"
+      },
+      "post": {
+        "tags": [
+          "FixedExpenses"
+        ],
+        "summary": "Create fixed expense"
+      }
+    },
+    "/fixed-expenses/{id}": {
+      "put": {
+        "tags": [
+          "FixedExpenses"
+        ],
+        "summary": "Update fixed expense"
+      },
+      "delete": {
+        "tags": [
+          "FixedExpenses"
+        ],
+        "summary": "Delete fixed expense"
+      }
+    },
+    "/fixed-expenses/{id}/payments": {
+      "put": {
+        "tags": [
+          "FixedExpenses"
+        ],
+        "summary": "Mark fixed expense payment for month"
+      }
+    },
+    "/installments": {
+      "get": {
+        "tags": [
+          "Installments"
+        ],
+        "summary": "List installments"
+      },
+      "post": {
+        "tags": [
+          "Installments"
+        ],
+        "summary": "Create installment (+ first transaction)"
+      }
+    },
+    "/installments/{id}": {
+      "put": {
+        "tags": [
+          "Installments"
+        ],
+        "summary": "Update installment"
+      },
+      "delete": {
+        "tags": [
+          "Installments"
+        ],
+        "summary": "Delete installment"
+      }
+    },
+    "/installments/{id}/payments": {
+      "put": {
+        "tags": [
+          "Installments"
+        ],
+        "summary": "Mark cash installment parcel as paid or pending"
+      }
+    },
+    "/invoices": {
+      "get": {
+        "tags": [
+          "Invoices"
+        ],
+        "summary": "List invoices"
+      },
+      "post": {
+        "tags": [
+          "Invoices"
+        ],
+        "summary": "Upsert invoice"
+      }
+    },
+    "/invoices/{id}": {
+      "put": {
+        "tags": [
+          "Invoices"
+        ],
+        "summary": "Update invoice"
+      },
+      "delete": {
+        "tags": [
+          "Invoices"
+        ],
+        "summary": "Delete invoice"
+      }
+    },
+    "/debts": {
+      "get": {
+        "tags": [
+          "Debts"
+        ],
+        "summary": "List debts"
+      },
+      "post": {
+        "tags": [
+          "Debts"
+        ],
+        "summary": "Create debt"
+      }
+    },
+    "/debts/{id}": {
+      "put": {
+        "tags": [
+          "Debts"
+        ],
+        "summary": "Update debt"
+      },
+      "delete": {
+        "tags": [
+          "Debts"
+        ],
+        "summary": "Delete debt"
+      }
+    },
+    "/dashboard": {
+      "get": {
+        "tags": [
+          "Aggregates"
+        ],
+        "summary": "Financial snapshot + cashflow"
+      }
+    },
+    "/calendar": {
+      "get": {
+        "tags": [
+          "Aggregates"
+        ],
+        "summary": "Calendar month",
+        "parameters": [
+          {
+            "name": "year",
+            "in": "query"
+          },
+          {
+            "name": "month",
+            "in": "query"
+          }
+        ]
+      }
+    },
+    "/projections": {
+      "get": {
+        "tags": [
+          "Aggregates"
+        ],
+        "summary": "Balance projection",
+        "parameters": [
+          {
+            "name": "targetDate",
+            "in": "query"
+          }
+        ]
+      }
+    },
+    "/search": {
+      "get": {
+        "tags": [
+          "Aggregates"
+        ],
+        "summary": "Global search",
+        "parameters": [
+          {
+            "name": "q",
+            "in": "query"
+          }
+        ]
+      }
+    },
+    "/upload": {
+      "post": {
+        "tags": [
+          "Upload"
+        ],
+        "summary": "Upload file (multipart field: file)"
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "Link": {
+        "type": "object",
+        "required": [
+          "href"
+        ],
+        "properties": {
+          "href": {
+            "type": "string"
+          },
+          "method": {
+            "type": "string",
+            "enum": [
+              "GET",
+              "POST",
+              "PUT",
+              "PATCH",
+              "DELETE"
+            ]
+          }
+        }
+      },
+      "TipoRecorrencia": {
+        "type": "string",
+        "enum": [
+          "NENHUMA",
+          "SEMANAL",
+          "QUINZENAL",
+          "MENSAL",
+          "ANUAL"
+        ]
+      },
+      "FormaPagamento": {
+        "type": "string",
+        "enum": [
+          "DINHEIRO",
+          "CARTAO"
+        ]
+      },
+      "TipoMovimentacao": {
+        "type": "string",
+        "enum": [
+          "ENTRADA",
+          "SAIDA"
+        ]
+      },
+      "StatusFatura": {
+        "type": "string",
+        "enum": [
+          "ABERTA",
+          "FECHADA",
+          "PAGA"
+        ]
+      },
+      "Categoria": {
+        "type": "object",
+        "required": [
+          "id",
+          "nome",
+          "cor",
+          "icone",
+          "usuarioId",
+          "criadoEm",
+          "atualizadoEm"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "nome": {
+            "type": "string"
+          },
+          "cor": {
+            "type": "string",
+            "description": "Cor hex (#RRGGBB)"
+          },
+          "icone": {
+            "type": "string"
+          },
+          "percentualAlocacao": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "format": "double"
+          },
+          "limiteMaximo": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "format": "double"
+          },
+          "usuarioId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "criadoEm": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "atualizadoEm": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "Cartao": {
+        "type": "object",
+        "required": [
+          "id",
+          "nome",
+          "limite",
+          "diaFechamento",
+          "diaVencimento",
+          "cor",
+          "usuarioId",
+          "criadoEm",
+          "atualizadoEm"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "nome": {
+            "type": "string"
+          },
+          "limite": {
+            "type": "number",
+            "format": "double"
+          },
+          "diaFechamento": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 31
+          },
+          "diaVencimento": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 31
+          },
+          "cor": {
+            "type": "string"
+          },
+          "usuarioId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "criadoEm": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "atualizadoEm": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "Entrada": {
+        "type": "object",
+        "required": [
+          "id",
+          "descricao",
+          "valor",
+          "recorrente",
+          "tipoRecorrencia",
+          "data",
+          "usuarioId",
+          "criadoEm",
+          "atualizadoEm"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "descricao": {
+            "type": "string"
+          },
+          "observacoes": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "valor": {
+            "type": "number",
+            "format": "double"
+          },
+          "recorrente": {
+            "type": "boolean"
+          },
+          "tipoRecorrencia": {
+            "$ref": "#/components/schemas/TipoRecorrencia"
+          },
+          "diaRecorrencia": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "mesRecorrencia": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "data": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "dataFim": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "quantidadeRecorrencias": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "usuarioId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "criadoEm": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "atualizadoEm": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "recurrenceLabel": {
+            "type": "string",
+            "description": "Rótulo de recorrência (somente leitura)"
+          }
+        }
+      },
+      "Parcela": {
+        "type": "object",
+        "required": [
+          "numero",
+          "pago",
+          "mes",
+          "ano"
+        ],
+        "description": "Parcela apresentada em compras parceladas (resposta agregada)",
+        "properties": {
+          "numero": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "pago": {
+            "type": "boolean"
+          },
+          "mes": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 12
+          },
+          "ano": {
+            "type": "integer"
+          },
+          "faturaCartaoId": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid"
+          }
+        }
+      },
+      "ParcelaPersistida": {
+        "type": "object",
+        "required": [
+          "id",
+          "compraParceladaId",
+          "numero",
+          "valor",
+          "dataCobranca",
+          "pago",
+          "criadoEm",
+          "atualizadoEm"
+        ],
+        "description": "Registro bruto da tabela parcela",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "compraParceladaId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "numero": {
+            "type": "integer"
+          },
+          "valor": {
+            "type": "string",
+            "description": "Decimal(15,2) serializado como string"
+          },
+          "dataCobranca": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "faturaCartaoId": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid"
+          },
+          "pago": {
+            "type": "boolean"
+          },
+          "pagoEm": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "criadoEm": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "atualizadoEm": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "CompraParcelada": {
+        "type": "object",
+        "required": [
+          "id",
+          "descricao",
+          "valorTotal",
+          "quantidadeParcelas",
+          "parcelaInicial",
+          "valorParcela",
+          "dataInicio",
+          "formaPagamento",
+          "categoriaId",
+          "usuarioId",
+          "criadoEm",
+          "atualizadoEm"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "descricao": {
+            "type": "string"
+          },
+          "valorTotal": {
+            "type": "number",
+            "format": "double"
+          },
+          "quantidadeParcelas": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "parcelaInicial": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "valorParcela": {
+            "type": "number",
+            "format": "double"
+          },
+          "dataInicio": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "formaPagamento": {
+            "$ref": "#/components/schemas/FormaPagamento"
+          },
+          "descricaoFormaPagamento": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "cartaoId": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid"
+          },
+          "cartao": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/Cartao"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "categoriaId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "categoria": {
+            "$ref": "#/components/schemas/Categoria"
+          },
+          "usuarioId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "criadoEm": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "atualizadoEm": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "parcelas": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Parcela"
+            }
+          }
+        }
+      },
+      "FaturaCartao": {
+        "type": "object",
+        "required": [
+          "id",
+          "cartaoId",
+          "usuarioId",
+          "mes",
+          "ano",
+          "valorReal",
+          "valorRealManual",
+          "status",
+          "criadoEm",
+          "atualizadoEm"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "cartaoId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "cartao": {
+            "$ref": "#/components/schemas/Cartao"
+          },
+          "usuarioId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "mes": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 12
+          },
+          "ano": {
+            "type": "integer"
+          },
+          "valorReal": {
+            "type": "number",
+            "format": "double"
+          },
+          "valorEsperado": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "format": "double"
+          },
+          "valorRealManual": {
+            "type": "boolean"
+          },
+          "valorEsperadoAtualizadoEm": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "status": {
+            "$ref": "#/components/schemas/StatusFatura"
+          },
+          "criadoEm": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "atualizadoEm": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "Movimentacao": {
+        "type": "object",
+        "required": [
+          "id",
+          "descricao",
+          "valor",
+          "data",
+          "tipo",
+          "usuarioId",
+          "criadoEm",
+          "atualizadoEm"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "descricao": {
+            "type": "string"
+          },
+          "valor": {
+            "type": "number",
+            "format": "double"
+          },
+          "data": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "tipo": {
+            "$ref": "#/components/schemas/TipoMovimentacao"
+          },
+          "categoriaId": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid"
+          },
+          "categoria": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/Categoria"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "cartaoId": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid"
+          },
+          "cartao": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/Cartao"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "compraParceladaId": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "uuid"
+          },
+          "usuarioId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "criadoEm": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "atualizadoEm": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "ResourceResponse": {
+        "type": "object",
+        "required": [
+          "data",
+          "_links"
+        ],
+        "properties": {
+          "data": {
+            "type": "object"
+          },
+          "_links": {
+            "type": "object",
+            "additionalProperties": {
+              "$ref": "#/components/schemas/Link"
+            }
+          },
+          "_actions": {
+            "type": "array",
+            "items": {
+              "type": "object"
+            }
+          },
+          "_meta": {
+            "type": "object",
+            "additionalProperties": true
+          }
+        }
+      },
+      "CollectionResponse": {
+        "type": "object",
+        "required": [
+          "data",
+          "_links"
+        ],
+        "properties": {
+          "data": {
+            "type": "array",
+            "items": {
+              "type": "object"
+            }
+          },
+          "_links": {
+            "type": "object",
+            "additionalProperties": {
+              "$ref": "#/components/schemas/Link"
+            }
+          },
+          "_meta": {
+            "type": "object",
+            "additionalProperties": true
+          }
+        }
+      }
+    },
+    "securitySchemes": {
+      "cookieAuth": {
+        "type": "apiKey",
+        "in": "cookie",
+        "name": "better-auth.session_token"
+      }
+    }
+  },
+  "security": [
+    {
+      "cookieAuth": []
+    }
+  ]
+}

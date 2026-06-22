@@ -1,24 +1,25 @@
-import type { PaymentMethod } from "@prisma/client";
+import type { FormaPagamento } from "@prisma/client";
+import { moneyAmount, toMoneyDecimal } from "../money.js";
 
 export type InstallmentPayload = {
-  description?: string;
-  totalAmount?: unknown;
-  totalInstallments?: unknown;
-  currentInstallment?: unknown;
-  startDate?: string;
-  paymentMethod?: string;
-  paymentMethodDescription?: string | null;
-  cardId?: unknown;
-  categoryId?: unknown;
+  descricao?: string;
+  valorTotal?: unknown;
+  quantidadeParcelas?: unknown;
+  parcelaInicial?: unknown;
+  dataInicio?: string;
+  formaPagamento?: string;
+  descricaoFormaPagamento?: string | null;
+  cartaoId?: unknown;
+  categoriaId?: unknown;
 };
 
-function parsePaymentMethod(value: unknown): PaymentMethod {
-  const normalized = String(value ?? "CARD").toUpperCase();
+function parseFormaPagamento(value: unknown): FormaPagamento {
+  const normalized = String(value ?? "CARTAO").toUpperCase();
   if (normalized === "CASH" || normalized === "DINHEIRO") {
-    return "CASH";
+    return "DINHEIRO";
   }
   if (normalized === "CARD" || normalized === "CARTAO" || normalized === "CARTÃO") {
-    return "CARD";
+    return "CARTAO";
   }
   throw new Error("Invalid payment method");
 }
@@ -32,31 +33,31 @@ function optionalId(value: unknown) {
 
 export function buildInstallmentData(body: InstallmentPayload) {
   const {
-    description,
-    totalAmount,
-    totalInstallments,
-    currentInstallment,
-    startDate,
-    paymentMethodDescription,
-    categoryId,
+    descricao,
+    valorTotal,
+    quantidadeParcelas,
+    parcelaInicial,
+    dataInicio,
+    descricaoFormaPagamento,
+    categoriaId,
   } = body;
 
-  if (!description || totalAmount === undefined || !totalInstallments || !startDate || !categoryId) {
+  if (!descricao || valorTotal === undefined || !quantidadeParcelas || !dataInicio || !categoriaId) {
     throw new Error("Missing required fields");
   }
 
-  const paymentMethod = parsePaymentMethod(body.paymentMethod);
-  const cardId = optionalId(body.cardId);
+  const formaPagamento = parseFormaPagamento(body.formaPagamento);
+  const cartaoId = optionalId(body.cartaoId);
 
-  if (paymentMethod === "CARD" && !cardId) {
+  if (formaPagamento === "CARTAO" && !cartaoId) {
     throw new Error("Card is required for card payment method");
   }
 
-  const tAmount = Number.parseFloat(String(totalAmount));
-  const tInstallments = Number.parseInt(String(totalInstallments), 10);
+  const tAmount = moneyAmount(valorTotal as number);
+  const tInstallments = Number.parseInt(String(quantidadeParcelas), 10);
   const curInstallment =
-    currentInstallment !== undefined && currentInstallment !== ""
-      ? Number.parseInt(String(currentInstallment), 10)
+    parcelaInicial !== undefined && parcelaInicial !== ""
+      ? Number.parseInt(String(parcelaInicial), 10)
       : 1;
 
   if (!Number.isFinite(tAmount) || !Number.isInteger(tInstallments) || tInstallments < 1) {
@@ -68,44 +69,53 @@ export function buildInstallmentData(body: InstallmentPayload) {
   }
 
   const descriptionText =
-    typeof paymentMethodDescription === "string" ? paymentMethodDescription.trim() : "";
+    typeof descricaoFormaPagamento === "string" ? descricaoFormaPagamento.trim() : "";
+
+  const valorParcelaAmount = tAmount / tInstallments;
 
   return {
-    description,
-    totalAmount: tAmount,
-    totalInstallments: tInstallments,
-    currentInstallment: curInstallment,
-    amountPerInstallment: tAmount / tInstallments,
-    startDate: new Date(startDate),
-    paymentMethod,
-    paymentMethodDescription: descriptionText || null,
-    cardId: paymentMethod === "CARD" ? cardId : null,
-    categoryId: String(categoryId),
+    descricao,
+    valorTotal: toMoneyDecimal(tAmount),
+    quantidadeParcelas: tInstallments,
+    parcelaInicial: curInstallment,
+    valorParcela: toMoneyDecimal(valorParcelaAmount),
+    dataInicio: new Date(dataInicio),
+    formaPagamento,
+    descricaoFormaPagamento: descriptionText || null,
+    cartaoId: formaPagamento === "CARTAO" ? cartaoId : null,
+    categoriaId: String(categoriaId),
   };
 }
 
 type InstallmentDueDayRecord = {
-  paymentMethod: PaymentMethod | string;
-  startDate: Date;
-  card?: { dueDay: number } | null;
+  formaPagamento: FormaPagamento | string;
+  dataInicio: Date;
+  cartao?: { diaVencimento: number } | null;
 };
 
 export function installmentDueDay(installment: InstallmentDueDayRecord) {
-  if (installment.paymentMethod === "CARD" && installment.card) {
-    return installment.card.dueDay;
+  if (installment.formaPagamento === "CARTAO" && installment.cartao) {
+    return installment.cartao.diaVencimento;
   }
 
-  return installment.startDate.getDate();
+  return installment.dataInicio.getDate();
 }
 
 export function installmentPaymentLabel(installment: {
-  paymentMethod: PaymentMethod | string;
-  paymentMethodDescription?: string | null;
-  card?: { name: string } | null;
+  formaPagamento: FormaPagamento | string;
+  descricaoFormaPagamento?: string | null;
+  cartao?: { nome: string } | null;
 }) {
-  if (installment.paymentMethod === "CARD" && installment.card) {
-    return installment.card.name;
+  if (installment.formaPagamento === "CARTAO" && installment.cartao) {
+    return installment.cartao.nome;
   }
 
-  return installment.paymentMethodDescription?.trim() || "Dinheiro";
+  return installment.descricaoFormaPagamento?.trim() || "Dinheiro";
+}
+
+/** Numeric parcel amount for calculations and sync helpers. */
+export function installmentParcelAmount(
+  installment: { valorParcela: Parameters<typeof moneyAmount>[0] }
+): number {
+  return moneyAmount(installment.valorParcela);
 }

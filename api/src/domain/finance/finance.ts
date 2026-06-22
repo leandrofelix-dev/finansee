@@ -2,6 +2,7 @@ import { prisma } from "../../infrastructure/prisma/client.js";
 import { chargeDateForInstallmentNumber } from "../card/billing-cycle.js";
 import { installmentDueDay, installmentPaymentLabel } from "../installment/index.js";
 import { invoiceEffectiveAmount } from "../invoice/index.js";
+import { moneyAmount } from "../money.js";
 import { getUserFinancialPeriod } from "../user/preferences.js";
 import {
   fixedExpenseAmountForPeriod,
@@ -31,58 +32,58 @@ type MonthRange = {
 };
 
 type InvoiceRecord = {
-  cardId: string;
-  realAmount: number;
-  expectedAmount: number | null;
-  realAmountOverridden: boolean;
+  cartaoId: string;
+  valorReal: number;
+  valorEsperado: number | null;
+  valorRealManual: boolean;
   status: string;
-  month: number;
-  year: number;
-  card: { dueDay: number };
+  mes: number;
+  ano: number;
+  cartao: { diaVencimento: number };
 };
 
 type TransactionRecord = {
-  amount: number;
-  type: string;
-  date: Date;
-  cardId: string | null;
-  installmentId: string | null;
-  categoryId: string | null;
+  valor: Parameters<typeof moneyAmount>[0];
+  tipo: string;
+  data: Date;
+  cartaoId: string | null;
+  compraParceladaId: string | null;
+  categoriaId: string | null;
 };
 
 type IncomeRecord = {
-  amount: number;
-  isRecurring: boolean;
-  recurrenceType: string;
-  recurrenceDay: number | null;
-  recurrenceMonth: number | null;
-  recurrenceCount: number | null;
-  date: Date;
-  endDate: Date | null;
+  valor: Parameters<typeof moneyAmount>[0];
+  recorrente: boolean;
+  tipoRecorrencia: string;
+  diaRecorrencia: number | null;
+  mesRecorrencia: number | null;
+  quantidadeRecorrencias: number | null;
+  data: Date;
+  dataFim: Date | null;
 };
 
 type RecurringRecord = {
-  recurrenceType: string;
-  recurrenceDay: number | null;
-  recurrenceMonth: number | null;
-  date: Date;
+  tipoRecorrencia: string;
+  diaRecorrencia: number | null;
+  mesRecorrencia: number | null;
+  data: Date;
 };
 
 type FixedExpenseRecord = {
-  amount: number;
-  variationMargin: number;
-  recurrenceType: string;
-  recurrenceDay: number | null;
-  recurrenceMonth: number | null;
-  dueDay: number;
-  startDate: Date;
-  endDate: Date | null;
-  isActive: boolean;
-  isEmergencyReserve?: boolean;
-  payments?: Array<{
-    isPaid: boolean;
-    month: number;
-    year: number;
+  valor: number;
+  margemVariacao: number;
+  tipoRecorrencia: string;
+  diaRecorrencia: number | null;
+  mesRecorrencia: number | null;
+  diaVencimento: number;
+  dataInicio: Date;
+  dataFim: Date | null;
+  ativo: boolean;
+  reservaEmergencia?: boolean;
+  pagamentos?: Array<{
+    pago: boolean;
+    mes: number;
+    ano: number;
   }>;
 };
 
@@ -107,11 +108,11 @@ function monthsBetween(start: Date, end: Date) {
 }
 
 export function installmentNumberForMonth(
-  startDate: Date,
-  currentInstallment: number,
+  dataInicio: Date,
+  parcelaInicial: number,
   monthDate: Date
 ) {
-  return currentInstallment + monthsBetween(startDate, monthDate);
+  return parcelaInicial + monthsBetween(dataInicio, monthDate);
 }
 
 function isInMonth(date: Date, month: MonthRange) {
@@ -122,22 +123,22 @@ function installmentPaidToDate(transactions: TransactionRecord[], today: Date) {
   return transactions
     .filter(
       (transaction) =>
-        transaction.type === "OUTFLOW" &&
-        transaction.installmentId &&
-        transaction.date <= today
+        transaction.tipo === "SAIDA" &&
+        transaction.compraParceladaId &&
+        transaction.data <= today
     )
-    .reduce((sum, transaction) => sum + transaction.amount, 0);
+    .reduce((sum, transaction) => sum + moneyAmount(transaction.valor), 0);
 }
 
 function nonInstallmentOutflowToDate(transactions: TransactionRecord[], today: Date) {
   return transactions
     .filter(
       (transaction) =>
-        transaction.type === "OUTFLOW" &&
-        !transaction.installmentId &&
-        transaction.date <= today
+        transaction.tipo === "SAIDA" &&
+        !transaction.compraParceladaId &&
+        transaction.data <= today
     )
-    .reduce((sum, transaction) => sum + transaction.amount, 0);
+    .reduce((sum, transaction) => sum + moneyAmount(transaction.valor), 0);
 }
 
 function invoiceRemainingForMonth(
@@ -149,82 +150,82 @@ function invoiceRemainingForMonth(
     .filter(
       (invoice) =>
         invoice.status !== "PAGA" &&
-        invoice.month === month.start.getMonth() + 1 &&
-        invoice.year === month.start.getFullYear()
+        invoice.mes === month.start.getMonth() + 1 &&
+        invoice.ano === month.start.getFullYear()
     )
     .reduce((sum, invoice) => {
       const cardOutflows = transactions
         .filter(
           (transaction) =>
-            transaction.type === "OUTFLOW" &&
-            transaction.cardId === invoice.cardId &&
-            isInMonth(transaction.date, month)
+            transaction.tipo === "SAIDA" &&
+            transaction.cartaoId === invoice.cartaoId &&
+            isInMonth(transaction.data, month)
         )
-        .reduce((total, transaction) => total + transaction.amount, 0);
+        .reduce((total, transaction) => total + moneyAmount(transaction.valor), 0);
 
-      return sum + Math.max(0, invoice.realAmount - cardOutflows);
+      return sum + Math.max(0, invoice.valorReal - cardOutflows);
     }, 0);
 }
 
-function normalizedRecurrenceType(record: RecurringRecord, fallback = "MONTHLY") {
-  return record.recurrenceType && record.recurrenceType !== "NONE" ? record.recurrenceType : fallback;
+function normalizedRecurrenceType(record: RecurringRecord, fallback = "MENSAL") {
+  return record.tipoRecorrencia && record.tipoRecorrencia !== "NENHUMA" ? record.tipoRecorrencia : fallback;
 }
 
 function recurringDateForMonth(year: number, month: number, day: number) {
   return new Date(year, month, clampDay(year, month, day), 12, 0, 0, 0);
 }
 
-function recurringOccurrenceDatesForMonth(record: RecurringRecord, month: MonthRange, fallback = "MONTHLY") {
+function recurringOccurrenceDatesForMonth(record: RecurringRecord, month: MonthRange, fallback = "MENSAL") {
   const type = normalizedRecurrenceType(record, fallback);
   const dates: Date[] = [];
 
-  if (type === "WEEKLY") {
-    const weekday = record.recurrenceDay ?? record.date.getDay();
+  if (type === "SEMANAL") {
+    const weekday = record.diaRecorrencia ?? record.data.getDay();
     for (let cursor = new Date(month.start); cursor <= month.end; cursor.setDate(cursor.getDate() + 1)) {
       const day = startOfDay(cursor);
-      if (day >= startOfDay(record.date) && day.getDay() === weekday) {
+      if (day >= startOfDay(record.data) && day.getDay() === weekday) {
         dates.push(new Date(day));
       }
     }
     return dates;
   }
 
-  if (type === "BIWEEKLY") {
-    const baseDay = record.recurrenceDay ?? record.date.getDate();
+  if (type === "QUINZENAL") {
+    const baseDay = record.diaRecorrencia ?? record.data.getDate();
     const year = month.start.getFullYear();
     const monthIndex = month.start.getMonth();
     const days = Array.from(new Set([baseDay, baseDay + 14].map((day) => clampDay(year, monthIndex, day))));
     return days
       .map((day) => recurringDateForMonth(year, monthIndex, day))
-      .filter((date) => date >= startOfDay(record.date));
+      .filter((date) => date >= startOfDay(record.data));
   }
 
-  if (type === "YEARLY") {
-    const recurrenceMonth = record.recurrenceMonth ?? record.date.getMonth() + 1;
-    if (recurrenceMonth !== month.start.getMonth() + 1) return [];
+  if (type === "ANUAL") {
+    const mesRecorrencia = record.mesRecorrencia ?? record.data.getMonth() + 1;
+    if (mesRecorrencia !== month.start.getMonth() + 1) return [];
   }
 
-  const recurrenceDay = record.recurrenceDay ?? record.date.getDate();
-  const date = recurringDateForMonth(month.start.getFullYear(), month.start.getMonth(), recurrenceDay);
-  return date >= startOfDay(record.date) ? [date] : [];
+  const diaRecorrencia = record.diaRecorrencia ?? record.data.getDate();
+  const date = recurringDateForMonth(month.start.getFullYear(), month.start.getMonth(), diaRecorrencia);
+  return date >= startOfDay(record.data) ? [date] : [];
 }
 
 function incomeOccurrenceDatesForMonth(income: IncomeRecord, month: MonthRange) {
-  if (!income.isRecurring) {
-    return isInMonth(income.date, month) ? [startOfDay(income.date)] : [];
+  if (!income.recorrente) {
+    return isInMonth(income.data, month) ? [startOfDay(income.data)] : [];
   }
 
   return recurringOccurrenceDatesForMonth(income, month).filter(
-    (date) => !income.endDate || date <= startOfDay(income.endDate)
+    (date) => !income.dataFim || date <= startOfDay(income.dataFim)
   );
 }
 
 function incomeAmountForMonth(income: IncomeRecord, month: MonthRange) {
-  return income.amount * incomeOccurrenceDatesForMonth(income, month).length;
+  return moneyAmount(income.valor) * incomeOccurrenceDatesForMonth(income, month).length;
 }
 
 function incomeAmountToDate(income: IncomeRecord, month: MonthRange, today: Date) {
-  return income.amount * incomeOccurrenceDatesForMonth(income, month).filter(
+  return moneyAmount(income.valor) * incomeOccurrenceDatesForMonth(income, month).filter(
     (date) => startOfDay(date) <= today
   ).length;
 }
@@ -236,23 +237,23 @@ function incomeOccursOnDay(income: IncomeRecord, day: Date) {
 }
 
 function fixedExpenseOccurrenceDatesForMonth(expense: FixedExpenseRecord, month: MonthRange) {
-  if (!expense.isActive || expense.startDate > month.end || (expense.endDate && expense.endDate < month.start)) {
+  if (!expense.ativo || expense.dataInicio > month.end || (expense.dataFim && expense.dataFim < month.start)) {
     return [];
   }
 
   return recurringOccurrenceDatesForMonth(
     {
-      recurrenceType: expense.recurrenceType,
-      recurrenceDay: expense.recurrenceDay ?? expense.dueDay,
-      recurrenceMonth: expense.recurrenceMonth,
-      date: expense.startDate,
+      tipoRecorrencia: expense.tipoRecorrencia,
+      diaRecorrencia: expense.diaRecorrencia ?? expense.diaVencimento,
+      mesRecorrencia: expense.mesRecorrencia,
+      data: expense.dataInicio,
     },
     month
-  ).filter((date) => (!expense.endDate || date <= expense.endDate));
+  ).filter((date) => (!expense.dataFim || date <= expense.dataFim));
 }
 
 function fixedExpenseAmount(expense: FixedExpenseRecord) {
-  return expense.amount * (1 + Math.abs(expense.variationMargin) / 100);
+  return moneyAmount(expense.valor) * (1 + Math.abs(expense.margemVariacao) / 100);
 }
 
 function fixedExpenseAmountForMonth(expense: FixedExpenseRecord, month: MonthRange) {
@@ -261,11 +262,11 @@ function fixedExpenseAmountForMonth(expense: FixedExpenseRecord, month: MonthRan
 
 function fixedExpenseIsPaidForMonth(expense: FixedExpenseRecord, month: MonthRange) {
   return Boolean(
-    expense.payments?.some(
+    expense.pagamentos?.some(
       (payment) =>
-        payment.isPaid &&
-        payment.month === month.start.getMonth() + 1 &&
-        payment.year === month.start.getFullYear()
+        payment.pago &&
+        payment.mes === month.start.getMonth() + 1 &&
+        payment.ano === month.start.getFullYear()
     )
   );
 }
@@ -289,65 +290,65 @@ export async function getFinancialSnapshot(userId: string, referenceDate = new D
 
   const [incomes, fixedExpenses, installments, transactions, categories, allInvoices, debts] =
     await Promise.all([
-      prisma.income.findMany({
+      prisma.entrada.findMany({
         where: {
-          userId,
+          usuarioId: userId,
           OR: [
             {
-              isRecurring: true,
-              date: { lte: period.end },
-              OR: [{ endDate: null }, { endDate: { gte: period.start } }],
+              recorrente: true,
+              data: { lte: period.end },
+              OR: [{ dataFim: null }, { dataFim: { gte: period.start } }],
             },
-            { isRecurring: false, date: { gte: period.start, lte: period.end } },
+            { recorrente: false, data: { gte: period.start, lte: period.end } },
           ],
         },
-        orderBy: { date: "asc" },
+        orderBy: { data: "asc" },
       }),
-      prisma.fixedExpense.findMany({
+      prisma.despesaFixa.findMany({
         where: {
-          userId,
-          isActive: true,
-          startDate: { lte: period.end },
-          OR: [{ endDate: null }, { endDate: { gte: period.start } }],
+          usuarioId: userId,
+          ativo: true,
+          dataInicio: { lte: period.end },
+          OR: [{ dataFim: null }, { dataFim: { gte: period.start } }],
         },
         include: {
-          category: true,
-          payments: {
+          categoria: true,
+          pagamentos: {
             where: {
-              month: paymentKey.month,
-              year: paymentKey.year,
+              mes: paymentKey.month,
+              ano: paymentKey.year,
             },
           },
         },
-        orderBy: { dueDay: "asc" },
+        orderBy: { diaVencimento: "asc" },
       }),
-      prisma.installment.findMany({
-        where: { userId },
-        include: { card: true, category: true },
-        orderBy: { startDate: "asc" },
+      prisma.compraParcelada.findMany({
+        where: { usuarioId: userId },
+        include: { cartao: true, categoria: true },
+        orderBy: { dataInicio: "asc" },
       }),
-      prisma.transaction.findMany({
-        where: { userId, date: { gte: period.start, lte: period.end } },
-        include: { category: true, card: true },
-        orderBy: { date: "desc" },
+      prisma.movimentacao.findMany({
+        where: { usuarioId: userId, data: { gte: period.start, lte: period.end } },
+        include: { categoria: true, cartao: true },
+        orderBy: { data: "desc" },
       }),
-      prisma.category.findMany({ where: { userId }, orderBy: { name: "asc" } }),
-      prisma.cardInvoice.findMany({
-        where: { userId },
-        include: { card: true },
-        orderBy: { realAmount: "desc" },
+      prisma.categoria.findMany({ where: { usuarioId: userId }, orderBy: { nome: "asc" } }),
+      prisma.faturaCartao.findMany({
+        where: { usuarioId: userId },
+        include: { cartao: true },
+        orderBy: { valorReal: "desc" },
       }),
-      prisma.debt.findMany({
+      prisma.divida.findMany({
         where: {
-          userId,
-          isPaid: false,
+          usuarioId: userId,
+          pago: false,
           OR: [
-            { isRecurring: true, date: { lte: period.end }, OR: [{ endDate: null }, { endDate: { gte: period.start } }] },
-            { isRecurring: false, date: { gte: period.start, lte: period.end } },
+            { recorrente: true, data: { lte: period.end }, OR: [{ dataFim: null }, { dataFim: { gte: period.start } }] },
+            { recorrente: false, data: { gte: period.start, lte: period.end } },
           ],
         },
-        include: { category: true },
-        orderBy: { date: "asc" },
+        include: { categoria: true },
+        orderBy: { data: "asc" },
       }),
     ]);
 
@@ -369,7 +370,7 @@ export async function getFinancialSnapshot(userId: string, referenceDate = new D
   );
   const fixedRemaining = Math.max(0, fixedProjected - fixedPaid);
 
-  const reserveExpenses = fixedExpenses.filter((expense) => expense.isEmergencyReserve);
+  const reserveExpenses = fixedExpenses.filter((expense) => expense.reservaEmergencia);
   const emergencyReserveAmount = reserveExpenses.reduce(
     (sum, expense) => sum + fixedExpenseAmountForPeriod(expense, period),
     0
@@ -382,37 +383,37 @@ export async function getFinancialSnapshot(userId: string, referenceDate = new D
     .map((installment) => ({
       ...installment,
       installmentNumber: installmentNumberForMonth(
-        installment.startDate,
-        installment.currentInstallment,
+        installment.dataInicio,
+        installment.parcelaInicial,
         period.start
       ),
     }))
     .filter(
       (installment) =>
-        installment.installmentNumber >= installment.currentInstallment &&
-        installment.installmentNumber <= installment.totalInstallments
+        installment.installmentNumber >= installment.parcelaInicial &&
+        installment.installmentNumber <= installment.quantidadeParcelas
     );
   const installmentProjected = periodInstallments.reduce(
-    (sum, installment) => sum + installment.amountPerInstallment,
+    (sum, installment) => sum + moneyAmount(installment.valorParcela),
     0
   );
   const monthlyDebts = debts.filter((debt) => {
-    if (!debt.isRecurring) {
-      return debt.date >= period.start && debt.date <= period.end;
+    if (!debt.recorrente) {
+      return debt.data >= period.start && debt.data <= period.end;
     }
 
-    return debt.date <= period.end && (!debt.endDate || debt.endDate >= period.start);
+    return debt.data <= period.end && (!debt.dataFim || debt.dataFim >= period.start);
   });
-  const debtProjected = monthlyDebts.reduce((sum, debt) => sum + debt.amount, 0);
+  const debtProjected = monthlyDebts.reduce((sum, debt) => sum + moneyAmount(debt.valor), 0);
   const outflowToDate = transactions
-    .filter((transaction) => transaction.type === "OUTFLOW" && transaction.date <= today)
-    .reduce((sum, transaction) => sum + transaction.amount, 0);
+    .filter((transaction) => transaction.tipo === "SAIDA" && transaction.data <= today)
+    .reduce((sum, transaction) => sum + moneyAmount(transaction.valor), 0);
   const inflowTransactions = transactions
-    .filter((transaction) => transaction.type === "INFLOW")
-    .reduce((sum, transaction) => sum + transaction.amount, 0);
+    .filter((transaction) => transaction.tipo === "ENTRADA")
+    .reduce((sum, transaction) => sum + moneyAmount(transaction.valor), 0);
   const inflowTransactionsToDate = transactions
-    .filter((transaction) => transaction.type === "INFLOW" && transaction.date <= today)
-    .reduce((sum, transaction) => sum + transaction.amount, 0);
+    .filter((transaction) => transaction.tipo === "ENTRADA" && transaction.data <= today)
+    .reduce((sum, transaction) => sum + moneyAmount(transaction.valor), 0);
   const inflowTransactionsRemaining = Math.max(0, inflowTransactions - inflowTransactionsToDate);
 
   const installmentPaid = installmentPaidToDate(transactions, today);
@@ -421,7 +422,7 @@ export async function getFinancialSnapshot(userId: string, referenceDate = new D
   const invoiceEffectiveTotal = invoiceEffectiveTotalForPeriod(invoices, period);
   const invoicesNeedingReal = invoices.filter(
     (invoice) =>
-      invoice.status !== "PAGA" && !invoice.realAmountOverridden && invoiceIsDueInPeriod(invoice, period)
+      invoice.status !== "PAGA" && !invoice.valorRealManual && invoiceIsDueInPeriod(invoice, period)
   ).length;
 
   const miscSpentToDate = nonInstallmentOutflowToDate(transactions, today);
@@ -438,30 +439,30 @@ export async function getFinancialSnapshot(userId: string, referenceDate = new D
     const directSpent = transactions
       .filter(
         (transaction) =>
-          transaction.type === "OUTFLOW" &&
-          transaction.categoryId === category.id &&
-          !transaction.installmentId
+          transaction.tipo === "SAIDA" &&
+          transaction.categoriaId === category.id &&
+          !transaction.compraParceladaId
       )
-      .reduce((sum, transaction) => sum + transaction.amount, 0);
+      .reduce((sum, transaction) => sum + moneyAmount(transaction.valor), 0);
     const committedFixed = fixedExpenses
-      .filter((expense) => expense.categoryId === category.id)
+      .filter((expense) => expense.categoriaId === category.id)
       .reduce((sum, expense) => sum + fixedExpenseAmountForPeriod(expense, period), 0);
     const committedInstallments = periodInstallments
-      .filter((installment) => installment.categoryId === category.id)
-      .reduce((sum, installment) => sum + installment.amountPerInstallment, 0);
+      .filter((installment) => installment.categoriaId === category.id)
+      .reduce((sum, installment) => sum + moneyAmount(installment.valorParcela), 0);
     const committedDebts = monthlyDebts
-      .filter((debt) => debt.categoryId === category.id)
-      .reduce((sum, debt) => sum + debt.amount, 0);
+      .filter((debt) => debt.categoriaId === category.id)
+      .reduce((sum, debt) => sum + moneyAmount(debt.valor), 0);
     const committed = committedFixed + committedInstallments + committedDebts;
     const spent = directSpent + committed;
     const target =
-      category.maxLimit ?? (category.allocationPercentage ? spendableIncome * (category.allocationPercentage / 100) : 0);
+      category.limiteMaximo ?? (category.percentualAlocacao ? spendableIncome * (category.percentualAlocacao / 100) : 0);
     const remaining = target > 0 ? target - spent : null;
 
     return {
       id: category.id,
-      name: category.name,
-      color: category.color,
+      name: category.nome,
+      color: category.cor,
       target,
       spent,
       committed,
@@ -537,7 +538,7 @@ export type MonthlyCashflowPoint = {
 };
 
 function incomeForMonth(
-  incomes: Awaited<ReturnType<typeof prisma.income.findMany>>,
+  incomes: Awaited<ReturnType<typeof prisma.entrada.findMany>>,
   month: MonthRange
 ) {
   return incomes
@@ -545,7 +546,7 @@ function incomeForMonth(
 }
 
 function fixedForMonth(
-  fixedExpenses: Awaited<ReturnType<typeof prisma.fixedExpense.findMany>>,
+  fixedExpenses: Awaited<ReturnType<typeof prisma.despesaFixa.findMany>>,
   month: MonthRange
 ) {
   return fixedExpenses
@@ -553,83 +554,83 @@ function fixedForMonth(
 }
 
 function installmentsForMonth(
-  installments: Awaited<ReturnType<typeof prisma.installment.findMany>>,
+  installments: Awaited<ReturnType<typeof prisma.compraParcelada.findMany>>,
   month: MonthRange
 ) {
   return installments
     .map((installment) => ({
       ...installment,
       installmentNumber: installmentNumberForMonth(
-        installment.startDate,
-        installment.currentInstallment,
+        installment.dataInicio,
+        installment.parcelaInicial,
         month.start
       ),
     }))
     .filter(
       (installment) =>
-        installment.installmentNumber >= installment.currentInstallment &&
-        installment.installmentNumber <= installment.totalInstallments
+        installment.installmentNumber >= installment.parcelaInicial &&
+        installment.installmentNumber <= installment.quantidadeParcelas
     )
-    .reduce((sum, installment) => sum + installment.amountPerInstallment, 0);
+    .reduce((sum, installment) => sum + moneyAmount(installment.valorParcela), 0);
 }
 
 function debtsForMonth(
-  debts: Awaited<ReturnType<typeof prisma.debt.findMany>>,
+  debts: Awaited<ReturnType<typeof prisma.divida.findMany>>,
   month: MonthRange
 ) {
   return debts
     .filter((debt) => {
-      if (!debt.isRecurring) {
-        return debt.date >= month.start && debt.date <= month.end;
+      if (!debt.recorrente) {
+        return debt.data >= month.start && debt.data <= month.end;
       }
 
-      return debt.date <= month.end && (!debt.endDate || debt.endDate >= month.start);
+      return debt.data <= month.end && (!debt.dataFim || debt.dataFim >= month.start);
     })
-    .reduce((sum, debt) => sum + debt.amount, 0);
+    .reduce((sum, debt) => sum + moneyAmount(debt.valor), 0);
 }
 
 export async function getMonthlyCashflow(userId: string, periods = 12, referenceDate = new Date()) {
   const today = startOfDay(referenceDate);
   const { startDay } = await getUserFinancialPeriod(userId, referenceDate);
   const [incomes, fixedExpenses, installments, transactions, debts, invoices] = await Promise.all([
-    prisma.income.findMany({ where: { userId }, orderBy: { date: "asc" } }),
-    prisma.fixedExpense.findMany({ where: { userId, isActive: true }, include: { category: true, payments: true } }),
-    prisma.installment.findMany({ where: { userId }, include: { card: true, category: true } }),
-    prisma.transaction.findMany({ where: { userId }, orderBy: { date: "asc" } }),
-    prisma.debt.findMany({ where: { userId, isPaid: false }, include: { category: true } }),
-    prisma.cardInvoice.findMany({ where: { userId }, include: { card: true } }),
+    prisma.entrada.findMany({ where: { usuarioId: userId }, orderBy: { data: "asc" } }),
+    prisma.despesaFixa.findMany({ where: { usuarioId: userId, ativo: true }, include: { categoria: true, pagamentos: true } }),
+    prisma.compraParcelada.findMany({ where: { usuarioId: userId }, include: { cartao: true, categoria: true } }),
+    prisma.movimentacao.findMany({ where: { usuarioId: userId }, orderBy: { data: "asc" } }),
+    prisma.divida.findMany({ where: { usuarioId: userId, pago: false }, include: { categoria: true } }),
+    prisma.faturaCartao.findMany({ where: { usuarioId: userId }, include: { cartao: true } }),
   ]);
 
   const formatter = new Intl.DateTimeFormat("pt-BR", { month: "short", year: "2-digit" });
   const periodRanges = iterateFinancialPeriods(startDay, today, periods);
   const points: MonthlyCashflowPoint[] = periodRanges.map((period) => {
-    const periodTransactions = transactions.filter((transaction) => isInRange(transaction.date, period));
+    const periodTransactions = transactions.filter((transaction) => isInRange(transaction.data, period));
 
     const income =
       incomes.reduce((sum, item) => sum + incomeAmountForPeriod(item, period), 0) +
       periodTransactions
-        .filter((transaction) => transaction.type === "INFLOW")
-        .reduce((sum, transaction) => sum + transaction.amount, 0);
+        .filter((transaction) => transaction.tipo === "ENTRADA")
+        .reduce((sum, transaction) => sum + moneyAmount(transaction.valor), 0);
 
     const nonInstallmentOutflow = periodTransactions
-      .filter((transaction) => transaction.type === "OUTFLOW" && !transaction.installmentId)
-      .reduce((sum, transaction) => sum + transaction.amount, 0);
+      .filter((transaction) => transaction.tipo === "SAIDA" && !transaction.compraParceladaId)
+      .reduce((sum, transaction) => sum + moneyAmount(transaction.valor), 0);
 
     const periodInstallments = installments
       .map((installment) => ({
         ...installment,
         installmentNumber: installmentNumberForMonth(
-          installment.startDate,
-          installment.currentInstallment,
+          installment.dataInicio,
+          installment.parcelaInicial,
           period.start
         ),
       }))
       .filter(
         (installment) =>
-          installment.installmentNumber >= installment.currentInstallment &&
-          installment.installmentNumber <= installment.totalInstallments
+          installment.installmentNumber >= installment.parcelaInicial &&
+          installment.installmentNumber <= installment.quantidadeParcelas
       )
-      .reduce((sum, installment) => sum + installment.amountPerInstallment, 0);
+      .reduce((sum, installment) => sum + moneyAmount(installment.valorParcela), 0);
 
     const fixedTotal = fixedExpenses.reduce(
       (sum, expense) => sum + fixedExpenseAmountForPeriod(expense, period),
@@ -638,12 +639,12 @@ export async function getMonthlyCashflow(userId: string, periods = 12, reference
 
     const debtTotal = debts
       .filter((debt) => {
-        if (!debt.isRecurring) {
-          return debt.date >= period.start && debt.date <= period.end;
+        if (!debt.recorrente) {
+          return debt.data >= period.start && debt.data <= period.end;
         }
-        return debt.date <= period.end && (!debt.endDate || debt.endDate >= period.start);
+        return debt.data <= period.end && (!debt.dataFim || debt.dataFim >= period.start);
       })
-      .reduce((sum, debt) => sum + debt.amount, 0);
+      .reduce((sum, debt) => sum + moneyAmount(debt.valor), 0);
 
     const expense =
       nonInstallmentOutflow +
@@ -673,15 +674,15 @@ export async function buildProjection(userId: string, targetDate: Date, referenc
   const startDay = snapshot.financialPeriodStartDay;
   const rangeStart = snapshot.period.start;
   const [incomes, fixedExpenses, installments, transactions, debts, invoices] = await Promise.all([
-    prisma.income.findMany({ where: { userId }, orderBy: { date: "asc" } }),
-    prisma.fixedExpense.findMany({ where: { userId, isActive: true }, include: { category: true, payments: true } }),
-    prisma.installment.findMany({ where: { userId }, include: { card: true, category: true } }),
-    prisma.transaction.findMany({
-      where: { userId, date: { gte: rangeStart, lte: end } },
-      include: { category: true, card: true },
+    prisma.entrada.findMany({ where: { usuarioId: userId }, orderBy: { data: "asc" } }),
+    prisma.despesaFixa.findMany({ where: { usuarioId: userId, ativo: true }, include: { categoria: true, pagamentos: true } }),
+    prisma.compraParcelada.findMany({ where: { usuarioId: userId }, include: { cartao: true, categoria: true } }),
+    prisma.movimentacao.findMany({
+      where: { usuarioId: userId, data: { gte: rangeStart, lte: end } },
+      include: { categoria: true, cartao: true },
     }),
-    prisma.debt.findMany({ where: { userId, isPaid: false }, include: { category: true } }),
-    prisma.cardInvoice.findMany({ where: { userId }, include: { card: true } }),
+    prisma.divida.findMany({ where: { usuarioId: userId, pago: false }, include: { categoria: true } }),
+    prisma.faturaCartao.findMany({ where: { usuarioId: userId }, include: { cartao: true } }),
   ]);
 
   let balance = snapshot.balanceNow;
@@ -699,8 +700,8 @@ export async function buildProjection(userId: string, targetDate: Date, referenc
 
     for (const income of incomes) {
       if (incomeOccursOnDayInPeriod(income, day, dayPeriod)) {
-        balance += income.amount;
-        dayEvents.push({ type: "income", label: income.description, amount: income.amount });
+        balance += moneyAmount(income.valor);
+        dayEvents.push({ type: "income", label: income.descricao, amount: moneyAmount(income.valor) });
       }
     }
 
@@ -708,52 +709,52 @@ export async function buildProjection(userId: string, targetDate: Date, referenc
       if (fixedExpenseOccursOnDayInPeriod(expense, day, dayPeriod, dayPaymentKey)) {
         const amount = fixedExpenseEffectiveAmount(expense);
         balance -= amount;
-        dayEvents.push({ type: "fixed", label: expense.description, amount: -amount });
+        dayEvents.push({ type: "fixed", label: expense.descricao, amount: -amount });
       }
     }
 
     for (const installment of installments) {
       const number = installmentNumberForMonth(
-        installment.startDate,
-        installment.currentInstallment,
+        installment.dataInicio,
+        installment.parcelaInicial,
         new Date(day.getFullYear(), day.getMonth(), 1)
       );
-      const dueDay = clampDay(day.getFullYear(), day.getMonth(), installmentDueDay(installment));
+      const diaVencimento = clampDay(day.getFullYear(), day.getMonth(), installmentDueDay(installment));
       const hasInstallmentTxInMonth = transactions.some(
         (transaction) =>
-          transaction.installmentId === installment.id &&
-          transaction.date.getMonth() === day.getMonth() &&
-          transaction.date.getFullYear() === day.getFullYear()
+          transaction.compraParceladaId === installment.id &&
+          transaction.data.getMonth() === day.getMonth() &&
+          transaction.data.getFullYear() === day.getFullYear()
       );
 
       if (
         !hasInstallmentTxInMonth &&
-        number >= installment.currentInstallment &&
-        number <= installment.totalInstallments &&
-        day.getDate() === dueDay
+        number >= installment.parcelaInicial &&
+        number <= installment.quantidadeParcelas &&
+        day.getDate() === diaVencimento
       ) {
-        balance -= installment.amountPerInstallment;
+        balance -= moneyAmount(installment.valorParcela);
         dayEvents.push({
           type: "installment",
-          label: `${installment.description} (${number}/${installment.totalInstallments})`,
-          amount: -installment.amountPerInstallment,
+          label: `${installment.descricao} (${number}/${installment.quantidadeParcelas})`,
+          amount: -moneyAmount(installment.valorParcela),
         });
       }
     }
 
     for (const debt of debts) {
-      const debtDay = debt.dueDay ?? debt.date.getDate();
+      const debtDay = debt.diaVencimento ?? debt.data.getDate();
       const recurringDueDay = clampDay(day.getFullYear(), day.getMonth(), debtDay);
       const isRecurringDebt =
-        debt.isRecurring &&
-        debt.date <= day &&
-        (!debt.endDate || debt.endDate >= day) &&
+        debt.recorrente &&
+        debt.data <= day &&
+        (!debt.dataFim || debt.dataFim >= day) &&
         day.getDate() === recurringDueDay;
-      const isSingleDebt = !debt.isRecurring && startOfDay(debt.date).getTime() === day.getTime();
+      const isSingleDebt = !debt.recorrente && startOfDay(debt.data).getTime() === day.getTime();
 
       if (isRecurringDebt || isSingleDebt) {
-        balance -= debt.amount;
-        dayEvents.push({ type: "debt", label: debt.description, amount: -debt.amount });
+        balance -= moneyAmount(debt.valor);
+        dayEvents.push({ type: "debt", label: debt.descricao, amount: -moneyAmount(debt.valor) });
       }
     }
 
@@ -766,19 +767,19 @@ export async function buildProjection(userId: string, targetDate: Date, referenc
         continue;
       }
 
-      const dueDay = clampDay(day.getFullYear(), day.getMonth(), invoice.card.dueDay);
-      if (day.getDate() !== dueDay) {
+      const diaVencimento = clampDay(day.getFullYear(), day.getMonth(), invoice.cartao.diaVencimento);
+      if (day.getDate() !== diaVencimento) {
         continue;
       }
 
       const cardOutflows = transactions
         .filter(
           (transaction) =>
-            transaction.type === "OUTFLOW" &&
-            transaction.cardId === invoice.cardId &&
-            isInRange(transaction.date, dayPeriod)
+            transaction.tipo === "SAIDA" &&
+            transaction.cartaoId === invoice.cartaoId &&
+            isInRange(transaction.data, dayPeriod)
         )
-        .reduce((sum, transaction) => sum + transaction.amount, 0);
+        .reduce((sum, transaction) => sum + moneyAmount(transaction.valor), 0);
       const remaining = Math.max(0, invoiceEffectiveAmount(invoice) - cardOutflows);
 
       if (remaining > 0) {
@@ -786,17 +787,20 @@ export async function buildProjection(userId: string, targetDate: Date, referenc
         processedInvoices.add(invoice.id);
         dayEvents.push({
           type: "invoice",
-          label: `Fatura ${invoice.card.name}`,
+          label: `Fatura ${invoice.cartao.nome}`,
           amount: -remaining,
         });
       }
     }
 
     for (const transaction of transactions) {
-      if (startOfDay(transaction.date).getTime() === day.getTime()) {
-        const amount = transaction.type === "INFLOW" ? transaction.amount : -transaction.amount;
+      if (startOfDay(transaction.data).getTime() === day.getTime()) {
+        const amount =
+          transaction.tipo === "ENTRADA"
+            ? moneyAmount(transaction.valor)
+            : -moneyAmount(transaction.valor);
         balance += amount;
-        dayEvents.push({ type: "transaction", label: transaction.description, amount });
+        dayEvents.push({ type: "transaction", label: transaction.descricao, amount });
       }
     }
 
@@ -807,15 +811,15 @@ export async function buildProjection(userId: string, targetDate: Date, referenc
   }
 
   const installmentEndings = installments.map((installment) => {
-    const remainingMonths = installment.totalInstallments - installment.currentInstallment;
-    const ending = new Date(installment.startDate);
+    const remainingMonths = installment.quantidadeParcelas - installment.parcelaInicial;
+    const ending = new Date(installment.dataInicio);
     ending.setMonth(ending.getMonth() + remainingMonths);
     return {
       id: installment.id,
-      description: installment.description,
-      card: installmentPaymentLabel(installment),
+      descricao: installment.descricao,
+      cartao: installmentPaymentLabel(installment),
       endsAt: ending.toISOString(),
-      totalInstallments: installment.totalInstallments,
+      quantidadeParcelas: installment.quantidadeParcelas,
     };
   });
 
@@ -908,46 +912,46 @@ async function loadCalendarData(userId: string, range: { start: Date; end: Date 
   const invoiceMonths = monthsInRange(range);
 
   return Promise.all([
-    prisma.income.findMany({
+    prisma.entrada.findMany({
       where: {
-        userId,
+        usuarioId: userId,
         OR: [
           {
-            isRecurring: true,
-            date: { lte: range.end },
-            OR: [{ endDate: null }, { endDate: { gte: range.start } }],
+            recorrente: true,
+            data: { lte: range.end },
+            OR: [{ dataFim: null }, { dataFim: { gte: range.start } }],
           },
-          { isRecurring: false, date: { gte: range.start, lte: range.end } },
+          { recorrente: false, data: { gte: range.start, lte: range.end } },
         ],
       },
-      orderBy: { date: "asc" },
+      orderBy: { data: "asc" },
     }),
-    prisma.fixedExpense.findMany({
-      where: { userId, isActive: true },
-      include: { category: true, payments: true },
-      orderBy: { startDate: "asc" },
+    prisma.despesaFixa.findMany({
+      where: { usuarioId: userId, ativo: true },
+      include: { categoria: true, pagamentos: true },
+      orderBy: { dataInicio: "asc" },
     }),
-    prisma.installment.findMany({
-      where: { userId },
-      include: { card: true, category: true, payments: true },
-      orderBy: { startDate: "asc" },
+    prisma.compraParcelada.findMany({
+      where: { usuarioId: userId },
+      include: { cartao: true, categoria: true, pagamentos: true },
+      orderBy: { dataInicio: "asc" },
     }),
-    prisma.cardInvoice.findMany({
+    prisma.faturaCartao.findMany({
       where: {
-        userId,
-        OR: invoiceMonths.map(({ month, year }) => ({ month, year })),
+        usuarioId: userId,
+        OR: invoiceMonths.map(({ month, year }) => ({ mes: month, ano: year })),
       },
-      include: { card: true },
+      include: { cartao: true },
     }),
-    prisma.transaction.findMany({
+    prisma.movimentacao.findMany({
       where: {
-        userId,
-        type: "OUTFLOW",
-        installmentId: null,
-        date: { gte: range.start, lte: range.end },
+        usuarioId: userId,
+        tipo: "SAIDA",
+        compraParceladaId: null,
+        data: { gte: range.start, lte: range.end },
       },
-      include: { category: true, card: true },
-      orderBy: { date: "asc" },
+      include: { categoria: true, cartao: true },
+      orderBy: { data: "asc" },
     }),
   ]).then(([incomes, fixedExpenses, installments, invoices, miscTransactions]) => ({
     incomes,
@@ -987,8 +991,8 @@ function buildCalendarDaySummary(
     items.push({
       id: `income-${income.id}-${dateKey}`,
       type: "income",
-      label: income.description,
-      amount: income.amount,
+      label: income.descricao,
+      amount: moneyAmount(income.valor),
       source: "income",
     });
   }
@@ -999,29 +1003,29 @@ function buildCalendarDaySummary(
     items.push({
       id: `fixed-${expense.id}-${dateKey}`,
       type: "fixed_expense",
-      label: expense.description,
+      label: expense.descricao,
       amount: fixedExpenseAmount(expense),
-      category: { name: expense.category.name, color: expense.category.color },
+      category: { name: expense.categoria.nome, color: expense.categoria.cor },
       source: "fixed_expense",
     });
   }
 
   for (const installment of data.installments) {
-    if (installment.paymentMethod === "CARD") continue;
+    if (installment.formaPagamento === "CARTAO") continue;
 
     for (
-      let installmentNumber = installment.currentInstallment;
-      installmentNumber <= installment.totalInstallments;
+      let installmentNumber = installment.parcelaInicial;
+      installmentNumber <= installment.quantidadeParcelas;
       installmentNumber++
     ) {
-      const isPaid = installment.payments.some(
-        (payment) => payment.installmentNumber === installmentNumber && payment.isPaid
+      const pago = installment.pagamentos.some(
+        (payment) => payment.numeroParcela === installmentNumber && payment.pago
       );
-      if (isPaid) continue;
+      if (pago) continue;
 
       const chargeDate = chargeDateForInstallmentNumber(
-        installment.startDate,
-        installment.currentInstallment,
+        installment.dataInicio,
+        installment.parcelaInicial,
         installmentNumber
       );
       if (toDateKeyFromLocal(chargeDate) !== dateKey) continue;
@@ -1029,9 +1033,9 @@ function buildCalendarDaySummary(
       items.push({
         id: `installment-${installment.id}-${installmentNumber}-${dateKey}`,
         type: "installment",
-        label: `${installment.description} (${installmentNumber}/${installment.totalInstallments})`,
-        amount: installment.amountPerInstallment,
-        category: { name: installment.category.name, color: installment.category.color },
+        label: `${installment.descricao} (${installmentNumber}/${installment.quantidadeParcelas})`,
+        amount: moneyAmount(installment.valorParcela),
+        category: { name: installment.categoria.nome, color: installment.categoria.cor },
         source: "installment",
       });
     }
@@ -1040,8 +1044,8 @@ function buildCalendarDaySummary(
   for (const invoice of data.invoices) {
     if (processedInvoices.has(invoice.id)) continue;
 
-    const dueDay = clampDay(day.getFullYear(), day.getMonth(), invoice.card.dueDay);
-    if (day.getDate() !== dueDay) continue;
+    const diaVencimento = clampDay(day.getFullYear(), day.getMonth(), invoice.cartao.diaVencimento);
+    if (day.getDate() !== diaVencimento) continue;
 
     processedInvoices.add(invoice.id);
     items.push({
@@ -1049,26 +1053,26 @@ function buildCalendarDaySummary(
       type: "invoice",
       label:
         invoice.status === "PAGA"
-          ? `Fatura ${invoice.card.name} (paga)`
-          : `Fatura ${invoice.card.name}`,
+          ? `Fatura ${invoice.cartao.nome} (paga)`
+          : `Fatura ${invoice.cartao.nome}`,
       amount: invoiceEffectiveAmount(invoice),
-      card: { name: invoice.card.name, color: invoice.card.color },
+      card: { name: invoice.cartao.nome, color: invoice.cartao.cor },
       source: "invoice",
     });
   }
 
   for (const transaction of data.miscTransactions) {
-    if (toDateKeyFromDb(transaction.date) !== dateKey) continue;
+    if (toDateKeyFromDb(transaction.data) !== dateKey) continue;
 
     items.push({
       id: transaction.id,
       type: "misc_expense",
-      label: transaction.description,
-      amount: transaction.amount,
-      category: transaction.category
-        ? { name: transaction.category.name, color: transaction.category.color }
+      label: transaction.descricao,
+      amount: moneyAmount(transaction.valor),
+      category: transaction.categoria
+        ? { name: transaction.categoria.nome, color: transaction.categoria.cor }
         : null,
-      card: transaction.card ? { name: transaction.card.name, color: transaction.card.color } : null,
+      card: transaction.cartao ? { name: transaction.cartao.nome, color: transaction.cartao.cor } : null,
       source: "transaction",
     });
   }

@@ -1,0 +1,61 @@
+export type HttpMethod = "GET" | "POST" | "PUT" | "PATCH" | "DELETE";
+export type Link = {
+    href: string;
+    method?: HttpMethod;
+};
+export type ActionField = {
+    name: string;
+    type: string;
+    required?: boolean;
+    enum?: string[];
+};
+export type Action = {
+    name: string;
+    href: string;
+    method: HttpMethod;
+    fields?: ActionField[];
+};
+export type ResourceResponse<T> = {
+    data: T;
+    _links: Record<string, Link>;
+    _actions?: Action[];
+    _meta?: Record<string, unknown>;
+};
+export type CollectionResponse<T> = {
+    data: T[];
+    _links: Record<string, Link>;
+    _meta?: Record<string, unknown>;
+};
+/** @deprecated Use ResourceResponse */
+export type HateoasResponse<T> = ResourceResponse<T>;
+/** @deprecated Use CollectionResponse */
+export type HateoasCollectionResponse<T> = CollectionResponse<T>;
+export declare const TipoRecorrencia: {
+    readonly NENHUMA: "NENHUMA";
+    readonly SEMANAL: "SEMANAL";
+    readonly QUINZENAL: "QUINZENAL";
+    readonly MENSAL: "MENSAL";
+    readonly ANUAL: "ANUAL";
+};
+export type TipoRecorrencia = (typeof TipoRecorrencia)[keyof typeof TipoRecorrencia];
+export declare const FormaPagamento: {
+    readonly DINHEIRO: "DINHEIRO";
+    readonly CARTAO: "CARTAO";
+};
+export type FormaPagamento = (typeof FormaPagamento)[keyof typeof FormaPagamento];
+export declare const TipoMovimentacao: {
+    readonly ENTRADA: "ENTRADA";
+    readonly SAIDA: "SAIDA";
+};
+export type TipoMovimentacao = (typeof TipoMovimentacao)[keyof typeof TipoMovimentacao];
+export declare const StatusFatura: {
+    readonly ABERTA: "ABERTA";
+    readonly FECHADA: "FECHADA";
+    readonly PAGA: "PAGA";
+};
+export type StatusFatura = (typeof StatusFatura)[keyof typeof StatusFatura];
+export type CrudResourceKey = "cards" | "categories" | "incomes" | "fixed" | "transactions" | "installments" | "invoices" | "debts";
+/** Relação `_links` retornada por `GET /api/v1/me` (ver `api/src/http/hateoas/resources.ts`). */
+export declare const COLLECTION_REL: Record<CrudResourceKey, string>;
+export * from "./api-schemas.js";
+//# sourceMappingURL=index.d.ts.map

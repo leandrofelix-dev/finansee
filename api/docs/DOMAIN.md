@@ -2,63 +2,242 @@
 
 Glossário das entidades do sistema. Schema Prisma: [../prisma/schema.prisma](../prisma/schema.prisma).
 
-## Entidades principais
+Tipos compartilhados da API: [`../../packages/shared-types/src/api-schemas.ts`](../../packages/shared-types/src/api-schemas.ts).
 
-### User
+## Glossário PT-BR — modelos
 
-Usuário autenticado. Dono de todos os recursos financeiros.
+| PT-BR | Modelo Prisma | Tabela (`@@map`) | Descrição |
+|-------|---------------|------------------|-----------|
+| **Usuário** | `Usuario` | `user` | Dono de todos os recursos financeiros |
+| **Categoria** | `Categoria` | `categoria` | Classificação de gasto/receita |
+| **Cartão** | `Cartao` | `cartao` | Cartão de crédito com fechamento e limite |
+| **Fatura do cartão** | `FaturaCartao` | `fatura_cartao` | Fatura mensal de um cartão |
+| **Entrada** | `Entrada` | `entrada` | Entrada de dinheiro (isolada ou recorrente) |
+| **Despesa fixa** | `DespesaFixa` | `despesa_fixa` | Despesa recorrente com pagamentos mensais |
+| **Pagamento de despesa fixa** | `PagamentoDespesaFixa` | `pagamento_despesa_fixa` | Registro de pagamento por mês/ano |
+| **Compra parcelada** | `CompraParcelada` | `compra_parcelada` | Compra dividida em N parcelas |
+| **Pagamento de parcela** | `PagamentoParcela` | `pagamento_parcela` | Pagamento manual de parcela em dinheiro |
+| **Parcela** | `Parcela` | `parcela` | Parcela persistida com valor e fatura |
+| **Movimentação** | `Movimentacao` | `movimentacao` | Movimentação avulsa (`ENTRADA` / `SAIDA`) |
+| **Dívida** | `Divida` | `divida` | Dívida avulsa ou recorrente |
+| **Sessão** | `Session` | `session` | Sessão better-auth |
+| **Conta OAuth** | `Account` | `account` | Provedor/credencial better-auth |
+| **Verificação** | `Verification` | `verification` | Token de verificação better-auth |
 
-### Category
+### Enums
 
-Categoria de gasto/receita. Campos relevantes:
+| PT-BR | Enum Prisma | Valores |
+|-------|-------------|---------|
+| Status da fatura | `StatusFatura` | `ABERTA`, `FECHADA`, `PAGA` |
+| Forma de pagamento | `FormaPagamento` | `DINHEIRO`, `CARTAO` |
+| Tipo de recorrência | `TipoRecorrencia` | `NENHUMA`, `SEMANAL`, `QUINZENAL`, `MENSAL`, `ANUAL` |
+| Tipo de movimentação | `TipoMovimentacao` | `ENTRADA`, `SAIDA` |
 
-- `allocationPercentage` — percentual da renda mensal alocada
-- `maxLimit` — teto fixo em R$ (tem prioridade sobre percentual)
+## Glossário PT-BR — campos por modelo
 
-### Card
+### Usuario (`user`)
 
-Cartão de crédito.
+| Campo API/Prisma | Tipo | Descrição |
+|------------------|------|-----------|
+| `id` | UUID | Identificador |
+| `name` | string | Nome exibido |
+| `email` | string | E-mail único |
+| `emailVerified` | boolean | E-mail verificado |
+| `image` | string? | URL do avatar |
+| `financialPeriodStartDay` | int | Dia de início do período financeiro (1–31) |
+| `createdAt` | DateTime | Criação |
+| `updatedAt` | DateTime | Última atualização |
 
-- `closingDay` — dia de fechamento da fatura
-- `dueDay` — dia de vencimento da fatura
-- `limit` — limite de crédito
+### Categoria (`categoria`)
 
-### CardInvoice
+| Campo API/Prisma | Tipo | Descrição |
+|------------------|------|-----------|
+| `id` | UUID | Identificador |
+| `nome` | string | Nome da categoria |
+| `cor` | string | Cor hex (`#RRGGBB`) |
+| `icone` | string | Identificador do ícone |
+| `percentualAlocacao` | float? | Percentual da renda mensal alocada |
+| `limiteMaximo` | float? | Teto fixo em R$ (prioridade sobre percentual) |
+| `usuarioId` | UUID | Dono do registro |
+| `criadoEm` | DateTime | Criação |
+| `atualizadoEm` | DateTime | Última atualização |
 
-Fatura mensal de um cartão.
+### Cartao (`cartao`)
 
-- Status: `ABERTA` | `FECHADA` | `PAGA`
-- Unique: `(cardId, month, year)`
-- `realAmount` — valor real informado pelo usuário
+| Campo API/Prisma | Tipo | Descrição |
+|------------------|------|-----------|
+| `id` | UUID | Identificador |
+| `nome` | string | Nome do cartão |
+| `limite` | float | Limite de crédito |
+| `diaFechamento` | int | Dia de fechamento da fatura |
+| `diaVencimento` | int | Dia de vencimento da fatura |
+| `cor` | string | Cor hex |
+| `usuarioId` | UUID | Dono do registro |
+| `criadoEm` | DateTime | Criação |
+| `atualizadoEm` | DateTime | Última atualização |
 
-### Income
+### FaturaCartao (`fatura_cartao`)
 
-Entrada de dinheiro. Pode ser isolada ou recorrente.
+| Campo API/Prisma | Tipo | Descrição |
+|------------------|------|-----------|
+| `id` | UUID | Identificador |
+| `cartaoId` | UUID | Cartão da fatura |
+| `usuarioId` | UUID | Dono do registro |
+| `mes` | int | Mês (1–12) |
+| `ano` | int | Ano |
+| `valorReal` | float | Valor informado pelo usuário |
+| `valorEsperado` | float? | Soma calculada das parcelas do cartão |
+| `valorRealManual` | boolean | `valorReal` foi editado manualmente |
+| `valorEsperadoAtualizadoEm` | DateTime? | Último recálculo de `valorEsperado` |
+| `status` | StatusFatura | `ABERTA` \| `FECHADA` \| `PAGA` |
+| `criadoEm` | DateTime | Criação |
+| `atualizadoEm` | DateTime | Última atualização |
 
-- `recurrenceType`: `NONE` | `WEEKLY` | `BIWEEKLY` | `MONTHLY` | `YEARLY`
-- `recurrenceCount` ou `endDate` limitam recorrências
+Unique: `(cartaoId, mes, ano)`.
 
-### FixedExpense
+### Entrada (`entrada`)
 
-Despesa fixa recorrente.
+| Campo API/Prisma | Tipo | Descrição |
+|------------------|------|-----------|
+| `id` | UUID | Identificador |
+| `descricao` | string | Descrição |
+| `observacoes` | string? | Observações |
+| `valor` | float | Valor em R$ |
+| `recorrente` | boolean | Se repete |
+| `tipoRecorrencia` | TipoRecorrencia | Periodicidade |
+| `diaRecorrencia` | int? | Dia da recorrência |
+| `mesRecorrencia` | int? | Mês da recorrência (anual) |
+| `data` | DateTime | Data de início |
+| `dataFim` | DateTime? | Data final da recorrência |
+| `quantidadeRecorrencias` | int? | Limite de ocorrências |
+| `usuarioId` | UUID | Dono do registro |
+| `criadoEm` | DateTime | Criação |
+| `atualizadoEm` | DateTime | Última atualização |
 
-- `variationMargin` — margem percentual sobre o valor base
-- `payments` — registros de pagamento por mês/ano
+Na API, `recurrenceLabel` é derivado (somente leitura).
 
-### Installment
+### DespesaFixa (`despesa_fixa`)
 
-Compra parcelada no cartão.
+| Campo API/Prisma | Tipo | Descrição |
+|------------------|------|-----------|
+| `id` | UUID | Identificador |
+| `descricao` | string | Descrição |
+| `valor` | float | Valor base |
+| `margemVariacao` | float | Margem percentual sobre o valor |
+| `diaVencimento` | int | Dia de vencimento |
+| `tipoRecorrencia` | TipoRecorrencia | Periodicidade (default `MENSAL`) |
+| `diaRecorrencia` | int? | Dia da recorrência |
+| `mesRecorrencia` | int? | Mês da recorrência |
+| `categoriaId` | UUID | Categoria |
+| `dataInicio` | DateTime | Início da despesa |
+| `dataFim` | DateTime? | Fim da despesa |
+| `ativo` | boolean | Se está ativa |
+| `reservaEmergencia` | boolean | Marca reserva de emergência |
+| `usuarioId` | UUID | Dono do registro |
+| `criadoEm` | DateTime | Criação |
+| `atualizadoEm` | DateTime | Última atualização |
 
-- `amountPerInstallment = totalAmount / totalInstallments`
-- Parcela do mês calculada via `installmentNumberForMonth`
+### PagamentoDespesaFixa (`pagamento_despesa_fixa`)
 
-### Transaction
+| Campo API/Prisma | Tipo | Descrição |
+|------------------|------|-----------|
+| `id` | UUID | Identificador |
+| `despesaFixaId` | UUID | Despesa fixa |
+| `mes` | int | Mês (1–12) |
+| `ano` | int | Ano |
+| `pago` | boolean | Pago no período |
+| `pagoEm` | DateTime? | Data do pagamento |
+| `criadoEm` | DateTime | Criação |
+| `atualizadoEm` | DateTime | Última atualização |
 
-Movimentação avulsa (`INFLOW` ou `OUTFLOW`). Pode estar ligada a cartão, categoria ou parcelamento.
+### Divida (`divida`)
 
-### Debt
+| Campo API/Prisma | Tipo | Descrição |
+|------------------|------|-----------|
+| `id` | UUID | Identificador |
+| `descricao` | string | Descrição |
+| `valor` | float | Valor |
+| `recorrente` | boolean | Se repete |
+| `data` | DateTime | Data de referência |
+| `diaVencimento` | int? | Dia de vencimento |
+| `categoriaId` | UUID? | Categoria opcional |
+| `dataFim` | DateTime? | Fim da recorrência |
+| `pago` | boolean | Quitada |
+| `usuarioId` | UUID | Dono do registro |
+| `criadoEm` | DateTime | Criação |
+| `atualizadoEm` | DateTime | Última atualização |
 
-Dívida avulsa ou recorrente. `isPaid` remove da projeção.
+### CompraParcelada (`compra_parcelada`)
+
+| Campo API/Prisma | Tipo | Descrição |
+|------------------|------|-----------|
+| `id` | UUID | Identificador |
+| `descricao` | string | Descrição |
+| `valorTotal` | float | Valor total da compra |
+| `quantidadeParcelas` | int | Número de parcelas |
+| `parcelaInicial` | int | Número da primeira parcela (default 1) |
+| `valorParcela` | float | Valor de cada parcela |
+| `dataInicio` | DateTime | Data da compra |
+| `formaPagamento` | FormaPagamento | `DINHEIRO` \| `CARTAO` |
+| `descricaoFormaPagamento` | string? | Detalhe da forma de pagamento |
+| `cartaoId` | UUID? | Cartão (quando `CARTAO`) |
+| `categoriaId` | UUID | Categoria |
+| `usuarioId` | UUID | Dono do registro |
+| `criadoEm` | DateTime | Criação |
+| `atualizadoEm` | DateTime | Última atualização |
+| `parcelas` | Parcela[] | Parcelas apresentadas na API (agregado) |
+
+### PagamentoParcela (`pagamento_parcela`)
+
+| Campo API/Prisma | Tipo | Descrição |
+|------------------|------|-----------|
+| `id` | UUID | Identificador |
+| `compraParceladaId` | UUID | Compra parcelada |
+| `numeroParcela` | int | Número da parcela |
+| `pago` | boolean | Parcela paga (dinheiro) |
+| `pagoEm` | DateTime? | Data do pagamento |
+| `criadoEm` | DateTime | Criação |
+| `atualizadoEm` | DateTime | Última atualização |
+
+### Parcela (`parcela`)
+
+| Campo API/Prisma | Tipo | Descrição |
+|------------------|------|-----------|
+| `id` | UUID | Identificador (persistido) |
+| `compraParceladaId` | UUID | Compra parcelada |
+| `numero` | int | Número da parcela |
+| `valor` | Decimal(15,2) | Valor da parcela |
+| `dataCobranca` | DateTime | Data de cobrança |
+| `faturaCartaoId` | UUID? | Fatura do cartão (quando `CARTAO`) |
+| `pago` | boolean | Parcela paga |
+| `pagoEm` | DateTime? | Data do pagamento |
+| `criadoEm` | DateTime | Criação |
+| `atualizadoEm` | DateTime | Última atualização |
+
+Na resposta de `CompraParcelada`, cada item de `parcelas[]` expõe: `numero`, `mes`, `ano`, `pago`, `faturaCartaoId`.
+
+### Movimentacao (`movimentacao`)
+
+| Campo API/Prisma | Tipo | Descrição |
+|------------------|------|-----------|
+| `id` | UUID | Identificador |
+| `descricao` | string | Descrição |
+| `valor` | float | Valor |
+| `data` | DateTime | Data da movimentação |
+| `tipo` | TipoMovimentacao | `ENTRADA` \| `SAIDA` |
+| `categoriaId` | UUID? | Categoria |
+| `cartaoId` | UUID? | Cartão |
+| `compraParceladaId` | UUID? | Compra parcelada vinculada |
+| `usuarioId` | UUID | Dono do registro |
+| `criadoEm` | DateTime | Criação |
+| `atualizadoEm` | DateTime | Última atualização |
+
+## Compra parcelada e parcelas
+
+- **CompraParcelada**: valor total, quantidade de parcelas, data inicial, cartão ou dinheiro (`FormaPagamento`: `DINHEIRO` | `CARTAO`).
+- **Parcela**: tabela `parcela` com `numero`, `valor`, `dataCobranca`, `faturaCartaoId`, `pago`, `pagoEm`.
+- **PagamentoParcela**: pagamentos manuais de parcelas `DINHEIRO` (`numeroParcela`, `pago`, `pagoEm`).
+- Na resposta da API, `parcelas[]` inclui `numero`, `mes`, `ano`, `pago` e `faturaCartaoId` quando a cobrança cai na fatura de um cartão.
 
 ## Agregados computados
 
@@ -72,4 +251,6 @@ Dívida avulsa ou recorrente. `isPaid` remove da projeção.
 ## Ver também
 
 - [BUSINESS-RULES.md](./BUSINESS-RULES.md) — fórmulas e validações
-- Código: [../src/domain/finance/](../src/domain/finance/)
+- [API-CONTRACTS.md](./API-CONTRACTS.md) — endpoints e OpenAPI
+- Código: [../src/domain/](../src/domain/)
+- Migração segura: [../scripts/migrate-safe.sh](../scripts/migrate-safe.sh)

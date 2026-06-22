@@ -2,23 +2,94 @@ import { prisma } from "../../infrastructure/prisma/client.js";
 import { computeInvoiceExpectedAmount } from "../invoice/index.js";
 
 type RecalculateOptions = {
-  userId: string;
+  usuarioId: string;
   from?: Date;
   to?: Date;
-  cardId?: string;
+  cartaoId?: string;
+};
+
+type RecalculateMonthsOptions = {
+  usuarioId: string;
+  cartaoId: string;
+  diaFechamento: number;
+  periods: Array<{ mes: number; ano: number }>;
 };
 
 function monthYearIterator(from: Date, to: Date) {
-  const points: Array<{ month: number; year: number }> = [];
+  const points: Array<{ mes: number; ano: number }> = [];
   const cursor = new Date(from.getFullYear(), from.getMonth(), 1);
   const end = new Date(to.getFullYear(), to.getMonth(), 1);
 
   while (cursor <= end) {
-    points.push({ month: cursor.getMonth() + 1, year: cursor.getFullYear() });
+    points.push({ mes: cursor.getMonth() + 1, ano: cursor.getFullYear() });
     cursor.setMonth(cursor.getMonth() + 1);
   }
 
   return points;
+}
+
+export async function recalculateInvoicesForMonths(options: RecalculateMonthsOptions) {
+  const installments = await prisma.compraParcelada.findMany({
+    where: {
+      usuarioId: options.usuarioId,
+      formaPagamento: "CARTAO",
+      cartaoId: options.cartaoId,
+    },
+  });
+
+  const invoiceIdsByPeriod = new Map<string, string>();
+
+  for (const { mes, ano } of options.periods) {
+    const expectedAmount = computeInvoiceExpectedAmount(
+      options.cartaoId,
+      mes,
+      ano,
+      options.diaFechamento,
+      installments
+    );
+
+    const existing = await prisma.faturaCartao.findUnique({
+      where: { cartaoId_mes_ano: { cartaoId: options.cartaoId, mes, ano } },
+    });
+
+    if (existing?.valorRealManual) {
+      if (existing.valorEsperado !== expectedAmount) {
+        await prisma.faturaCartao.update({
+          where: { id: existing.id },
+          data: {
+            valorEsperado: expectedAmount,
+            valorEsperadoAtualizadoEm: new Date(),
+          },
+        });
+      }
+      invoiceIdsByPeriod.set(`${ano}-${mes}`, existing.id);
+      continue;
+    }
+
+    const invoice = await prisma.faturaCartao.upsert({
+      where: { cartaoId_mes_ano: { cartaoId: options.cartaoId, mes, ano } },
+      create: {
+        cartaoId: options.cartaoId,
+        usuarioId: options.usuarioId,
+        mes,
+        ano,
+        valorEsperado: expectedAmount,
+        valorReal: expectedAmount,
+        valorRealManual: false,
+        valorEsperadoAtualizadoEm: new Date(),
+        status: "ABERTA",
+      },
+      update: {
+        valorEsperado: expectedAmount,
+        valorEsperadoAtualizadoEm: new Date(),
+        valorReal: expectedAmount,
+      },
+    });
+
+    invoiceIdsByPeriod.set(`${ano}-${mes}`, invoice.id);
+  }
+
+  return { invoiceIdsByPeriod };
 }
 
 export async function recalculateInvoicesExpected(options: RecalculateOptions) {
@@ -27,14 +98,14 @@ export async function recalculateInvoicesExpected(options: RecalculateOptions) {
   const to = options.to ?? new Date(now.getFullYear(), now.getMonth() + 12, 1);
 
   const [cards, installments] = await Promise.all([
-    prisma.card.findMany({
-      where: { userId: options.userId, ...(options.cardId ? { id: options.cardId } : {}) },
+    prisma.cartao.findMany({
+      where: { usuarioId: options.usuarioId, ...(options.cartaoId ? { id: options.cartaoId } : {}) },
     }),
-    prisma.installment.findMany({
+    prisma.compraParcelada.findMany({
       where: {
-        userId: options.userId,
-        paymentMethod: "CARD",
-        ...(options.cardId ? { cardId: options.cardId } : {}),
+        usuarioId: options.usuarioId,
+        formaPagamento: "CARTAO",
+        ...(options.cartaoId ? { cartaoId: options.cartaoId } : {}),
       },
     }),
   ]);
@@ -43,25 +114,25 @@ export async function recalculateInvoicesExpected(options: RecalculateOptions) {
   const updated: string[] = [];
 
   for (const card of cards) {
-    for (const { month, year } of periods) {
+    for (const { mes, ano } of periods) {
       const expectedAmount = computeInvoiceExpectedAmount(
         card.id,
-        month,
-        year,
-        card.closingDay,
+        mes,
+        ano,
+        card.diaFechamento,
         installments
       );
-      const existing = await prisma.cardInvoice.findUnique({
-        where: { cardId_month_year: { cardId: card.id, month, year } },
+      const existing = await prisma.faturaCartao.findUnique({
+        where: { cartaoId_mes_ano: { cartaoId: card.id, mes, ano } },
       });
 
-      if (existing?.realAmountOverridden) {
-        if (existing.expectedAmount !== expectedAmount) {
-          await prisma.cardInvoice.update({
+      if (existing?.valorRealManual) {
+        if (existing.valorEsperado !== expectedAmount) {
+          await prisma.faturaCartao.update({
             where: { id: existing.id },
             data: {
-              expectedAmount,
-              expectedAmountUpdatedAt: new Date(),
+              valorEsperado: expectedAmount,
+              valorEsperadoAtualizadoEm: new Date(),
             },
           });
           updated.push(existing.id);
@@ -69,23 +140,23 @@ export async function recalculateInvoicesExpected(options: RecalculateOptions) {
         continue;
       }
 
-      const invoice = await prisma.cardInvoice.upsert({
-        where: { cardId_month_year: { cardId: card.id, month, year } },
+      const invoice = await prisma.faturaCartao.upsert({
+        where: { cartaoId_mes_ano: { cartaoId: card.id, mes, ano } },
         create: {
-          cardId: card.id,
-          userId: options.userId,
-          month,
-          year,
-          expectedAmount,
-          realAmount: expectedAmount,
-          realAmountOverridden: false,
-          expectedAmountUpdatedAt: new Date(),
+          cartaoId: card.id,
+          usuarioId: options.usuarioId,
+          mes,
+          ano,
+          valorEsperado: expectedAmount,
+          valorReal: expectedAmount,
+          valorRealManual: false,
+          valorEsperadoAtualizadoEm: new Date(),
           status: "ABERTA",
         },
         update: {
-          expectedAmount,
-          expectedAmountUpdatedAt: new Date(),
-          realAmount: expectedAmount,
+          valorEsperado: expectedAmount,
+          valorEsperadoAtualizadoEm: new Date(),
+          valorReal: expectedAmount,
         },
       });
       updated.push(invoice.id);
@@ -95,7 +166,7 @@ export async function recalculateInvoicesExpected(options: RecalculateOptions) {
   return { count: updated.length, invoiceIds: updated };
 }
 
-export async function recalculateInvoicesForInstallmentChange(userId: string, cardId: string | null) {
-  if (!cardId) return { count: 0, invoiceIds: [] as string[] };
-  return recalculateInvoicesExpected({ userId, cardId });
+export async function recalculateInvoicesForInstallmentChange(usuarioId: string, cartaoId: string | null) {
+  if (!cartaoId) return { count: 0, invoiceIds: [] as string[] };
+  return recalculateInvoicesExpected({ usuarioId, cartaoId });
 }

@@ -1,26 +1,26 @@
 export type InstallmentParcel = {
-  number: number;
-  isPaid: boolean;
-  month: number;
-  year: number;
-  invoiceId?: string | null;
+  numero: number;
+  pago: boolean;
+  mes: number;
+  ano: number;
+  faturaCartaoId?: string | null;
 };
 
 export type InstallmentWithParcels = {
-  totalInstallments: number;
-  parcels?: InstallmentParcel[];
+  quantidadeParcelas: number;
+  parcelas?: InstallmentParcel[];
 };
 
 export function getInstallmentParcels(installment: InstallmentWithParcels) {
-  return installment.parcels ?? [];
+  return installment.parcelas ?? [];
 }
 
 export function countPaidInstallments(installment: InstallmentWithParcels) {
-  return getInstallmentParcels(installment).filter((parcel) => parcel.isPaid).length;
+  return getInstallmentParcels(installment).filter((parcel) => parcel.pago).length;
 }
 
 export function getInstallmentProgress(installment: InstallmentWithParcels) {
-  const total = installment.totalInstallments;
+  const total = installment.quantidadeParcelas;
   const paid = countPaidInstallments(installment);
   const remaining = Math.max(0, total - paid);
   const progress = total > 0 ? Math.min(100, (paid / total) * 100) : 0;
@@ -30,12 +30,12 @@ export function getInstallmentProgress(installment: InstallmentWithParcels) {
 }
 
 export function installmentIsFinished(installment: InstallmentWithParcels) {
-  const parcels = getInstallmentParcels(installment);
-  return parcels.length > 0 && parcels.every((parcel) => parcel.isPaid);
+  const parcelas = getInstallmentParcels(installment);
+  return parcelas.length > 0 && parcelas.every((parcel) => parcel.pago);
 }
 
 export type InstallmentAmountRecord = InstallmentWithParcels & {
-  amountPerInstallment: number;
+  valorParcela: number;
 };
 
 export function monthsOverlappingPeriod(startIso: string, endIso: string) {
@@ -54,42 +54,42 @@ export function monthsOverlappingPeriod(startIso: string, endIso: string) {
 }
 
 export function installmentRemainingAmount(installment: InstallmentAmountRecord) {
-  const parcels = getInstallmentParcels(installment);
-  if (parcels.length > 0) {
-    return parcels.filter((parcel) => !parcel.isPaid).length * installment.amountPerInstallment;
+  const parcelas = getInstallmentParcels(installment);
+  if (parcelas.length > 0) {
+    return parcelas.filter((parcel) => !parcel.pago).length * installment.valorParcela;
   }
 
   const { remaining } = getInstallmentProgress(installment);
-  return remaining * installment.amountPerInstallment;
+  return remaining * installment.valorParcela;
 }
 
 export function installmentAmountInMonths(
   installment: InstallmentAmountRecord,
   months: Array<{ month: number; year: number }>
 ) {
-  const parcels = getInstallmentParcels(installment);
-  if (parcels.length === 0) {
+  const parcelas = getInstallmentParcels(installment);
+  if (parcelas.length === 0) {
     return 0;
   }
 
-  const matching = parcels.filter(
+  const matching = parcelas.filter(
     (parcel) =>
-      !parcel.isPaid && months.some((month) => month.month === parcel.month && month.year === parcel.year)
+      !parcel.pago && months.some((month) => month.month === parcel.mes && month.year === parcel.ano)
   );
 
-  return matching.length * installment.amountPerInstallment;
+  return matching.length * installment.valorParcela;
 }
 
 export function summarizeInstallments(
   installments: InstallmentAmountRecord[],
-  period?: { start: string; end: string; label: string } | null
+  period?: { inicio: string; fim: string; rotulo: string } | null
 ) {
   const now = new Date();
   const periodMonths = period
-    ? monthsOverlappingPeriod(period.start, period.end)
+    ? monthsOverlappingPeriod(period.inicio, period.fim)
     : [{ month: now.getMonth() + 1, year: now.getFullYear() }];
   const monthLabel =
-    period?.label ??
+    period?.rotulo ??
     new Intl.DateTimeFormat("pt-BR", { month: "short", year: "numeric" }).format(now);
 
   let monthTotal = 0;

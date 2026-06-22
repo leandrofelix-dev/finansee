@@ -1,17 +1,28 @@
-export type IncomeRecurrenceType = "NONE" | "WEEKLY" | "BIWEEKLY" | "MONTHLY" | "YEARLY";
+import type { TipoRecorrencia } from "@prisma/client";
+import { toMoneyDecimal } from "../money.js";
+import {
+  normalizeRecurrenceType,
+  validateRecurrenceSchedule,
+  type RecurrenceType,
+} from "../recurrence/recurrence.js";
+
+export type IncomeRecurrenceType = RecurrenceType;
 
 type IncomePayload = {
-  description?: string;
-  notes?: string;
-  amount?: string | number;
+  descricao?: string;
+  observacoes?: string;
+  valor?: string | number;
+  recorrente?: string | boolean;
   isRecurring?: string | boolean;
-  recurrenceType?: string;
+  tipoRecorrencia?: string;
+  diaRecorrencia?: string | number;
   recurrenceDay?: string | number;
+  mesRecorrencia?: string | number;
   recurrenceMonth?: string | number;
-  recurrenceCount?: string | number;
+  quantidadeRecorrencias?: string | number;
   durationType?: string;
-  date?: string;
-  endDate?: string;
+  data?: string;
+  dataFim?: string;
 };
 
 function toInt(value: string | number | undefined) {
@@ -33,21 +44,48 @@ function clampDay(year: number, monthIndex: number, day: number) {
   return Math.min(day, new Date(year, monthIndex + 1, 0).getDate());
 }
 
-function addOccurrences(start: Date, type: IncomeRecurrenceType, count: number) {
+function resolveRecurrenceType(body: IncomePayload): RecurrenceType {
+  if (body.tipoRecorrencia !== undefined && body.tipoRecorrencia !== "") {
+    return normalizeRecurrenceType(body.tipoRecorrencia);
+  }
+
+  const legacyRecurring =
+    body.recorrente === true ||
+    body.recorrente === "true" ||
+    body.isRecurring === true ||
+    body.isRecurring === "true";
+
+  const legacyNonRecurring =
+    body.recorrente === false ||
+    body.recorrente === "false" ||
+    body.isRecurring === false ||
+    body.isRecurring === "false";
+
+  if (legacyRecurring) {
+    return normalizeRecurrenceType(body.tipoRecorrencia, "MENSAL");
+  }
+  if (legacyNonRecurring) {
+    return "NENHUMA";
+  }
+
+  return "NENHUMA";
+}
+
+function addOccurrences(start: Date, type: RecurrenceType, count: number) {
   const occurrenceIndex = Math.max(0, count - 1);
   const result = new Date(start);
 
-  if (type === "WEEKLY") {
+  if (type === "SEMANAL") {
     result.setDate(result.getDate() + occurrenceIndex * 7);
     return result;
   }
 
-  if (type === "BIWEEKLY") {
+  if (type === "QUINZENAL") {
     result.setDate(result.getDate() + occurrenceIndex * 14);
     return result;
   }
 
-  if (type === "YEARLY") {
+  if (type === "ANUAL") {
     result.setFullYear(result.getFullYear() + occurrenceIndex);
     return result;
   }
@@ -59,128 +97,113 @@ function addOccurrences(start: Date, type: IncomeRecurrenceType, count: number) 
 }
 
 export function buildIncomeData(body: IncomePayload) {
-  const {
-    description,
-    amount,
-  } = body;
+  const { descricao, valor } = body;
 
-  if (!description || amount === undefined) {
+  if (!descricao || valor === undefined) {
     throw new Error("Missing required fields");
   }
 
   const now = new Date();
-  const formRecurring = body.isRecurring === true || body.isRecurring === "true";
-  const recurrenceType = (formRecurring ? body.recurrenceType : "NONE") as IncomeRecurrenceType;
-  const normalizedType = recurrenceType && recurrenceType !== "NONE" ? recurrenceType : "NONE";
-  const isRecurring = normalizedType !== "NONE";
-  let recurrenceDay: number | null = null;
-  let recurrenceMonth: number | null = null;
-  let recurrenceCount: number | null = null;
-  let endDate: Date | null = null;
-  let date: Date;
+  const recurrenceType = resolveRecurrenceType(body);
+  const schedule = validateRecurrenceSchedule(
+    {
+      tipoRecorrencia: recurrenceType,
+      diaRecorrencia: body.diaRecorrencia ?? body.recurrenceDay,
+      mesRecorrencia: body.mesRecorrencia ?? body.recurrenceMonth,
+    },
+    { allowNone: true }
+  );
+  const normalizedType = schedule.tipoRecorrencia;
+  const recorrente = normalizedType !== "NENHUMA";
+  const { diaRecorrencia, mesRecorrencia } = schedule;
+  let quantidadeRecorrencias: number | null = null;
+  let dataFim: Date | null = null;
+  let data: Date;
 
-  if (!isRecurring) {
-    if (!body.date) throw new Error("Missing required fields");
-    date = new Date(body.date);
-  } else if (normalizedType === "WEEKLY") {
-    recurrenceDay = toInt(body.recurrenceDay);
-    if (recurrenceDay === null || recurrenceDay < 0 || recurrenceDay > 6) {
-      throw new Error("Invalid recurrence day");
-    }
-    date = body.date ? new Date(body.date) : dateFromParts(now.getFullYear(), now.getMonth() + 1, 1);
-  } else if (normalizedType === "BIWEEKLY" || normalizedType === "MONTHLY") {
-    recurrenceDay = toInt(body.recurrenceDay);
-    if (recurrenceDay === null || recurrenceDay < 1 || recurrenceDay > 31) {
-      throw new Error("Invalid recurrence day");
-    }
-    if (body.date) {
-      const startDate = new Date(body.date);
-      date = dateFromParts(startDate.getFullYear(), startDate.getMonth() + 1, recurrenceDay);
+  if (!recorrente) {
+    if (!body.data) throw new Error("Missing required fields");
+    data = new Date(body.data);
+  } else if (normalizedType === "SEMANAL") {
+    data = body.data ? new Date(body.data) : dateFromParts(now.getFullYear(), now.getMonth() + 1, 1);
+  } else if (normalizedType === "QUINZENAL" || normalizedType === "MENSAL") {
+    if (body.data) {
+      const startDate = new Date(body.data);
+      data = dateFromParts(startDate.getFullYear(), startDate.getMonth() + 1, diaRecorrencia as number);
     } else {
-      date = dateFromParts(now.getFullYear(), now.getMonth() + 1, recurrenceDay);
+      data = dateFromParts(now.getFullYear(), now.getMonth() + 1, diaRecorrencia as number);
     }
-  } else if (normalizedType === "YEARLY") {
-    recurrenceDay = toInt(body.recurrenceDay);
-    recurrenceMonth = toInt(body.recurrenceMonth);
-    if (
-      recurrenceDay === null ||
-      recurrenceDay < 1 ||
-      recurrenceDay > 31 ||
-      recurrenceMonth === null ||
-      recurrenceMonth < 1 ||
-      recurrenceMonth > 12
-    ) {
-      throw new Error("Invalid yearly recurrence");
-    }
-    const year = body.date ? new Date(body.date).getFullYear() : now.getFullYear();
-    date = dateFromParts(year, recurrenceMonth, recurrenceDay);
+  } else if (normalizedType === "ANUAL") {
+    const year = body.data ? new Date(body.data).getFullYear() : now.getFullYear();
+    data = dateFromParts(year, mesRecorrencia as number, diaRecorrencia as number);
   } else {
     throw new Error("Invalid recurrence type");
   }
 
-  if (isRecurring) {
-    recurrenceCount = toInt(body.recurrenceCount);
-    const hasCountLimit = recurrenceCount !== null && recurrenceCount > 0;
-    const hasDateLimit = Boolean(body.endDate);
+  if (recorrente) {
+    quantidadeRecorrencias = toInt(body.quantidadeRecorrencias);
+    const hasCountLimit = quantidadeRecorrencias !== null && quantidadeRecorrencias > 0;
+    const hasDateLimit = Boolean(body.dataFim);
 
     if (hasCountLimit) {
-      endDate = addOccurrences(date, normalizedType, recurrenceCount as number);
+      dataFim = addOccurrences(data, normalizedType, quantidadeRecorrencias as number);
     } else if (hasDateLimit) {
-      endDate = new Date(body.endDate as string);
+      dataFim = new Date(body.dataFim as string);
     }
 
-    if (endDate && endDate < date) {
+    if (dataFim && dataFim < data) {
       throw new Error("Invalid recurrence end date");
     }
   }
 
   return {
-    description,
-    notes: normalizeNotes(body.notes),
-    amount: Number.parseFloat(String(amount)),
-    isRecurring,
-    recurrenceType: normalizedType,
-    recurrenceDay,
-    recurrenceMonth,
-    recurrenceCount,
-    date,
-    endDate,
+    descricao,
+    observacoes: normalizeNotes(body.observacoes),
+    valor: toMoneyDecimal(Number.parseFloat(String(valor))),
+    recorrente,
+    tipoRecorrencia: normalizedType as TipoRecorrencia,
+    diaRecorrencia,
+    mesRecorrencia,
+    quantidadeRecorrencias,
+    data,
+    dataFim,
   };
 }
 
 export function recurrenceLabel(income: {
-  isRecurring: boolean;
-  recurrenceType?: string | null;
-  recurrenceDay?: number | null;
-  recurrenceMonth?: number | null;
-  recurrenceCount?: number | null;
-  date: string | Date;
-  endDate?: string | Date | null;
+  recorrente: boolean;
+  tipoRecorrencia?: string | null;
+  diaRecorrencia?: number | null;
+  mesRecorrencia?: number | null;
+  quantidadeRecorrencias?: number | null;
+  data: string | Date;
+  dataFim?: string | Date | null;
 }) {
-  if (!income.isRecurring) {
-    return `Isolada · ${new Date(income.date).toLocaleDateString("pt-BR")}`;
+  if (!income.recorrente) {
+    return `Isolada · ${new Date(income.data).toLocaleDateString("pt-BR")}`;
   }
 
-  const type = income.recurrenceType ?? "MONTHLY";
-  const day = income.recurrenceDay ?? new Date(income.date).getDate();
-  const month = income.recurrenceMonth ?? new Date(income.date).getMonth() + 1;
+  const type = income.tipoRecorrencia ?? "MENSAL";
+  const day = income.diaRecorrencia ?? new Date(income.data).getDate();
+  const month = income.mesRecorrencia ?? new Date(income.data).getMonth() + 1;
 
   let label = `Mensal · dia ${day}`;
 
-  if (type === "WEEKLY") {
+  if (type === "SEMANAL") {
     const weekdays = ["Domingo", "Segunda", "Terça", "Quarta", "Quinta", "Sexta", "Sábado"];
     label = `Semanal · ${weekdays[day] ?? "dia inválido"}`;
-  } else if (type === "BIWEEKLY") {
+  } else if (type === "QUINZENAL") {
     label = `Quinzenal · dias ${day} e ${Math.min(day + 14, 31)}`;
-  } else if (type === "YEARLY") {
+  } else if (type === "ANUAL") {
     label = `Anual · ${String(day).padStart(2, "0")}/${String(month).padStart(2, "0")}`;
   }
 
-  if (income.recurrenceCount) {
+  if (income.quantidadeRecorrencias) {
     const parcels =
-      income.recurrenceCount === 1 ? "1 parcela" : `${income.recurrenceCount} parcelas`;
+      income.quantidadeRecorrencias === 1
+        ? "1 parcela"
+        : `${income.quantidadeRecorrencias} parcelas`;
     return `${label} · ${parcels}`;
   }
-  if (income.endDate) return `${label} · até ${new Date(income.endDate).toLocaleDateString("pt-BR")}`;
+  if (income.dataFim) return `${label} · até ${new Date(income.dataFim).toLocaleDateString("pt-BR")}`;
   return label;
 }
