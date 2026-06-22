@@ -73,17 +73,29 @@ npm run dev                 # http://localhost:5173
 
 ## Produção (PM2)
 
-Na raiz, após `git pull`:
+Na raiz, após `git pull`. **Use Node 24** (`nvm use`); o log mostrando `node/v20.x` no PM2 indica versão errada.
 
 ```bash
+cd /opt/workspace/pm2/financee   # ajuste o caminho
+nvm install 24.16.0
 nvm use
+node -v                        # deve ser v24.16.0
+
+rm -rf node_modules api/node_modules frontend/node_modules
 npm ci
 npx prisma migrate deploy --schema api/prisma/schema.prisma
 npm run build
-pm2 reload ecosystem.config.cjs --update-env
+
+# Reinicie o daemon PM2 com o Node correto (se antes rodava Node 20)
+pm2 kill
+export NODE_BIN="$(which node)"
+pm2 start ecosystem.config.cjs
+pm2 save
 ```
 
-Primeira vez: `pm2 start ecosystem.config.cjs`. Ver `ecosystem.config.cjs` para nomes dos processos (`finances-api`, `finances-frontend`).
+Atualização sem trocar Node: `pm2 reload ecosystem.config.cjs --update-env`.
+
+Se houver Nginx na frente da API, encaminhe `X-Forwarded-For` e `X-Real-IP` para o rate limit do better-auth funcionar.
 
 Em desenvolvimento, o Vite faz proxy de `/api` e `/uploads` para a API em `localhost:3001`.
 

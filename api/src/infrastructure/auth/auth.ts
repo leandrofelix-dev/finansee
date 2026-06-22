@@ -6,6 +6,11 @@ import { prisma } from "../prisma/client.js";
 const env = getEnv();
 
 export const auth = betterAuth({
+  advanced: {
+    ipAddress: {
+      ipAddressHeaders: ["x-forwarded-for", "x-real-ip"],
+    },
+  },
   user: {
     modelName: "usuario",
   },
