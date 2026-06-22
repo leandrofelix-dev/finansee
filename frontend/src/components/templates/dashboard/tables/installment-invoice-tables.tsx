@@ -22,6 +22,7 @@ import {
   TextCell,
 } from "@/components/moleculas/TableColumns";
 import { formatDate, formatMonthYear } from "@/lib/format";
+import { moneyAmount } from "@/lib/money";
 import {
   canMarkInstallmentPayment,
   itemAllowsDelete,
@@ -304,12 +305,12 @@ export function InstallmentsTable({
     new Intl.DateTimeFormat("pt-BR", { month: "short", year: "numeric" }).format(new Date());
   const monthTotal =
     summary?.monthTotal ??
-    installments.reduce((sum, installment) => sum + installment.valorParcela, 0);
+    installments.reduce((sum, installment) => sum + moneyAmount(installment.valorParcela), 0);
   const remainingTotal =
     summary?.remainingTotal ??
     installments.reduce((sum, installment) => {
       const { remaining } = getInstallmentProgress(installment);
-      return sum + remaining * installment.valorParcela;
+      return sum + remaining * moneyAmount(installment.valorParcela);
     }, 0);
 
   if (!installments.length) {

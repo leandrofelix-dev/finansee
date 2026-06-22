@@ -1,3 +1,5 @@
+import { moneyAmount } from "@/lib/money";
+
 export type InstallmentParcel = {
   numero: number;
   pago: boolean;
@@ -54,13 +56,14 @@ export function monthsOverlappingPeriod(startIso: string, endIso: string) {
 }
 
 export function installmentRemainingAmount(installment: InstallmentAmountRecord) {
+  const parcelAmount = moneyAmount(installment.valorParcela);
   const parcelas = getInstallmentParcels(installment);
   if (parcelas.length > 0) {
-    return parcelas.filter((parcel) => !parcel.pago).length * installment.valorParcela;
+    return parcelas.filter((parcel) => !parcel.pago).length * parcelAmount;
   }
 
   const { remaining } = getInstallmentProgress(installment);
-  return remaining * installment.valorParcela;
+  return remaining * parcelAmount;
 }
 
 export function installmentAmountInMonths(
@@ -77,7 +80,7 @@ export function installmentAmountInMonths(
       !parcel.pago && months.some((month) => month.month === parcel.mes && month.year === parcel.ano)
   );
 
-  return matching.length * installment.valorParcela;
+  return matching.length * moneyAmount(installment.valorParcela);
 }
 
 export function summarizeInstallments(

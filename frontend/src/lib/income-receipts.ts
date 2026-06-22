@@ -1,3 +1,5 @@
+import { moneyAmount } from "@/lib/money";
+
 export type IncomeReceiptRecord = {
   valor?: number;
   recorrente: boolean;
@@ -67,15 +69,17 @@ export function incomeIsInstallmentPlan(income: IncomeReceiptRecord) {
 }
 
 export function incomeInstallmentParcelAmount(income: IncomeReceiptRecord) {
-  return income.valor ?? 0;
+  return moneyAmount(income.valor);
 }
 
 export function incomeInstallmentPlanTotal(income: IncomeReceiptRecord) {
+  const parcelAmount = incomeInstallmentParcelAmount(income);
+
   if (!incomeIsInstallmentPlan(income)) {
-    return income.valor ?? 0;
+    return parcelAmount;
   }
 
-  return incomeInstallmentParcelAmount(income) * (income.quantidadeRecorrencias ?? 0);
+  return parcelAmount * moneyAmount(income.quantidadeRecorrencias);
 }
 
 export function buildIncomeInstallments(income: IncomeReceiptRecord, referenceDate = new Date()) {

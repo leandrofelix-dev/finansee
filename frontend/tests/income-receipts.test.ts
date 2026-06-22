@@ -7,6 +7,7 @@ import {
   incomeIsFullyPaid,
   incomeInstallmentParcelAmount,
   incomeInstallmentPlanTotal,
+  incomeInstallmentRemainingTotal,
   incomeIsInstallmentPlan,
   incomeLastReceiptDate,
 } from "@/lib/income-receipts";
@@ -89,6 +90,19 @@ describe("incomeHasUpcomingReceipt", () => {
     expect(incomeIsFullyPaid(income, today)).toBe(false);
     expect(incomeInstallmentParcelAmount(income)).toBe(1500);
     expect(incomeInstallmentPlanTotal(income)).toBe(3000);
+  });
+
+  it("sums remaining installments with string decimal values", () => {
+    const income = {
+      recorrente: true,
+      tipoRecorrencia: "MENSAL" as const,
+      quantidadeRecorrencias: 3,
+      valor: "200200.5",
+      data: "2026-07-05",
+    };
+
+    expect(incomeInstallmentPlanTotal(income)).toBe(600601.5);
+    expect(incomeInstallmentRemainingTotal(income, new Date(2026, 5, 20))).toBe(600601.5);
   });
 
   it("marks installment plans as fully paid when all parcels are in the past", () => {
