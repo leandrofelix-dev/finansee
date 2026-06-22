@@ -5,23 +5,24 @@ const root = __dirname;
 /**
  * Produção: exige build prévio na raiz do monorepo.
  *
- *   npm ci
- *   npm run build
- *   nvm use 24.16.0
+ *   ./scripts/deploy.sh
+ *   export NODE_BIN="$(which node)"   # após nvm use 24.16.0
  *   pm2 start ecosystem.config.cjs
- *   pm2 reload ecosystem.config.cjs --update-env   # após novo deploy
+ *   pm2 reload ecosystem.config.cjs --update-env
  *
- * PM2 deve rodar com Node 24 (mesmo do .nvmrc). Se o daemon foi iniciado com Node 20,
- * faça: pm2 kill && nvm use && pm2 start ecosystem.config.cjs
+ * Os processos rodam via npm workspaces a partir da raiz — node_modules da raiz
+ * é obrigatório (dependências hoisted). Não rode npm install só em api/ ou frontend/.
  *
- * PostgreSQL continua fora do PM2 (Docker/local).
+ * PM2 deve usar Node 24. Se o daemon foi iniciado com Node 20:
+ *   pm2 kill && nvm use && pm2 start ecosystem.config.cjs
  */
 /** @type {import('pm2').StartOptions[]} */
 const apps = [
   {
     name: "finances-api",
-    cwd: path.join(root, "api"),
-    script: "dist/server.js",
+    cwd: root,
+    script: "npm",
+    args: "run start -w finances-api",
     interpreter: process.env.NODE_BIN || "node",
     env_file: path.join(root, "api", ".env"),
     env: {
@@ -35,9 +36,10 @@ const apps = [
   },
   {
     name: "finances-frontend",
-    cwd: path.join(root, "frontend"),
+    cwd: root,
     script: "npm",
-    args: "run start:prod",
+    args: "run start:prod -w finances-frontend",
+    interpreter: process.env.NODE_BIN || "node",
     env_file: path.join(root, "frontend", ".env"),
     env: {
       NODE_ENV: "production",

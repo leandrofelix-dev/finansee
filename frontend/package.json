@@ -10,7 +10,7 @@
     "dev": "vite",
     "build": "tsc -b && vite build",
     "preview": "vite preview",
-    "start:prod": "serve -s dist -l tcp://0.0.0.0:5173",
+    "start:prod": "node scripts/serve-dist.mjs",
     "lint": "tsc -b --noEmit",
     "test": "vitest run",
     "test:watch": "vitest"

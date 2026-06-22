@@ -79,21 +79,14 @@ Na raiz, após `git pull`. **Use Node 24** (`nvm use`); o log mostrando `node/v2
 cd /opt/workspace/pm2/financee   # ajuste o caminho
 nvm install 24.16.0
 nvm use
-node -v                        # deve ser v24.16.0
+./scripts/deploy.sh              # limpa node_modules, npm ci, migrate, build
 
-rm -rf node_modules api/node_modules frontend/node_modules
-npm ci
-npx prisma migrate deploy --schema api/prisma/schema.prisma
-npm run build
-
-# Reinicie o daemon PM2 com o Node correto (se antes rodava Node 20)
-pm2 kill
 export NODE_BIN="$(which node)"
-pm2 start ecosystem.config.cjs
-pm2 save
+pm2 reload ecosystem.config.cjs --update-env
+# primeira vez: pm2 start ecosystem.config.cjs && pm2 save
 ```
 
-Atualização sem trocar Node: `pm2 reload ecosystem.config.cjs --update-env`.
+**Importante:** `npm ci` só na **raiz**. Dependências ficam hoisted em `node_modules/` da raiz — apagar só essa pasta e manter `api/node_modules` quebra a API e o frontend.
 
 Se houver Nginx na frente da API, encaminhe `X-Forwarded-For` e `X-Real-IP` para o rate limit do better-auth funcionar.
 
