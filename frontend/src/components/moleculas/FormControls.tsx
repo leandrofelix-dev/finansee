@@ -235,17 +235,19 @@ function Actions({ className, ...props }: React.ComponentProps<"div">) {
 type FieldProps = {
   children: ReactNode;
   label: string;
+  hint?: string;
   fullWidth?: boolean;
 };
 
 type AdornedNumberInputProps = Omit<InputHTMLAttributes<HTMLInputElement>, "className" | "type">;
 
-export function Field({ children, label, fullWidth }: FieldProps) {
+export function Field({ children, label, hint, fullWidth }: FieldProps) {
   const Component = fullWidth ? FullWidthField : FieldLabel;
 
   return (
     <Component>
       <span>{label}</span>
+      {hint ? <span className="text-xs font-normal leading-snug text-muted-foreground">{hint}</span> : null}
       {children}
     </Component>
   );

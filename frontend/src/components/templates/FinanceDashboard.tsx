@@ -28,6 +28,13 @@ import {
 } from "lucide-react";
 import { Card as UiCard, CardContent, CardHeader, CardTitle } from "@/components/atoms/card";
 import { Button } from "@/components/atoms/Button";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/atoms/select";
 import { Textarea } from "@/components/atoms/textarea";
 import { BalanceHero } from "@/components/organismos/dashboard/BalanceHero";
 import { CashflowChart, type CashflowPoint } from "@/components/organismos/dashboard/CashflowChart";
@@ -100,6 +107,7 @@ import {
   getInstallmentParcels,
   getInstallmentProgress,
   installmentIsFinished,
+  summarizeInstallments,
   type InstallmentParcel,
 } from "@/lib/installment-progress";
 import { paymentMethodLabel, type PaymentMethod } from "@/lib/payment-method";
@@ -1008,6 +1016,11 @@ export function FinanceDashboard({ initialTab = "overview" }: { initialTab?: Tab
     [data.fixedExpenses]
   );
 
+  const installmentsSummary = useMemo(
+    () => summarizeInstallments(visibleInstallments, data.advice?.period ?? null),
+    [data.advice?.period, visibleInstallments]
+  );
+
   function renderForm(resource: CrudResource) {
     const formEditing = editing?.resource === resource ? editing.item : null;
     const onCancel = closeForm;
@@ -1396,6 +1409,7 @@ export function FinanceDashboard({ initialTab = "overview" }: { initialTab?: Tab
             onParcelPaymentChange={setInstallmentParcelPayment}
             onEdit={(item) => edit("installments", asRecord(item))}
             onDelete={(id) => remove("installments", id)}
+            summary={installmentsSummary}
           />
         </CrudPanel>
         </div>
@@ -2126,7 +2140,10 @@ function InstallmentForm(props: {
         <Field label="Total de parcelas"><StyledInput name="totalInstallments" type="number" min="1" defaultValue={numberText(editing, "totalInstallments")} required /></Field>
       </FieldGroup>
       <FieldGroup>
-        <Field label="Parcela inicial (registro)">
+        <Field
+          hint="Use 1 se começa agora. Ex.: 6 se já pagou cinco parcelas de doze."
+          label="Parcela atual"
+        >
           <StyledInput
             name="currentInstallment"
             type="number"
@@ -2134,7 +2151,7 @@ function InstallmentForm(props: {
             defaultValue={numberText(editing, "currentInstallment", "1")}
           />
         </Field>
-        <Field label="Início"><StyledInput name="startDate" type="date" defaultValue={dateInput(text(editing, "startDate"))} required /></Field>
+        <Field hint="Data de cobrança desta parcela." label="Início"><StyledInput name="startDate" type="date" defaultValue={dateInput(text(editing, "startDate"))} required /></Field>
       </FieldGroup>
       <FieldGroup>
         <Field label="Método de pagamento">
@@ -2150,7 +2167,7 @@ function InstallmentForm(props: {
         </Field>
         <Field label="Categoria"><CategorySelect categories={props.categories} defaultValue={text(editing, "categoryId")} required /></Field>
       </FieldGroup>
-      <Field label="Como será pago">
+      <Field label="Detalhes">
         <StyledInput
           name="paymentMethodDescription"
           defaultValue={text(editing, "paymentMethodDescription")}
@@ -2234,6 +2251,15 @@ function CategorySelect({
   );
 }
 
+function CardOptionLabel({ color, name }: { color: string; name: string }) {
+  return (
+    <span className="inline-flex items-center gap-2">
+      <span className="size-2 shrink-0 rounded-full" style={{ backgroundColor: color }} />
+      <span>{name}</span>
+    </span>
+  );
+}
+
 function CardSelect({
   cards,
   defaultValue,
@@ -2248,20 +2274,45 @@ function CardSelect({
   value?: string;
 }) {
   const emptyLabel = onChange ? "Todos" : required ? "Selecione" : "Sem cartão";
+  const [internalValue, setInternalValue] = useState(() => defaultValue ?? "");
+  const selectedValue = value === undefined ? internalValue : (value ?? "");
+  const selectedCard = cards.find((card) => card.id === selectedValue);
+
+  function updateValue(nextValue: string | null) {
+    if (nextValue === null) {
+      return;
+    }
+
+    if (value === undefined) {
+      setInternalValue(nextValue);
+    }
+
+    onChange?.(nextValue);
+  }
 
   return (
-    <StyledSelect
-            defaultValue={onChange ? undefined : defaultValue ?? ""}
-      name={onChange ? undefined : "cardId"}
-      onChange={onChange ? (event) => onChange(event.target.value) : undefined}
-      required={required}
-      value={onChange ? value ?? "" : undefined}
-    >
-      <option value="">{emptyLabel}</option>
-      {cards.map((card) => (
-        <option key={card.id} value={card.id}>{card.name}</option>
-      ))}
-    </StyledSelect>
+    <>
+      {!onChange ? <input name="cardId" type="hidden" value={selectedValue} required={required} /> : null}
+      <Select onValueChange={updateValue} value={selectedValue}>
+        <SelectTrigger>
+          <SelectValue>
+            {selectedCard ? (
+              <CardOptionLabel color={selectedCard.color} name={selectedCard.name} />
+            ) : (
+              emptyLabel
+            )}
+          </SelectValue>
+        </SelectTrigger>
+        <SelectContent>
+          <SelectItem value="">{emptyLabel}</SelectItem>
+          {cards.map((card) => (
+            <SelectItem key={card.id} value={card.id}>
+              <CardOptionLabel color={card.color} name={card.name} />
+            </SelectItem>
+          ))}
+        </SelectContent>
+      </Select>
+    </>
   );
 }
 
@@ -2952,6 +3003,38 @@ function InstallmentParcelGroup({
   );
 }
 
+function InstallmentsTotalBar({
+  count,
+  monthLabel,
+  monthTotal,
+  remainingTotal,
+}: {
+  count: number;
+  monthLabel: string;
+  monthTotal: number;
+  remainingTotal: number;
+}) {
+  return (
+    <div className={styles.installmentsSummary}>
+      <span className={styles.installmentsSummaryMeta}>
+        {count} {count === 1 ? "parcelamento filtrado" : "parcelamentos filtrados"}
+      </span>
+      <div className={styles.installmentsSummaryGrid}>
+        <div className={styles.installmentsSummaryItem}>
+          <span className={styles.installmentsSummaryLabel}>Parcela · {monthLabel}</span>
+          <strong className={styles.installmentsSummaryValue}>{formatCurrency(monthTotal)}</strong>
+        </div>
+        <div className={styles.installmentsSummaryItem}>
+          <span className={styles.installmentsSummaryLabel}>Total restante</span>
+          <strong className={cn(styles.installmentsSummaryValue, "amount-negative")}>
+            {formatCurrency(remainingTotal)}
+          </strong>
+        </div>
+      </div>
+    </div>
+  );
+}
+
 function InstallmentsTable({
   installments,
   collectionLinks,
@@ -2961,6 +3044,7 @@ function InstallmentsTable({
   onEdit,
   onDelete,
   onParcelPaymentChange,
+  summary,
 }: {
   installments: Installment[];
   collectionLinks?: Record<string, Link>;
@@ -2970,9 +3054,43 @@ function InstallmentsTable({
   onEdit: (item: Installment) => void;
   onDelete?: (id: string) => void;
   onParcelPaymentChange?: (installment: Installment, installmentNumber: number, isPaid: boolean) => void;
+  summary?: {
+    count: number;
+    monthLabel: string;
+    monthTotal: number;
+    remainingTotal: number;
+  };
 }) {
-  if (!installments.length) return <EmptyTableState message={emptyMessage} />;
+  const count = summary?.count ?? installments.length;
+  const monthLabel =
+    summary?.monthLabel ??
+    new Intl.DateTimeFormat("pt-BR", { month: "short", year: "numeric" }).format(new Date());
+  const monthTotal =
+    summary?.monthTotal ??
+    installments.reduce((sum, installment) => sum + installment.amountPerInstallment, 0);
+  const remainingTotal =
+    summary?.remainingTotal ??
+    installments.reduce((sum, installment) => {
+      const { remaining } = getInstallmentProgress(installment);
+      return sum + remaining * installment.amountPerInstallment;
+    }, 0);
+
+  if (!installments.length) {
+    return (
+      <>
+        <EmptyTableState message={emptyMessage} />
+        <InstallmentsTotalBar
+          count={count}
+          monthLabel={monthLabel}
+          monthTotal={monthTotal}
+          remainingTotal={remainingTotal}
+        />
+      </>
+    );
+  }
+
   return (
+    <>
     <Table>
       <TableHeader>
         <TableRow>
@@ -3000,6 +3118,13 @@ function InstallmentsTable({
         ))}
       </TableBody>
     </Table>
+    <InstallmentsTotalBar
+      count={count}
+      monthLabel={monthLabel}
+      monthTotal={monthTotal}
+      remainingTotal={remainingTotal}
+    />
+    </>
   );
 }
 

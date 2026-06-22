@@ -3,6 +3,7 @@ import {
   countPaidInstallments,
   getInstallmentProgress,
   installmentIsFinished,
+  summarizeInstallments,
 } from "@/lib/installment-progress";
 
 const sampleParcels = [
@@ -64,5 +65,24 @@ describe("getInstallmentProgress", () => {
       progress: 50,
       current: 3,
     });
+  });
+});
+
+describe("summarizeInstallments", () => {
+  it("sums unpaid parcels in period months and remaining total", () => {
+    const summary = summarizeInstallments(
+      [
+        {
+          totalInstallments: 4,
+          amountPerInstallment: 100,
+          parcels: sampleParcels,
+        },
+      ],
+      { start: "2026-03-01", end: "2026-03-31", label: "01/03 – 31/03" }
+    );
+
+    expect(summary.monthTotal).toBe(100);
+    expect(summary.remainingTotal).toBe(200);
+    expect(summary.count).toBe(1);
   });
 });

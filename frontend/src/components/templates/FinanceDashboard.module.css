@@ -484,6 +484,46 @@
   font-variant-numeric: tabular-nums;
 }
 
+.installmentsSummary {
+  display: grid;
+  gap: 10px;
+  margin-top: 12px;
+  border: 1px solid var(--fynix-border);
+  border-radius: var(--fynix-radius-lg);
+  background: color-mix(in srgb, var(--fynix-muted) 8%, var(--fynix-surface));
+  padding: 14px 16px;
+}
+
+.installmentsSummaryMeta {
+  color: var(--fynix-muted);
+  font-size: 0.82rem;
+  font-weight: 600;
+}
+
+.installmentsSummaryGrid {
+  display: grid;
+  gap: 12px;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.installmentsSummaryItem {
+  display: grid;
+  gap: 4px;
+}
+
+.installmentsSummaryLabel {
+  color: var(--fynix-muted);
+  font-size: 0.82rem;
+  font-weight: 600;
+}
+
+.installmentsSummaryValue {
+  font-size: 1.1rem;
+  font-weight: 800;
+  letter-spacing: -0.03em;
+  font-variant-numeric: tabular-nums;
+}
+
 .installmentsToolbar {
   display: flex;
   flex-wrap: wrap;
