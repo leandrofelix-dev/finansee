@@ -14,7 +14,7 @@ export type InstallmentWithParcels = {
 };
 
 export function getInstallmentParcels(installment: InstallmentWithParcels) {
-  return installment.parcelas ?? [];
+  return [...(installment.parcelas ?? [])].sort((left, right) => left.numero - right.numero);
 }
 
 export function countPaidInstallments(installment: InstallmentWithParcels) {

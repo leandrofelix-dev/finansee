@@ -9,7 +9,12 @@ import {
   InvoicesTable,
 } from "@/components/templates/dashboard/tables/installment-invoice-tables";
 import dashboardStyles from "@/components/organismos/dashboard/dashboard.module.css";
-import { usePagination } from "@/hooks/usePagination";
+import {
+  installmentSortComparators,
+  invoiceSortComparators,
+  transactionSortComparators,
+} from "@/lib/crud-table-sort";
+import { useSortedPagination } from "@/lib/table-sort";
 import type {
   Advice,
   CollectionLinksState,
@@ -29,6 +34,8 @@ export function OverviewTab({
   collectionLinks,
   onEdit,
   onInstallmentParcelPayment,
+  onInvoicePaymentChange,
+  onInvoicePaymentStatus,
 }: {
   advice: Advice | null;
   invoices: Invoice[];
@@ -38,16 +45,18 @@ export function OverviewTab({
   collectionLinks: CollectionLinksState;
   onEdit: (resource: Tab, item: unknown) => void;
   onInstallmentParcelPayment: (installment: Installment, installmentNumber: number, isPaid: boolean) => void;
+  onInvoicePaymentChange: (invoiceId: string, isPaid: boolean) => void;
+  onInvoicePaymentStatus: (invoice: Invoice, isPaid: boolean) => void;
 }) {
-  const transactionsPagination = usePagination(transactions, {
+  const transactionsPagination = useSortedPagination(transactions, transactionSortComparators, {
     resetKey: "overview-transactions",
     screenKey: "overview-transactions",
   });
-  const invoicesPagination = usePagination(invoices, {
+  const invoicesPagination = useSortedPagination(invoices, invoiceSortComparators, {
     resetKey: "overview-invoices",
     screenKey: "overview-invoices",
   });
-  const installmentsPagination = usePagination(installments, {
+  const installmentsPagination = useSortedPagination(installments, installmentSortComparators, {
     resetKey: "overview-installments",
     screenKey: "overview-installments",
   });
@@ -75,6 +84,7 @@ export function OverviewTab({
           <div className={dashboardStyles.cardBody}>
             <RecentTransactionsTable
               onEdit={(item) => onEdit("transactions", item)}
+              sort={transactionsPagination.sort}
               transactions={transactionsPagination.pageItems}
             />
             <TablePagination
@@ -139,6 +149,8 @@ export function OverviewTab({
               compact
               invoices={invoicesPagination.pageItems}
               onEdit={(item) => onEdit("invoices", item)}
+              onPaymentChange={onInvoicePaymentStatus}
+              sort={invoicesPagination.sort}
             />
             <TablePagination
               onPageChange={invoicesPagination.setPage}
@@ -165,7 +177,9 @@ export function OverviewTab({
               installmentPaymentAvailable={installmentPaymentAvailable}
               installments={installmentsPagination.pageItems}
               onEdit={(item) => onEdit("installments", item)}
+              onInvoicePaymentChange={onInvoicePaymentChange}
               onParcelPaymentChange={onInstallmentParcelPayment}
+              sort={installmentsPagination.sort}
             />
             <TablePagination
               onPageChange={installmentsPagination.setPage}

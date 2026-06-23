@@ -6,7 +6,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/atoms/select";
-import { StyledSelect } from "@/components/moleculas/FormControls";
+import { getCategoryIcon } from "@/lib/category-icons";
 import type { Cartao, Categoria } from "@/types/domain";
 
 function CardOptionLabel({ color, name }: { color: string; name: string }) {
@@ -14,6 +14,22 @@ function CardOptionLabel({ color, name }: { color: string; name: string }) {
     <span className="inline-flex items-center gap-2">
       <span className="size-2 shrink-0 rounded-full" style={{ backgroundColor: color }} />
       <span>{name}</span>
+    </span>
+  );
+}
+
+function CategoryOptionLabel({ category }: { category: Categoria }) {
+  const Icon = getCategoryIcon(category.icone);
+
+  return (
+    <span className="inline-flex items-center gap-2">
+      <span
+        className="inline-flex size-5 shrink-0 items-center justify-center rounded-full text-white"
+        style={{ backgroundColor: category.cor ?? "var(--primary)" }}
+      >
+        <Icon size={12} />
+      </span>
+      <span>{category.nome}</span>
     </span>
   );
 }
@@ -32,22 +48,45 @@ export function CategorySelect({
   value?: string;
 }) {
   const emptyLabel = onChange ? "Todas" : required ? "Selecione" : "Sem categoria";
+  const [internalValue, setInternalValue] = useState(() => defaultValue ?? "");
+  const selectedValue = value === undefined ? internalValue : (value ?? "");
+  const selectedCategory = categories.find((category) => category.id === selectedValue);
+
+  function updateValue(nextValue: string | null) {
+    if (nextValue === null) {
+      return;
+    }
+
+    if (value === undefined) {
+      setInternalValue(nextValue);
+    }
+
+    onChange?.(nextValue);
+  }
 
   return (
-    <StyledSelect
-      defaultValue={onChange ? undefined : defaultValue ?? ""}
-      name={onChange ? undefined : "categoriaId"}
-      onChange={onChange ? (event) => onChange(event.target.value) : undefined}
-      required={required}
-      value={onChange ? value ?? "" : undefined}
-    >
-      <option value="">{emptyLabel}</option>
-      {categories.map((category) => (
-        <option key={category.id} value={category.id}>
-          {category.nome}
-        </option>
-      ))}
-    </StyledSelect>
+    <>
+      {!onChange ? <input name="categoriaId" type="hidden" value={selectedValue} required={required} /> : null}
+      <Select onValueChange={updateValue} value={selectedValue}>
+        <SelectTrigger>
+          <SelectValue>
+            {selectedCategory ? (
+              <CategoryOptionLabel category={selectedCategory} />
+            ) : (
+              emptyLabel
+            )}
+          </SelectValue>
+        </SelectTrigger>
+        <SelectContent>
+          <SelectItem value="">{emptyLabel}</SelectItem>
+          {categories.map((category) => (
+            <SelectItem key={category.id} value={category.id}>
+              <CategoryOptionLabel category={category} />
+            </SelectItem>
+          ))}
+        </SelectContent>
+      </Select>
+    </>
   );
 }
 

@@ -33,6 +33,7 @@ import { hrefForInvoice } from "@/lib/navigation";
 import { paymentMethodLabel } from "@/lib/payment-method";
 import { getCategoryIcon } from "@/lib/category-icons";
 import { cn } from "@/lib/utils";
+import type { TableSortBinding } from "@/lib/table-sort";
 import type { CompraParcelada as Installment, Fatura as Invoice } from "@/types/domain";
 import type { Link } from "@/types/hateoas";
 import styles from "@/components/templates/FinanceDashboard.module.css";
@@ -51,8 +52,7 @@ function asRecord(item: unknown): Record<string, unknown> {
 
 function installmentPurchaseNote(installment: Installment) {
   const note = installment.descricaoFormaPagamento?.trim();
-  if (!note || installment.formaPagamento !== "CARTAO") return undefined;
-  return note;
+  return note || undefined;
 }
 
 function InstallmentPaymentCell({ installment }: { installment: Installment }) {
@@ -64,12 +64,9 @@ function InstallmentPaymentCell({ installment }: { installment: Installment }) {
     );
   }
 
-  const note = installment.descricaoFormaPagamento?.trim();
-
   return (
     <TextCell>
       <CardTag color="#111827" name={paymentMethodLabel(installment.formaPagamento)} />
-      {note ? <div className="mt-1 max-w-[11rem] text-xs leading-snug text-muted-foreground">{note}</div> : null}
     </TextCell>
   );
 }
@@ -102,6 +99,7 @@ function InstallmentParcelGroup({
   onEdit,
   onDelete,
   onParcelPaymentChange,
+  onInvoicePaymentChange,
 }: {
   installment: Installment;
   collectionLinks?: Record<string, Link>;
@@ -110,11 +108,12 @@ function InstallmentParcelGroup({
   onEdit: (item: Installment) => void;
   onDelete?: (id: string) => void;
   onParcelPaymentChange?: (installment: Installment, installmentNumber: number, isPaid: boolean) => void;
+  onInvoicePaymentChange?: (invoiceId: string, isPaid: boolean) => void;
 }) {
   const [open, setOpen] = useState(false);
   const parcels = getInstallmentParcels(installment);
   const pendingCount = parcels.filter((parcel) => !parcel.pago).length;
-  const canMarkPayment = Boolean(
+  const canMarkCashPayment = Boolean(
     installmentPaymentAvailable && canMarkInstallmentPayment(installment) && onParcelPaymentChange
   );
   const end = new Date(installment.dataInicio);
@@ -195,10 +194,15 @@ function InstallmentParcelGroup({
               <MoneyCell tone="negative" value={installment.valorParcela} />
               <TextCell>
                 <div className="flex flex-col items-start gap-1">
-                  {canMarkPayment ? (
+                  {canMarkCashPayment ? (
                     <PaymentStatusSelect
                       isPaid={parcel.pago}
                       onChange={(nextIsPaid) => onParcelPaymentChange!(installment, parcel.numero, nextIsPaid)}
+                    />
+                  ) : installment.formaPagamento === "CARTAO" && parcel.faturaCartaoId && onInvoicePaymentChange ? (
+                    <PaymentStatusSelect
+                      isPaid={parcel.pago}
+                      onChange={(nextIsPaid) => onInvoicePaymentChange(parcel.faturaCartaoId!, nextIsPaid)}
                     />
                   ) : (
                     <PaymentStatusSelect isPaid={parcel.pago} readOnly />
@@ -282,7 +286,9 @@ export function InstallmentsTable({
   onEdit,
   onDelete,
   onParcelPaymentChange,
+  onInvoicePaymentChange,
   summary,
+  sort,
 }: {
   installments: Installment[];
   collectionLinks?: Record<string, Link>;
@@ -292,12 +298,14 @@ export function InstallmentsTable({
   onEdit: (item: Installment) => void;
   onDelete?: (id: string) => void;
   onParcelPaymentChange?: (installment: Installment, installmentNumber: number, isPaid: boolean) => void;
+  onInvoicePaymentChange?: (invoiceId: string, isPaid: boolean) => void;
   summary?: {
     count: number;
     monthLabel: string;
     monthTotal: number;
     remainingTotal: number;
   };
+  sort?: TableSortBinding;
 }) {
   const count = summary?.count ?? installments.length;
   const monthLabel =
@@ -332,12 +340,12 @@ export function InstallmentsTable({
     <Table>
       <TableHeader>
         <TableRow>
-          <ColumnHead icon={columnIcons.expense} kind="description" label="Compra" />
-          <ColumnHead kind="category" />
-          <ColumnHead kind="money" label="Parcela/mês" />
-          <ColumnHead kind="card" label="Pagamento" />
-          <ColumnHead kind="installment" label="Progresso" />
-          <ColumnHead kind="date" label="Término" />
+          <ColumnHead icon={columnIcons.expense} kind="description" label="Compra" sort={sort} sortKey="description" />
+          <ColumnHead kind="category" sort={sort} sortKey="category" />
+          <ColumnHead kind="money" label="Parcela/mês" sort={sort} sortKey="money" />
+          <ColumnHead kind="card" label="Pagamento" sort={sort} sortKey="payment" />
+          <ColumnHead kind="installment" label="Progresso" sort={sort} sortKey="progress" />
+          <ColumnHead kind="date" label="Término" sort={sort} sortKey="endDate" />
           <ColumnHead kind="actions" />
         </TableRow>
       </TableHeader>
@@ -351,6 +359,7 @@ export function InstallmentsTable({
             key={installment.id}
             onDelete={onDelete}
             onEdit={onEdit}
+            onInvoicePaymentChange={onInvoicePaymentChange}
             onParcelPaymentChange={onParcelPaymentChange}
           />
         ))}
@@ -374,6 +383,7 @@ export function InvoiceTimeline({
   monthLabel,
   onDelete,
   onEdit,
+  onPaymentChange,
   onNextMonth,
   onPreviousMonth,
   totalAmount,
@@ -385,6 +395,7 @@ export function InvoiceTimeline({
   monthLabel: string;
   onDelete: (id: string) => void;
   onEdit: (item: Invoice) => void;
+  onPaymentChange?: (invoice: Invoice, isPaid: boolean) => void;
   onNextMonth: () => void;
   onPreviousMonth: () => void;
   totalAmount: number;
@@ -471,17 +482,24 @@ export function InvoiceTimeline({
                     <h4 className="m-0 text-base font-semibold text-foreground">
                       <CardTag color={invoice.cartao.cor} name={invoice.cartao.nome} />
                     </h4>
-                    <span
-                      className={`badge ${
-                        invoice.status === "PAGA"
-                          ? "badge-success"
-                          : invoice.status === "FECHADA"
-                            ? "badge-warning"
-                            : ""
-                      }`}
-                    >
-                      {invoice.status}
-                    </span>
+                    {onPaymentChange ? (
+                      <PaymentStatusSelect
+                        isPaid={invoice.status === "PAGA"}
+                        onChange={(nextIsPaid) => onPaymentChange(invoice, nextIsPaid)}
+                      />
+                    ) : (
+                      <span
+                        className={`badge ${
+                          invoice.status === "PAGA"
+                            ? "badge-success"
+                            : invoice.status === "FECHADA"
+                              ? "badge-warning"
+                              : ""
+                        }`}
+                      >
+                        {invoice.status}
+                      </span>
+                    )}
                   </div>
                   <p className="m-0 mt-1 text-sm text-muted-foreground">
                     Fatura de {String(invoice.mes).padStart(2, "0")}/{invoice.ano}
@@ -535,22 +553,26 @@ export function InvoicesTable({
   compact,
   onEdit,
   onDelete,
+  onPaymentChange,
+  sort,
 }: {
   invoices: Invoice[];
   collectionLinks?: Record<string, Link>;
   compact?: boolean;
   onEdit: (item: Invoice) => void;
   onDelete?: (id: string) => void;
+  onPaymentChange?: (invoice: Invoice, isPaid: boolean) => void;
+  sort?: TableSortBinding;
 }) {
   if (!invoices.length) return <EmptyTableState />;
   return (
     <Table>
       <TableHeader>
         <TableRow>
-          <ColumnHead kind="card" />
-          <ColumnHead kind="month" />
-          <ColumnHead kind="status" />
-          <ColumnHead kind="money" label="Valor real" />
+          <ColumnHead kind="card" sort={sort} sortKey="card" />
+          <ColumnHead kind="month" sort={sort} sortKey="month" />
+          <ColumnHead kind="status" sort={sort} sortKey="status" />
+          <ColumnHead kind="money" label="Valor real" sort={sort} sortKey="money" />
           <ColumnHead kind="actions" />
         </TableRow>
       </TableHeader>
@@ -561,7 +583,16 @@ export function InvoicesTable({
               <CardTag color={invoice.cartao.cor} name={invoice.cartao.nome} />
             </TextCell>
             <MonthYearCell month={invoice.mes} year={invoice.ano} />
-            <StatusCell label={invoice.status} tone={invoiceStatusTone(invoice.status)} />
+            {onPaymentChange ? (
+              <TextCell>
+                <PaymentStatusSelect
+                  isPaid={invoice.status === "PAGA"}
+                  onChange={(nextIsPaid) => onPaymentChange(invoice, nextIsPaid)}
+                />
+              </TextCell>
+            ) : (
+              <StatusCell label={invoice.status} tone={invoiceStatusTone(invoice.status)} />
+            )}
             <MoneyCell tone="negative" value={invoice.valorReal} />
             <ActionsCell
               onDelete={

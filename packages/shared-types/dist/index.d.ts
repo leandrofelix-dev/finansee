@@ -58,4 +58,5 @@ export type CrudResourceKey = "cards" | "categories" | "incomes" | "fixed" | "tr
 /** Relação `_links` retornada por `GET /api/v1/me` (ver `api/src/http/hateoas/resources.ts`). */
 export declare const COLLECTION_REL: Record<CrudResourceKey, string>;
 export * from "./api-schemas.js";
+export * from "./billing-cycle.js";
 //# sourceMappingURL=index.d.ts.map

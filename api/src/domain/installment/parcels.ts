@@ -112,16 +112,18 @@ export function presentParcelsFromStored(
     invoices.filter((invoice) => invoice.status === "PAGA").map((invoice) => invoice.id)
   );
 
-  return stored.map((parcela) => ({
-    numero: parcela.numero,
-    pago:
-      parcela.faturaCartaoId && paidInvoiceIds.has(parcela.faturaCartaoId)
-        ? true
-        : parcela.pago,
-    mes: parcela.dataCobranca.getMonth() + 1,
-    ano: parcela.dataCobranca.getFullYear(),
-    faturaCartaoId: parcela.faturaCartaoId,
-  }));
+  return stored
+    .map((parcela) => ({
+      numero: parcela.numero,
+      pago:
+        parcela.faturaCartaoId && paidInvoiceIds.has(parcela.faturaCartaoId)
+          ? true
+          : parcela.pago,
+      mes: parcela.dataCobranca.getMonth() + 1,
+      ano: parcela.dataCobranca.getFullYear(),
+      faturaCartaoId: parcela.faturaCartaoId,
+    }))
+    .sort((left, right) => left.numero - right.numero);
 }
 
 export function resolveInstallmentParcels(

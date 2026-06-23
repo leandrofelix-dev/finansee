@@ -3,6 +3,9 @@ import {
   Banknote,
   CalendarDays,
   CheckCircle2,
+  ChevronDown,
+  ChevronUp,
+  ChevronsUpDown,
   CreditCard,
   Hash,
   ListChecks,
@@ -20,6 +23,7 @@ import {
 
 import { TableCell, TableHead } from "@/components/atoms/table";
 import { formatCurrency, formatDate, formatDateTime, formatDueDay, formatMonthYear } from "@/lib/format";
+import type { SortDirection, TableSortBinding } from "@/lib/table-sort";
 import { cn } from "@/lib/utils";
 import { TableActions } from "@/components/moleculas/TableActions";
 
@@ -74,15 +78,19 @@ export function ColumnHeader({
   icon,
   label,
   align = "left",
+  sortDirection = null,
 }: {
   kind: ColumnKind;
   icon?: LucideIcon;
   label?: string;
   align?: "left" | "right";
+  sortDirection?: SortDirection | null;
 }) {
   const meta = columnMeta[kind];
   const Icon = icon ?? meta.icon;
   const text = label ?? meta.label;
+  const SortIcon =
+    sortDirection === "asc" ? ChevronUp : sortDirection === "desc" ? ChevronDown : ChevronsUpDown;
 
   return (
     <span
@@ -93,6 +101,12 @@ export function ColumnHeader({
     >
       <Icon className="size-3.5 shrink-0 text-primary" strokeWidth={2.2} />
       {text}
+      {sortDirection !== undefined ? (
+        <SortIcon
+          className={cn("size-3.5 shrink-0", sortDirection ? "text-primary" : "text-muted-foreground/50")}
+          strokeWidth={2.2}
+        />
+      ) : null}
     </span>
   );
 }
@@ -103,24 +117,56 @@ export function ColumnHead({
   label,
   align = "left",
   className,
+  sort,
+  sortKey,
 }: {
   kind: ColumnKind;
   icon?: LucideIcon;
   label?: string;
   align?: "left" | "right";
   className?: string;
+  sort?: TableSortBinding;
+  sortKey?: string;
 }) {
   const resolvedAlign = kind === "actions" ? "left" : align;
+  const sortable = Boolean(sort && sortKey);
+  const sortDirection = sortable ? sort!.getDirection(sortKey!) : undefined;
+
+  const header = (
+    <ColumnHeader
+      align={resolvedAlign}
+      icon={icon}
+      kind={kind}
+      label={label}
+      sortDirection={sortable ? sortDirection : undefined}
+    />
+  );
 
   return (
     <TableHead
+      aria-sort={
+        sortDirection === "asc" ? "ascending" : sortDirection === "desc" ? "descending" : sortable ? "none" : undefined
+      }
       className={cn(
         kind === "actions" && "w-[1%] whitespace-nowrap",
         resolvedAlign === "right" && "text-right",
         className
       )}
     >
-      <ColumnHeader align={resolvedAlign} icon={icon} kind={kind} label={label} />
+      {sortable ? (
+        <button
+          className={cn(
+            "inline-flex w-full items-center rounded-sm transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/50",
+            resolvedAlign === "right" && "justify-end"
+          )}
+          onClick={() => sort!.toggle(sortKey!)}
+          type="button"
+        >
+          {header}
+        </button>
+      ) : (
+        header
+      )}
     </TableHead>
   );
 }

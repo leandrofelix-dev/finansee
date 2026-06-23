@@ -123,9 +123,9 @@ export function invoiceLinks(id?: string, status?: string): Record<string, Retur
   const links: Record<string, ReturnType<typeof link>> = {
     self: link(self),
     collection: link(collection),
+    update: link(self, "PUT"),
   };
   if (status !== "PAGA") {
-    links.update = link(self, "PUT");
     links.delete = link(self, "DELETE");
   }
   return links;

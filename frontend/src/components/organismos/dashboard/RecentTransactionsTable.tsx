@@ -7,6 +7,7 @@ import {
   MoneyCell,
   TextCell,
 } from "@/components/moleculas/TableColumns";
+import type { TableSortBinding } from "@/lib/table-sort";
 import { Table, TableBody, TableHeader, TableRow } from "@/components/atoms/table";
 
 type Category = {
@@ -32,9 +33,10 @@ type Transaction = {
 type RecentTransactionsTableProps = {
   transactions: Transaction[];
   onEdit?: (transaction: Transaction) => void;
+  sort?: TableSortBinding;
 };
 
-export function RecentTransactionsTable({ transactions, onEdit }: RecentTransactionsTableProps) {
+export function RecentTransactionsTable({ transactions, onEdit, sort }: RecentTransactionsTableProps) {
   if (!transactions.length) {
     return <EmptyTableState message="Nenhuma movimentação registrada ainda." />;
   }
@@ -43,10 +45,10 @@ export function RecentTransactionsTable({ transactions, onEdit }: RecentTransact
     <Table>
       <TableHeader>
         <TableRow>
-          <ColumnHead kind="description" label="Transação" />
+          <ColumnHead kind="description" label="Transação" sort={sort} sortKey="description" />
           <ColumnHead kind="card" label="Conta" />
-          <ColumnHead kind="date" />
-          <ColumnHead kind="money" />
+          <ColumnHead kind="date" sort={sort} sortKey="date" />
+          <ColumnHead kind="money" sort={sort} sortKey="money" />
         </TableRow>
       </TableHeader>
       <TableBody>

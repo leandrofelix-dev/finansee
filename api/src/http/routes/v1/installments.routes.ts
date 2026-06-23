@@ -61,7 +61,7 @@ function presentInstallment(installment: InstallmentWithRelations, invoices: Inv
 
   return {
     ...serialize(rest),
-    parcelas: parcelasResponse,
+    parcelas: parcelasResponse.sort((left, right) => left.numero - right.numero),
   };
 }
 

@@ -1,0 +1,47 @@
+export function clampBillingDay(year, month, day) {
+    return Math.min(day, new Date(year, month + 1, 0).getDate());
+}
+/** Data em que a parcela entra no cartão (mesmo dia do startDate, deslocado por número). */
+export function chargeDateForInstallmentNumber(startDate, currentInstallment, installmentNumber) {
+    const start = new Date(startDate);
+    const date = new Date(start.getFullYear(), start.getMonth(), start.getDate());
+    date.setMonth(date.getMonth() + (installmentNumber - currentInstallment));
+    return date;
+}
+/**
+ * Mapeia a data da compra/parcela para o mês de referência da fatura (fecha no closingDay desse mês).
+ * Compra até o fechamento → fatura desse mês; depois do fechamento → fatura do mês seguinte.
+ */
+export function invoiceMonthYearForChargeDate(chargeDate, closingDay) {
+    const year = chargeDate.getFullYear();
+    const month = chargeDate.getMonth();
+    const day = chargeDate.getDate();
+    const closingThisMonth = clampBillingDay(year, month, closingDay);
+    if (day <= closingThisMonth) {
+        return { month: month + 1, year };
+    }
+    const nextMonth = new Date(year, month + 1, 1);
+    return { month: nextMonth.getMonth() + 1, year: nextMonth.getFullYear() };
+}
+export function installmentParcelInInvoiceMonth(params) {
+    const { installmentNumber, currentInstallment, totalInstallments } = params;
+    if (installmentNumber < currentInstallment || installmentNumber > totalInstallments) {
+        return false;
+    }
+    const chargeDate = chargeDateForInstallmentNumber(params.startDate, params.currentInstallment, installmentNumber);
+    const billing = invoiceMonthYearForChargeDate(chargeDate, params.closingDay);
+    return billing.month === params.invoiceMonth && billing.year === params.invoiceYear;
+}
+function monthsBetween(start, end) {
+    return (end.getFullYear() - start.getFullYear()) * 12 + end.getMonth() - start.getMonth();
+}
+/** Parcela em andamento com base na data da compra (1ª cobrança = data da compra). */
+export function currentInstallmentFromPurchaseDate(purchaseDate, today, totalParcels) {
+    const firstCharge = new Date(purchaseDate.getFullYear(), purchaseDate.getMonth(), purchaseDate.getDate());
+    let elapsedMonths = monthsBetween(firstCharge, today);
+    if (today.getDate() < firstCharge.getDate()) {
+        elapsedMonths -= 1;
+    }
+    const parcel = elapsedMonths + 1;
+    return Math.min(Math.max(1, parcel), totalParcels);
+}

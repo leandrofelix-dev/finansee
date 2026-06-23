@@ -128,3 +128,14 @@ export async function syncParcelasForInstallment(installment: InstallmentForSync
     }
   }
 }
+
+export async function syncParcelasForCard(userId: string, cartaoId: string) {
+  const installments = await prisma.compraParcelada.findMany({
+    where: { usuarioId: userId, cartaoId, formaPagamento: "CARTAO" },
+    include: { cartao: true, categoria: true, pagamentos: true, parcelas: true },
+  });
+
+  for (const installment of installments) {
+    await syncParcelasForInstallment(installment);
+  }
+}

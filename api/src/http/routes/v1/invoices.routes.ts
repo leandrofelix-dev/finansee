@@ -1,5 +1,6 @@
 import { Router } from "express";
 import { recalculateInvoicesExpected } from "../../../domain/invoice/recalculate.js";
+import { syncParcelasForCard } from "../../../domain/installment/sync-parcelas.js";
 import { prisma } from "../../../infrastructure/prisma/client.js";
 import { invoiceLinks } from "../../hateoas/resources.js";
 import { collectionResponse, link, resourceResponse } from "../../hateoas/types.js";
@@ -126,6 +127,8 @@ invoicesRouter.post(
       include: { cartao: true },
     });
 
+    await syncParcelasForCard(req.user!.id, invoice.cartaoId);
+
     res.json(resourceResponse(serialize(invoice), invoiceLinks(invoice.id, invoice.status)));
   })
 );
@@ -153,6 +156,8 @@ invoicesRouter.put(
       },
       include: { cartao: true },
     });
+
+    await syncParcelasForCard(req.user!.id, invoice.cartaoId);
 
     res.json(resourceResponse(serialize(invoice), invoiceLinks(invoice.id, invoice.status)));
   })

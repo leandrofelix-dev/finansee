@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   countPaidInstallments,
+  getInstallmentParcels,
   getInstallmentProgress,
   installmentIsFinished,
   summarizeInstallments,
@@ -12,6 +13,21 @@ const sampleParcels = [
   { numero: 3, pago: false, mes: 3, ano: 2026, faturaCartaoId: null },
   { numero: 4, pago: false, mes: 4, ano: 2026, faturaCartaoId: null },
 ];
+
+describe("getInstallmentParcels", () => {
+  it("sorts parcels by installment number", () => {
+    expect(
+      getInstallmentParcels({
+        quantidadeParcelas: 3,
+        parcelas: [
+          { numero: 3, pago: false, mes: 8, ano: 2026, faturaCartaoId: null },
+          { numero: 1, pago: true, mes: 6, ano: 2026, faturaCartaoId: null },
+          { numero: 2, pago: false, mes: 7, ano: 2026, faturaCartaoId: null },
+        ],
+      }).map((parcel) => parcel.numero)
+    ).toEqual([1, 2, 3]);
+  });
+});
 
 describe("countPaidInstallments", () => {
   it("counts paid parcels from API payload", () => {

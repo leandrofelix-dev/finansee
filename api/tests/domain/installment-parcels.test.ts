@@ -4,6 +4,7 @@ import {
   countPaidParcels,
   installmentIsFinished,
   invoiceMonthForInstallmentNumber,
+  presentParcelsFromStored,
 } from "../../src/domain/installment/index.js";
 
 describe("buildInstallmentParcels", () => {
@@ -66,6 +67,36 @@ describe("buildInstallmentParcels", () => {
 
     expect(invoiceMonthForInstallmentNumber(installment, 1)).toEqual({ mes: 7, ano: 2026 });
     expect(invoiceMonthForInstallmentNumber(installment, 2)).toEqual({ mes: 8, ano: 2026 });
+  });
+});
+
+describe("presentParcelsFromStored", () => {
+  it("sorts stored parcels by installment number", () => {
+    const parcels = presentParcelsFromStored(
+      [
+        {
+          numero: 3,
+          pago: false,
+          dataCobranca: new Date(2026, 7, 10),
+          faturaCartaoId: null,
+        },
+        {
+          numero: 1,
+          pago: true,
+          dataCobranca: new Date(2026, 5, 10),
+          faturaCartaoId: null,
+        },
+        {
+          numero: 2,
+          pago: false,
+          dataCobranca: new Date(2026, 6, 10),
+          faturaCartaoId: null,
+        },
+      ],
+      []
+    );
+
+    expect(parcels.map((parcel) => parcel.numero)).toEqual([1, 2, 3]);
   });
 });
 

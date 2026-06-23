@@ -64,6 +64,18 @@ import { StyledSelect, Field } from "@/components/moleculas/FormControls";
 import dashboardStyles from "@/components/organismos/dashboard/dashboard.module.css";
 import { useDashboardNavigation } from "@/context/DashboardNavigationContext";
 import { usePagination } from "@/hooks/usePagination";
+import { useSortedPagination } from "@/lib/table-sort";
+import {
+  cardSortComparators,
+  createCategorySortComparators,
+  debtSortComparators,
+  fixedExpenseSortComparators,
+  incomeSortComparators,
+  installmentSortComparators,
+  invoiceSortComparators,
+  transactionSortComparators,
+} from "@/lib/crud-table-sort";
+import type { TableSortBinding } from "@/lib/table-sort";
 import { incomeRecurrenceLabel } from "@/lib/api-helpers";
 import {
   emptyResourceFilters,
@@ -126,7 +138,9 @@ function visibleTabFor(tab: Tab): Tab {
   return tab;
 }
 
-function toCrudPagination<T>(pagination: ReturnType<typeof usePagination<T>>): CrudPanelPagination {
+function toCrudPagination<T>(
+  pagination: ReturnType<typeof usePagination<T>> | ReturnType<typeof useSortedPagination<T, string>>
+): CrudPanelPagination {
   return {
     onPageChange: pagination.setPage,
     onPageSizeChange: pagination.setPageSize,
@@ -144,14 +158,6 @@ const monthFormatter = new Intl.DateTimeFormat("pt-BR", {
 
 function formToObject(form: HTMLFormElement) {
   return Object.fromEntries(new FormData(form).entries());
-}
-
-function invoiceDueDate(invoice: Invoice) {
-  const monthIndex = invoice.mes - 1;
-  const lastDayOfMonth = new Date(invoice.ano, invoice.mes, 0).getDate();
-  const dueDay = Math.min(invoice.cartao.diaVencimento, lastDayOfMonth);
-
-  return new Date(invoice.ano, monthIndex, dueDay, 12, 0, 0, 0);
 }
 
 function asRecord(item: unknown): Record<string, unknown> {
@@ -402,6 +408,69 @@ export function FinanceDashboard({ initialTab = "overview" }: { initialTab?: Tab
     });
   }
 
+  async function setInvoicePaymentStatus(invoice: Invoice, nextIsPaid: boolean) {
+    const targetStatus = nextIsPaid ? "PAGA" : "FECHADA";
+    if (invoice.status === targetStatus) {
+      return;
+    }
+
+    const toastId = `invoice-payment-${invoice.id}`;
+    const updateLink = itemCrudLinks(collectionLinks.invoices, invoice.id).update;
+    if (!updateLink) {
+      notify({
+        id: toastId,
+        title: "Não foi possível atualizar a fatura",
+        type: "error",
+      });
+      return;
+    }
+
+    notify({
+      id: toastId,
+      title: nextIsPaid ? "Marcando fatura como paga..." : "Marcando fatura como pendente...",
+      type: "loading",
+    });
+
+    try {
+      await followLink(updateLink, {
+        cartaoId: invoice.cartaoId,
+        mes: invoice.mes,
+        ano: invoice.ano,
+        valorReal: invoice.valorReal,
+        ...(invoice.valorEsperado != null ? { valorEsperado: invoice.valorEsperado } : {}),
+        valorRealManual: invoice.valorRealManual ?? true,
+        status: targetStatus,
+      });
+    } catch {
+      notify({
+        id: toastId,
+        title: "Não foi possível atualizar a fatura",
+        type: "error",
+      });
+      return;
+    }
+
+    await reloadAfterMutation();
+    notify({
+      id: toastId,
+      title: nextIsPaid ? "Fatura marcada como paga" : "Fatura marcada como pendente",
+      type: "success",
+    });
+  }
+
+  async function setInvoicePaymentById(invoiceId: string, nextIsPaid: boolean) {
+    const invoice = data.invoices.find((item) => item.id === invoiceId);
+    if (!invoice) {
+      notify({
+        title: "Fatura não encontrada. Recarregue a página e tente novamente.",
+        type: "error",
+      });
+      return;
+    }
+
+    await setInvoicePaymentStatus(invoice, nextIsPaid);
+  }
+
   function edit(resource: Tab, item: Record<string, unknown>) {
     if (resource === "overview") return;
 
@@ -490,45 +559,48 @@ export function FinanceDashboard({ initialTab = "overview" }: { initialTab?: Tab
 
   const timelineInvoices = useMemo(
     () =>
-      data.invoices
-        .filter(
-          (invoice) =>
-            invoice.mes === invoiceMonth.getMonth() + 1 &&
-            invoice.ano === invoiceMonth.getFullYear()
-        )
-        .sort((a, b) => invoiceDueDate(a).getTime() - invoiceDueDate(b).getTime()),
+      data.invoices.filter(
+        (invoice) =>
+          invoice.mes === invoiceMonth.getMonth() + 1 &&
+          invoice.ano === invoiceMonth.getFullYear()
+      ),
     [data.invoices, invoiceMonth]
   );
 
-  const cardsPagination = usePagination(data.cards, {
+  const categorySortComparators = useMemo(
+    () => createCategorySortComparators(data.advice?.alocacoesCategorias ?? []),
+    [data.advice?.alocacoesCategorias]
+  );
+
+  const cardsPagination = useSortedPagination(data.cards, cardSortComparators, {
     resetKey: collectionFilterResetKey(resourceAppliedFilters("cards")),
     screenKey: "cards",
   });
-  const categoriesPagination = usePagination(data.categories, {
+  const categoriesPagination = useSortedPagination(data.categories, categorySortComparators, {
     resetKey: collectionFilterResetKey(resourceAppliedFilters("categories")),
     screenKey: "categories",
   });
-  const incomesPagination = usePagination(visibleIncomes, {
+  const incomesPagination = useSortedPagination(visibleIncomes, incomeSortComparators, {
     resetKey: `${collectionFilterResetKey(resourceAppliedFilters("incomes"))}&past=${showPastIncomes}`,
     screenKey: "incomes",
   });
-  const transactionsPagination = usePagination(data.transactions, {
+  const transactionsPagination = useSortedPagination(data.transactions, transactionSortComparators, {
     resetKey: collectionFilterResetKey(resourceAppliedFilters("transactions")),
     screenKey: "transactions",
   });
-  const fixedPagination = usePagination(data.fixedExpenses, {
+  const fixedPagination = useSortedPagination(data.fixedExpenses, fixedExpenseSortComparators, {
     resetKey: collectionFilterResetKey(resourceAppliedFilters("fixed")),
     screenKey: "fixed",
   });
-  const installmentsPagination = usePagination(visibleInstallments, {
+  const installmentsPagination = useSortedPagination(visibleInstallments, installmentSortComparators, {
     resetKey: `${collectionFilterResetKey(resourceAppliedFilters("installments"))}&finished=${showFinishedInstallments}`,
     screenKey: "installments",
   });
-  const invoicesPagination = usePagination(timelineInvoices, {
+  const invoicesPagination = useSortedPagination(timelineInvoices, invoiceSortComparators, {
     resetKey: `${collectionFilterResetKey(resourceAppliedFilters("invoices"))}&month=${invoiceMonth.getFullYear()}-${invoiceMonth.getMonth()}`,
     screenKey: "invoices",
   });
-  const debtsPagination = usePagination(data.debts, {
+  const debtsPagination = useSortedPagination(data.debts, debtSortComparators, {
     resetKey: collectionFilterResetKey(resourceAppliedFilters("debts")),
     screenKey: "debts",
   });
@@ -704,6 +776,8 @@ export function FinanceDashboard({ initialTab = "overview" }: { initialTab?: Tab
           installments={data.installments}
           installmentPaymentAvailable={installmentPaymentAvailable}
           onInstallmentParcelPayment={setInstallmentParcelPayment}
+          onInvoicePaymentChange={setInvoicePaymentById}
+          onInvoicePaymentStatus={setInvoicePaymentStatus}
           onEdit={(resource, item) => edit(resource, asRecord(item))}
           transactions={data.transactions}
         />
@@ -727,6 +801,7 @@ export function FinanceDashboard({ initialTab = "overview" }: { initialTab?: Tab
             collectionLinks={collectionLinks.cards}
             onEdit={(item) => edit("cards", asRecord(item))}
             onDelete={(id) => remove("cards", id)}
+            sort={cardsPagination.sort}
           />
         </CrudPanel>
       ) : null}
@@ -750,6 +825,7 @@ export function FinanceDashboard({ initialTab = "overview" }: { initialTab?: Tab
             collectionLinks={collectionLinks.categories}
             onEdit={(item) => edit("categories", asRecord(item))}
             onDelete={(id) => remove("categories", id)}
+            sort={categoriesPagination.sort}
           />
         </CrudPanel>
       ) : null}
@@ -820,6 +896,7 @@ export function FinanceDashboard({ initialTab = "overview" }: { initialTab?: Tab
             incomes={incomesPagination.pageItems}
             onEdit={(item) => edit("incomes", asRecord(item))}
             onDelete={(id) => remove("incomes", id)}
+            sort={incomesPagination.sort}
           />
         </CrudPanel>
       ) : null}
@@ -859,6 +936,7 @@ export function FinanceDashboard({ initialTab = "overview" }: { initialTab?: Tab
             transactions={transactionsPagination.pageItems}
             onEdit={(item) => edit("transactions", asRecord(item))}
             onDelete={(id) => remove("transactions", id)}
+            sort={transactionsPagination.sort}
           />
         </CrudPanel>
       ) : null}
@@ -908,6 +986,7 @@ export function FinanceDashboard({ initialTab = "overview" }: { initialTab?: Tab
             debts={debtsPagination.pageItems}
             onEdit={(item) => edit("debts", asRecord(item))}
             onDelete={(id) => remove("debts", id)}
+            sort={debtsPagination.sort}
           />
         </CrudPanel>
       ) : null}
@@ -990,9 +1069,11 @@ export function FinanceDashboard({ initialTab = "overview" }: { initialTab?: Tab
             installments={installmentsPagination.pageItems}
             installmentPaymentAvailable={installmentPaymentAvailable}
             onParcelPaymentChange={setInstallmentParcelPayment}
+            onInvoicePaymentChange={setInvoicePaymentById}
             onEdit={(item) => edit("installments", asRecord(item))}
             onDelete={(id) => remove("installments", id)}
             summary={installmentsSummary}
+            sort={installmentsPagination.sort}
           />
         </CrudPanel>
         </div>
@@ -1026,6 +1107,7 @@ export function FinanceDashboard({ initialTab = "overview" }: { initialTab?: Tab
             onDelete={(id) => remove("fixed", id)}
             onPaymentChange={setFixedExpensePayment}
             summary={fixedExpensesSummary}
+            sort={fixedPagination.sort}
           />
         </CrudPanel>
       ) : null}
@@ -1092,6 +1174,7 @@ export function FinanceDashboard({ initialTab = "overview" }: { initialTab?: Tab
             monthLabel={monthFormatter.format(invoiceMonth)}
             onDelete={(id) => remove("invoices", id)}
             onEdit={(item) => edit("invoices", asRecord(item))}
+            onPaymentChange={setInvoicePaymentStatus}
             onNextMonth={() => shiftInvoiceMonth(1)}
             onPreviousMonth={() => shiftInvoiceMonth(-1)}
             totalAmount={timelineInvoices.reduce(
@@ -1144,21 +1227,23 @@ function CardsTable({
   collectionLinks,
   onEdit,
   onDelete,
+  sort,
 }: {
   cards: Card[];
   collectionLinks: Record<string, Link>;
   onEdit: (item: Card) => void;
   onDelete: (id: string) => void;
+  sort?: TableSortBinding;
 }) {
   if (!cards.length) return <EmptyTableState />;
   return (
     <Table>
       <TableHeader>
         <TableRow>
-          <ColumnHead kind="card" />
-          <ColumnHead kind="money" label="Limite" />
-          <ColumnHead kind="dueDay" label="Fechamento" />
-          <ColumnHead kind="dueDay" />
+          <ColumnHead kind="card" sort={sort} sortKey="card" />
+          <ColumnHead kind="money" label="Limite" sort={sort} sortKey="money" />
+          <ColumnHead kind="dueDay" label="Fechamento" sort={sort} sortKey="closing" />
+          <ColumnHead kind="dueDay" sort={sort} sortKey="dueDay" />
           <ColumnHead kind="actions" />
         </TableRow>
       </TableHeader>
@@ -1190,22 +1275,24 @@ function CategoriesTable({
   collectionLinks,
   onEdit,
   onDelete,
+  sort,
 }: {
   categories: Category[];
   allocations: CategoryAllocation[];
   collectionLinks: Record<string, Link>;
   onEdit: (item: Category) => void;
   onDelete: (id: string) => void;
+  sort?: TableSortBinding;
 }) {
   if (!categories.length) return <EmptyTableState />;
   return (
     <Table>
       <TableHeader>
         <TableRow>
-          <ColumnHead kind="category" />
-          <ColumnHead kind="percent" />
-          <ColumnHead icon={columnIcons.remaining} kind="money" label="Restante" />
-          <ColumnHead kind="money" label="Diário" />
+          <ColumnHead kind="category" sort={sort} sortKey="category" />
+          <ColumnHead kind="percent" sort={sort} sortKey="target" />
+          <ColumnHead icon={columnIcons.remaining} kind="money" label="Restante" sort={sort} sortKey="remaining" />
+          <ColumnHead kind="money" label="Diário" sort={sort} sortKey="daily" />
           <ColumnHead kind="actions" />
         </TableRow>
       </TableHeader>
@@ -1392,21 +1479,23 @@ function IncomesTable({
   emptyMessage,
   onEdit,
   onDelete,
+  sort,
 }: {
   incomes: Income[];
   collectionLinks: Record<string, Link>;
   emptyMessage?: string;
   onEdit: (item: Income) => void;
   onDelete: (id: string) => void;
+  sort?: TableSortBinding;
 }) {
   if (!incomes.length) return <EmptyTableState message={emptyMessage} />;
   return (
     <Table>
       <TableHeader>
         <TableRow>
-          <ColumnHead kind="description" />
-          <ColumnHead kind="money" />
-          <ColumnHead kind="recurrence" />
+          <ColumnHead kind="description" sort={sort} sortKey="description" />
+          <ColumnHead kind="money" sort={sort} sortKey="money" />
+          <ColumnHead kind="recurrence" sort={sort} sortKey="recurrence" />
           <ColumnHead kind="actions" />
         </TableRow>
       </TableHeader>
@@ -1441,22 +1530,24 @@ function TransactionsTable({
   compact,
   onEdit,
   onDelete,
+  sort,
 }: {
   transactions: Transaction[];
   collectionLinks?: Record<string, Link>;
   compact?: boolean;
   onEdit: (item: Transaction) => void;
   onDelete?: (id: string) => void;
+  sort?: TableSortBinding;
 }) {
   if (!transactions.length) return <EmptyTableState />;
   return (
     <Table>
       <TableHeader>
         <TableRow>
-          <ColumnHead kind="description" />
+          <ColumnHead kind="description" sort={sort} sortKey="description" />
           <ColumnHead kind="category" />
-          <ColumnHead kind="date" />
-          <ColumnHead kind="money" />
+          <ColumnHead kind="date" sort={sort} sortKey="date" />
+          <ColumnHead kind="money" sort={sort} sortKey="money" />
           <ColumnHead kind="actions" />
         </TableRow>
       </TableHeader>
@@ -1532,6 +1623,7 @@ function FixedExpensesTable({
   onDelete,
   onPaymentChange,
   summary,
+  sort,
 }: {
   expenses: FixedExpense[];
   collectionLinks: Record<string, Link>;
@@ -1540,6 +1632,7 @@ function FixedExpensesTable({
   onDelete: (id: string) => void;
   onPaymentChange: (item: FixedExpense, isPaid: boolean) => void;
   summary?: { count: number; total: number };
+  sort?: TableSortBinding;
 }) {
   const total = summary?.total ?? expenses.reduce((sum, expense) => sum + fixedExpenseEffectiveAmount(expense), 0);
   const count = summary?.count ?? expenses.length;
@@ -1561,11 +1654,11 @@ function FixedExpensesTable({
     <Table>
       <TableHeader>
         <TableRow>
-          <ColumnHead icon={columnIcons.expense} kind="description" label="Gasto" />
-          <ColumnHead kind="category" />
-          <ColumnHead icon={columnIcons.forecast} kind="money" label="Valor previsto" />
-          <ColumnHead kind="recurrence" />
-          <ColumnHead kind="status" label="Mês atual" />
+          <ColumnHead icon={columnIcons.expense} kind="description" label="Gasto" sort={sort} sortKey="description" />
+          <ColumnHead kind="category" sort={sort} sortKey="category" />
+          <ColumnHead icon={columnIcons.forecast} kind="money" label="Valor previsto" sort={sort} sortKey="money" />
+          <ColumnHead kind="recurrence" sort={sort} sortKey="recurrence" />
+          <ColumnHead kind="status" label="Mês atual" sort={sort} sortKey="status" />
           <ColumnHead kind="actions" />
         </TableRow>
       </TableHeader>
@@ -1640,21 +1733,23 @@ function DebtsTable({
   collectionLinks,
   onEdit,
   onDelete,
+  sort,
 }: {
   debts: Debt[];
   collectionLinks: Record<string, Link>;
   onEdit: (item: Debt) => void;
   onDelete: (id: string) => void;
+  sort?: TableSortBinding;
 }) {
   if (!debts.length) return <EmptyTableState />;
   return (
     <Table>
       <TableHeader>
         <TableRow>
-          <ColumnHead icon={columnIcons.debt} kind="description" label="Dívida" />
-          <ColumnHead kind="category" />
-          <ColumnHead kind="date" label="Quando" />
-          <ColumnHead kind="status" />
+          <ColumnHead icon={columnIcons.debt} kind="description" label="Dívida" sort={sort} sortKey="description" />
+          <ColumnHead kind="category" sort={sort} sortKey="category" />
+          <ColumnHead kind="date" label="Quando" sort={sort} sortKey="date" />
+          <ColumnHead kind="status" sort={sort} sortKey="status" />
           <ColumnHead kind="actions" />
         </TableRow>
       </TableHeader>

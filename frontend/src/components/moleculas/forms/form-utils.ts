@@ -1,3 +1,5 @@
+import { purchaseDateToApiFields } from "@/lib/installment-schedule";
+
 export function text(item: Record<string, unknown>, key: string, fallback = "") {
   const value = item[key];
   return value === null || value === undefined ? fallback : String(value);
@@ -76,4 +78,26 @@ export function normalizeIncomeFormBeforeSubmit(
   }
 
   dateField.value = normalizedDate;
+}
+
+export function normalizeInstallmentFormBeforeSubmit(
+  form: HTMLFormElement,
+  fields: { dataCompra: string; parcelaInicial: string }
+) {
+  const parcelaInicial = Number.parseInt(fields.parcelaInicial, 10);
+  const { dataInicio } = purchaseDateToApiFields({
+    dataCompra: fields.dataCompra,
+    parcelaInicial: Number.isInteger(parcelaInicial) && parcelaInicial >= 1 ? parcelaInicial : 1,
+  });
+
+  let dataField = form.elements.namedItem("dataInicio") as HTMLInputElement | null;
+
+  if (!dataField) {
+    dataField = document.createElement("input");
+    dataField.type = "hidden";
+    dataField.name = "dataInicio";
+    form.appendChild(dataField);
+  }
+
+  dataField.value = dataInicio;
 }

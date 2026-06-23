@@ -39,7 +39,6 @@ export function linkWithQuery(link: Link, params: Record<string, string | number
 }
 
 export function canItemUpdate(resource: CrudResourceKey, item: Record<string, unknown>) {
-  if (resource === "invoices" && item.status === "PAGA") return false;
   if (resource === "debts" && item.pago === true) return false;
   return true;
 }

@@ -8,7 +8,7 @@ import {
   writeStoredPageSize,
 } from "@/lib/pagination";
 
-type UsePaginationOptions = {
+export type UsePaginationOptions = {
   pageSize?: number;
   resetKey?: string;
   screenKey?: string;

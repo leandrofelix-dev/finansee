@@ -175,9 +175,9 @@ Na API, `recurrenceLabel` é derivado (somente leitura).
 | `descricao` | string | Descrição |
 | `valorTotal` | float | Valor total da compra |
 | `quantidadeParcelas` | int | Número de parcelas |
-| `parcelaInicial` | int | Número da primeira parcela (default 1) |
+| `parcelaInicial` | int | Número da parcela atual no cadastro (default 1); parcelas anteriores existem no agregado mas não entram na projeção futura |
 | `valorParcela` | float | Valor de cada parcela |
-| `dataInicio` | DateTime | Data da compra |
+| `dataInicio` | DateTime | Âncora de cobrança da parcela atual (`parcelaInicial`); na UI o usuário informa a data da compra e o sistema deriva este campo |
 | `formaPagamento` | FormaPagamento | `DINHEIRO` \| `CARTAO` |
 | `descricaoFormaPagamento` | string? | Detalhe da forma de pagamento |
 | `cartaoId` | UUID? | Cartão (quando `CARTAO`) |
