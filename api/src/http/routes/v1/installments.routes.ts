@@ -118,6 +118,27 @@ installmentsRouter.get(
   })
 );
 
+async function assertInstallmentRelations(
+  userId: string,
+  data: { cartaoId: string | null; categoriaId: string }
+) {
+  const category = await prisma.categoria.findFirst({
+    where: { id: data.categoriaId, usuarioId: userId },
+  });
+  if (!category) {
+    throw new AppError(404, "Category not found");
+  }
+
+  if (data.cartaoId) {
+    const card = await prisma.cartao.findFirst({
+      where: { id: data.cartaoId, usuarioId: userId },
+    });
+    if (!card) {
+      throw new AppError(404, "Card not found");
+    }
+  }
+}
+
 installmentsRouter.post(
   "/",
   asyncHandler(async (req, res) => {
@@ -128,6 +149,11 @@ installmentsRouter.post(
     } catch (error) {
       throw new AppError(400, error instanceof Error ? error.message : "Invalid installment data");
     }
+
+    await assertInstallmentRelations(req.user!.id, {
+      cartaoId: data.cartaoId,
+      categoriaId: data.categoriaId,
+    });
 
     const installment = await prisma.compraParcelada.create({
       data: { ...data, usuarioId: req.user!.id },
@@ -165,6 +191,10 @@ installmentsRouter.post(
 installmentsRouter.put(
   "/:id",
   asyncHandler(async (req, res) => {
+    const id = paramId(req.params.id);
+    const existing = await prisma.compraParcelada.findFirst({
+      where: { id, usuarioId: req.user!.id },
+    });
     const body = parseBody(updateCompraParceladaSchema, req.body);
     let data;
     try {
@@ -172,6 +202,11 @@ installmentsRouter.put(
     } catch (error) {
       throw new AppError(400, error instanceof Error ? error.message : "Invalid installment data");
     }
+
+    await assertInstallmentRelations(req.user!.id, {
+      cartaoId: data.cartaoId,
+      categoriaId: data.categoriaId,
+    });
 
     const installment = await prisma.compraParcelada.update({
       where: { id: paramId(req.params.id), usuarioId: req.user!.id },
@@ -191,7 +226,11 @@ installmentsRouter.put(
     });
 
     await syncParcelasForInstallment(installment);
-    await recalculateInvoicesForInstallmentChange(req.user!.id, data.cartaoId ?? null);
+    await recalculateInvoicesForInstallmentChange(
+      req.user!.id,
+      data.cartaoId ?? null,
+      existing?.cartaoId ?? null
+    );
 
     const refreshed = await prisma.compraParcelada.findFirstOrThrow({
       where: { id: installment.id, usuarioId: req.user!.id },

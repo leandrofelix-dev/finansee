@@ -1,4 +1,5 @@
 import { moneyAmount } from "@/lib/money";
+import { parseLocalDate } from "@/lib/form-dates";
 
 export type InstallmentParcel = {
   numero: number;
@@ -33,7 +34,11 @@ export function getInstallmentProgress(installment: InstallmentWithParcels) {
 
 export function installmentIsFinished(installment: InstallmentWithParcels) {
   const parcelas = getInstallmentParcels(installment);
-  return parcelas.length > 0 && parcelas.every((parcel) => parcel.pago);
+  if (parcelas.length > 0) {
+    return parcelas.every((parcel) => parcel.pago);
+  }
+
+  return false;
 }
 
 export type InstallmentAmountRecord = InstallmentWithParcels & {
@@ -41,8 +46,12 @@ export type InstallmentAmountRecord = InstallmentWithParcels & {
 };
 
 export function monthsOverlappingPeriod(startIso: string, endIso: string) {
-  const start = new Date(startIso);
-  const end = new Date(endIso);
+  const start = parseLocalDate(startIso);
+  const end = parseLocalDate(endIso);
+  if (!start || !end) {
+    return [];
+  }
+
   const months: Array<{ month: number; year: number }> = [];
   const cursor = new Date(start.getFullYear(), start.getMonth(), 1);
   const endMonth = new Date(end.getFullYear(), end.getMonth(), 1);

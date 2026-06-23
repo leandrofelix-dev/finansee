@@ -32,7 +32,7 @@ export function createApp() {
           callback(null, true);
           return;
         }
-        callback(new Error(`CORS: origin ${origin} not allowed`));
+        callback(null, false);
       },
       credentials: true,
     })

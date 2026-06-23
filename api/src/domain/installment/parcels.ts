@@ -106,23 +106,42 @@ export function buildInstallmentParcels(
 
 export function presentParcelsFromStored(
   stored: StoredParcela[],
-  invoices: InvoiceRecord[]
+  invoices: InvoiceRecord[],
+  installment?: InstallmentForParcels
 ): InstallmentParcelRecord[] {
+  const invoiceById = new Map(invoices.map((invoice) => [invoice.id, invoice]));
   const paidInvoiceIds = new Set(
     invoices.filter((invoice) => invoice.status === "PAGA").map((invoice) => invoice.id)
   );
 
   return stored
-    .map((parcela) => ({
-      numero: parcela.numero,
-      pago:
-        parcela.faturaCartaoId && paidInvoiceIds.has(parcela.faturaCartaoId)
-          ? true
-          : parcela.pago,
-      mes: parcela.dataCobranca.getMonth() + 1,
-      ano: parcela.dataCobranca.getFullYear(),
-      faturaCartaoId: parcela.faturaCartaoId,
-    }))
+    .map((parcela) => {
+      const linkedInvoice = parcela.faturaCartaoId
+        ? invoiceById.get(parcela.faturaCartaoId)
+        : undefined;
+      let mes = parcela.dataCobranca.getMonth() + 1;
+      let ano = parcela.dataCobranca.getFullYear();
+
+      if (linkedInvoice) {
+        mes = linkedInvoice.mes;
+        ano = linkedInvoice.ano;
+      } else if (installment?.formaPagamento === "CARTAO") {
+        const billing = invoiceMonthForInstallmentNumber(installment, parcela.numero);
+        mes = billing.mes;
+        ano = billing.ano;
+      }
+
+      return {
+        numero: parcela.numero,
+        pago:
+          parcela.faturaCartaoId && paidInvoiceIds.has(parcela.faturaCartaoId)
+            ? true
+            : parcela.pago,
+        mes,
+        ano,
+        faturaCartaoId: parcela.faturaCartaoId,
+      };
+    })
     .sort((left, right) => left.numero - right.numero);
 }
 
@@ -133,7 +152,7 @@ export function resolveInstallmentParcels(
   stored?: StoredParcela[]
 ) {
   if (stored?.length) {
-    return presentParcelsFromStored(stored, invoices);
+    return presentParcelsFromStored(stored, invoices, installment);
   }
 
   return buildInstallmentParcels(installment, cashPayments, invoices);

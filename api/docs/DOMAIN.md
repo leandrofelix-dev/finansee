@@ -239,6 +239,16 @@ Na resposta de `CompraParcelada`, cada item de `parcelas[]` expõe: `numero`, `m
 - **PagamentoParcela**: pagamentos manuais de parcelas `DINHEIRO` (`numeroParcela`, `pago`, `pagoEm`).
 - Na resposta da API, `parcelas[]` inclui `numero`, `mes`, `ano`, `pago` e `faturaCartaoId` quando a cobrança cai na fatura de um cartão.
 
+### Fluxo de sync (RN-092 – RN-099)
+
+1. `POST`/`PUT` em `CompraParcelada` com `formaPagamento === CARTAO` dispara `syncParcelasForInstallment`.
+2. `buildParcelaRows` calcula `dataCobranca` mensal (`chargeDateForInstallmentNumber`) e `(mes, ano)` da fatura (`invoiceMonthYearForChargeDate` + `diaFechamento`).
+3. `recalculateInvoicesForMonths` faz upsert de `FaturaCartao` por `(cartaoId, mes, ano)` e atualiza `valorEsperado`.
+4. Cada `Parcela` é upsertada com `faturaCartaoId` do período correspondente.
+5. Alteração de `diaFechamento` no cartão re-sincroniza todas as compras do cartão e recalcula faturas afetadas.
+
+Exemplo (fechamento 5): compra 28/01 em 3× → parcelas nas faturas de fev/mar/abr do mesmo ano.
+
 ## Agregados computados
 
 | Agregado | Descrição |

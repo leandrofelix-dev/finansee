@@ -48,7 +48,9 @@ Validação em [`frontend/src/config/env.ts`](../frontend/src/config/env.ts).
 
 Com `npm run dev` no frontend, requisições relativas a `/api` e `/uploads` são encaminhadas para `http://localhost:3001` ([`frontend/vite.config.ts`](../frontend/vite.config.ts)).
 
-Nesse modo, `auth-client` e `api-client` podem usar paths relativos (`/api/v1/...`) se `VITE_API_URL` apontar para o mesmo host do browser (`http://localhost:5173`) **ou** para a API direta (`http://localhost:3001`). O projeto usa **`http://localhost:3001`** por padrão (chamadas diretas com cookies cross-origin configurados via CORS).
+Nesse modo, `auth-client` e `api-client` usam paths relativos (`/api/v1/...`) via proxy do Vite — **sem CORS**. Com `VITE_API_URL` vazio (recomendado em dev), requisições vão para o mesmo host do browser (ex.: `http://localhost:5173/api/...`).
+
+Se `VITE_API_URL=http://localhost:3001`, o browser chama a API diretamente (cross-origin). Nesse caso a **API precisa estar rodando** (`npm run dev:api`) e `CORS_ORIGIN` deve incluir a porta do Vite (5173, 5174, …). Em dev, o frontend ignora `http://localhost:3001` e usa o proxy mesmo assim.
 
 ## Checklist de alinhamento
 

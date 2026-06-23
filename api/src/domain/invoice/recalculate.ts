@@ -166,7 +166,22 @@ export async function recalculateInvoicesExpected(options: RecalculateOptions) {
   return { count: updated.length, invoiceIds: updated };
 }
 
-export async function recalculateInvoicesForInstallmentChange(usuarioId: string, cartaoId: string | null) {
-  if (!cartaoId) return { count: 0, invoiceIds: [] as string[] };
-  return recalculateInvoicesExpected({ usuarioId, cartaoId });
+export async function recalculateInvoicesForInstallmentChange(
+  usuarioId: string,
+  cartaoId: string | null,
+  previousCartaoId?: string | null
+) {
+  const cardIds = [...new Set([cartaoId, previousCartaoId].filter(Boolean))] as string[];
+  if (!cardIds.length) {
+    return { count: 0, invoiceIds: [] as string[] };
+  }
+
+  let totalCount = 0;
+  const invoiceIds: string[] = [];
+  for (const id of cardIds) {
+    const result = await recalculateInvoicesExpected({ usuarioId, cartaoId: id });
+    totalCount += result.count;
+    invoiceIds.push(...result.invoiceIds);
+  }
+  return { count: totalCount, invoiceIds };
 }

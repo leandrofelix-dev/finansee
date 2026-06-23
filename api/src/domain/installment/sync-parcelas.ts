@@ -35,6 +35,7 @@ function resolveCashPaidStatus(
 }
 
 export async function syncParcelasForInstallment(installment: InstallmentForSync) {
+  // RN-092: rebuild parcel rows and invoice links on every card installment write.
   const rows = buildParcelaRows(installment);
   const existingByNumero = new Map(
     (installment.parcelas ?? []).map((parcela) => [parcela.numero, parcela])
@@ -121,9 +122,13 @@ export async function syncParcelasForInstallment(installment: InstallmentForSync
     for (const row of rows) {
       const faturaCartaoId = invoiceByPeriod.get(`${row.ano}-${row.mes}`) ?? null;
       const pago = faturaCartaoId ? paidInvoiceIds.has(faturaCartaoId) : false;
+      const existing = existingByNumero.get(row.numero);
       await prisma.parcela.updateMany({
         where: { compraParceladaId: installment.id, numero: row.numero },
-        data: { pago, pagoEm: pago ? new Date() : null },
+        data: {
+          pago,
+          pagoEm: pago ? (existing?.pagoEm ?? new Date()) : null,
+        },
       });
     }
   }

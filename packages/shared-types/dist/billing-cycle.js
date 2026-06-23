@@ -4,9 +4,12 @@ export function clampBillingDay(year, month, day) {
 /** Data em que a parcela entra no cartão (mesmo dia do startDate, deslocado por número). */
 export function chargeDateForInstallmentNumber(startDate, currentInstallment, installmentNumber) {
     const start = new Date(startDate);
-    const date = new Date(start.getFullYear(), start.getMonth(), start.getDate());
-    date.setMonth(date.getMonth() + (installmentNumber - currentInstallment));
-    return date;
+    const anchorDay = start.getDate();
+    const monthOffset = installmentNumber - currentInstallment;
+    const target = new Date(start.getFullYear(), start.getMonth(), 1);
+    target.setMonth(target.getMonth() + monthOffset);
+    const clampedDay = clampBillingDay(target.getFullYear(), target.getMonth(), anchorDay);
+    return new Date(target.getFullYear(), target.getMonth(), clampedDay);
 }
 /**
  * Mapeia a data da compra/parcela para o mês de referência da fatura (fecha no closingDay desse mês).

@@ -121,6 +121,7 @@ export type Divida = {
   categoria?: Categoria | null;
   dataFim?: string | null;
   pago: boolean;
+  pagamentos?: Array<{ mes: number; ano: number; pago: boolean }>;
 };
 
 /** @deprecated Use Divida */

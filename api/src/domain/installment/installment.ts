@@ -1,4 +1,6 @@
 import type { FormaPagamento } from "@prisma/client";
+import { validateParcelaInicial } from "@finances/shared-types";
+import { parseLocalDateInput } from "../dates.js";
 import { moneyAmount, toMoneyDecimal } from "../money.js";
 
 export type InstallmentPayload = {
@@ -64,22 +66,22 @@ export function buildInstallmentData(body: InstallmentPayload) {
     throw new Error("Invalid installment amounts");
   }
 
-  if (!Number.isInteger(curInstallment) || curInstallment < 1 || curInstallment > tInstallments) {
+  if (!validateParcelaInicial(curInstallment, tInstallments)) {
     throw new Error("Invalid current installment");
   }
 
   const descriptionText =
     typeof descricaoFormaPagamento === "string" ? descricaoFormaPagamento.trim() : "";
 
-  const valorParcelaAmount = tAmount / tInstallments;
+  const baseParcel = Math.floor((tAmount * 100) / tInstallments) / 100;
 
   return {
     descricao,
     valorTotal: toMoneyDecimal(tAmount),
     quantidadeParcelas: tInstallments,
     parcelaInicial: curInstallment,
-    valorParcela: toMoneyDecimal(valorParcelaAmount),
-    dataInicio: new Date(dataInicio),
+    valorParcela: toMoneyDecimal(baseParcel),
+    dataInicio: parseLocalDateInput(dataInicio),
     formaPagamento,
     descricaoFormaPagamento: descriptionText || null,
     cartaoId: formaPagamento === "CARTAO" ? cartaoId : null,

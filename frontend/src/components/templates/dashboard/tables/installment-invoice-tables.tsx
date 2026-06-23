@@ -199,11 +199,6 @@ function InstallmentParcelGroup({
                       isPaid={parcel.pago}
                       onChange={(nextIsPaid) => onParcelPaymentChange!(installment, parcel.numero, nextIsPaid)}
                     />
-                  ) : installment.formaPagamento === "CARTAO" && parcel.faturaCartaoId && onInvoicePaymentChange ? (
-                    <PaymentStatusSelect
-                      isPaid={parcel.pago}
-                      onChange={(nextIsPaid) => onInvoicePaymentChange(parcel.faturaCartaoId!, nextIsPaid)}
-                    />
                   ) : (
                     <PaymentStatusSelect isPaid={parcel.pago} readOnly />
                   )}

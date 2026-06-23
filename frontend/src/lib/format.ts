@@ -1,3 +1,5 @@
+import { parseLocalDate } from "@/lib/form-dates";
+
 const currencyFormatter = new Intl.NumberFormat("pt-BR", {
   style: "currency",
   currency: "BRL",
@@ -9,7 +11,11 @@ export function formatCurrency(value: number) {
 
 export function formatDate(value?: string | Date | null) {
   if (!value) return "-";
-  return new Date(value).toLocaleDateString("pt-BR");
+  if (value instanceof Date) {
+    return value.toLocaleDateString("pt-BR");
+  }
+  const local = parseLocalDate(value);
+  return (local ?? new Date(value)).toLocaleDateString("pt-BR");
 }
 
 export function formatMonthYear(month: number, year: number) {

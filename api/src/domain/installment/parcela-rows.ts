@@ -41,6 +41,30 @@ function invoiceMonthForInstallmentNumber(
   return { mes: chargeDate.getMonth() + 1, ano: chargeDate.getFullYear() };
 }
 
+export type InstallmentForParcelaRows = {
+  formaPagamento: string;
+  cartaoId: string | null;
+  cartao?: { diaFechamento: number } | null;
+  dataInicio: Date;
+  parcelaInicial: number;
+  quantidadeParcelas: number;
+  valorParcela: Parameters<typeof moneyAmount>[0];
+  valorTotal?: Parameters<typeof moneyAmount>[0];
+};
+
+function parcelAmountForRow(installment: InstallmentForParcelaRows, numero: number) {
+  const count = installment.quantidadeParcelas;
+  const total =
+    installment.valorTotal !== undefined
+      ? moneyAmount(installment.valorTotal)
+      : moneyAmount(installment.valorParcela) * count;
+  const base = Math.floor((total * 100) / count) / 100;
+  if (numero < count) {
+    return base;
+  }
+  return Math.round((total - base * (count - 1)) * 100) / 100;
+}
+
 export function buildParcelaRows(installment: InstallmentForParcelaRows): ParcelaRowDraft[] {
   return Array.from({ length: installment.quantidadeParcelas }, (_, index) => {
     const numero = index + 1;
@@ -53,7 +77,7 @@ export function buildParcelaRows(installment: InstallmentForParcelaRows): Parcel
 
     return {
       numero,
-      valor: moneyAmount(installment.valorParcela),
+      valor: parcelAmountForRow(installment, numero),
       dataCobranca,
       mes,
       ano,

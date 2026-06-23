@@ -42,7 +42,7 @@ import { DebtForm } from "@/components/moleculas/forms/DebtForm";
 import { FixedExpenseForm } from "@/components/moleculas/forms/FixedExpenseForm";
 import { InvoiceForm } from "@/components/moleculas/forms/InvoiceForm";
 import { TransactionForm } from "@/components/moleculas/forms/TransactionForm";
-import { CardSelect } from "@/components/moleculas/forms/EntitySelects";
+import { installmentFilterShowCard } from "@finances/shared-types";
 import { text } from "@/components/moleculas/forms/form-utils";
 import { OverviewTab } from "@/components/templates/dashboard/tabs/OverviewTab";
 import {
@@ -51,6 +51,7 @@ import {
 } from "@/components/templates/dashboard/tables/installment-invoice-tables";
 import { useDashboardData } from "@/components/templates/dashboard/hooks/useDashboardData";
 import { CategoryMultiSelect } from "@/components/moleculas/CategoryMultiSelect";
+import { CardSelect } from "@/components/moleculas/forms/EntitySelects";
 import { PaymentStatusSelect } from "@/components/moleculas/PaymentStatusSelect";
 import {
   Table,
@@ -106,12 +107,14 @@ import {
   COLLECTION_REL,
   canMarkFixedPayment,
   collectionAllowsCreate,
+  debtPaymentLink,
   fixedExpensePaymentLink,
   installmentPaymentLink,
   itemAllowsDelete,
   itemAllowsUpdate,
   itemCrudLinks,
 } from "@/lib/hateoas-helpers";
+import { getFinancialPeriodPaymentKey } from "@/lib/financial-period-payment";
 import { hrefForTab } from "@/lib/navigation";
 import type { Link } from "@/types/hateoas";
 import { cn } from "@/lib/utils";
@@ -314,9 +317,7 @@ export function FinanceDashboard({ initialTab = "overview" }: { initialTab?: Tab
   }
 
   async function setFixedExpensePayment(expense: FixedExpense, nextIsPaid: boolean) {
-    const currentDate = new Date();
-    const month = currentDate.getMonth() + 1;
-    const year = currentDate.getFullYear();
+    const { mes: month, ano: year } = getFinancialPeriodPaymentKey(data.advice?.periodo);
     const currentPayment = expense.pagamentos?.find(
       (payment) => payment.mes === month && payment.ano === year
     );
@@ -358,6 +359,54 @@ export function FinanceDashboard({ initialTab = "overview" }: { initialTab?: Tab
     notify({
       id: toastId,
       title: nextIsPaid ? "Gasto marcado como pago" : "Gasto marcado como pendente",
+      type: "success",
+    });
+  }
+
+  async function setDebtPayment(debt: Debt, nextIsPaid: boolean) {
+    if (!debt.recorrente) {
+      return;
+    }
+
+    const { mes, ano } = getFinancialPeriodPaymentKey(data.advice?.periodo);
+    const currentPayment = debt.pagamentos?.find((payment) => payment.mes === mes && payment.ano === ano);
+
+    if (Boolean(currentPayment?.pago) === nextIsPaid) {
+      return;
+    }
+
+    const toastId = `debt-payment-${debt.id}`;
+    const paymentLink = debtPaymentLink(meLinks?.[COLLECTION_REL.debts]?.href, debt.id);
+    if (!paymentLink) {
+      notify({
+        id: toastId,
+        title: "Não foi possível atualizar o pagamento",
+        type: "error",
+      });
+      return;
+    }
+
+    notify({
+      id: toastId,
+      title: nextIsPaid ? "Marcando dívida como paga..." : "Marcando dívida como pendente...",
+      type: "loading",
+    });
+
+    try {
+      await followLink(paymentLink, { pago: nextIsPaid, mes, ano });
+    } catch {
+      notify({
+        id: toastId,
+        title: "Não foi possível atualizar o pagamento",
+        type: "error",
+      });
+      return;
+    }
+
+    await reloadAfterMutation();
+    notify({
+      id: toastId,
+      title: nextIsPaid ? "Dívida marcada como paga no período" : "Dívida marcada como pendente",
       type: "success",
     });
   }
@@ -409,7 +458,7 @@ export function FinanceDashboard({ initialTab = "overview" }: { initialTab?: Tab
   }
 
   async function setInvoicePaymentStatus(invoice: Invoice, nextIsPaid: boolean) {
-    const targetStatus = nextIsPaid ? "PAGA" : "FECHADA";
+    const targetStatus = nextIsPaid ? "PAGA" : "ABERTA";
     if (invoice.status === targetStatus) {
       return;
     }
@@ -427,7 +476,7 @@ export function FinanceDashboard({ initialTab = "overview" }: { initialTab?: Tab
 
     notify({
       id: toastId,
-      title: nextIsPaid ? "Marcando fatura como paga..." : "Marcando fatura como pendente...",
+      title: nextIsPaid ? "Marcando fatura como paga..." : "Marcando fatura como aberta...",
       type: "loading",
     });
 
@@ -986,6 +1035,8 @@ export function FinanceDashboard({ initialTab = "overview" }: { initialTab?: Tab
             debts={debtsPagination.pageItems}
             onEdit={(item) => edit("debts", asRecord(item))}
             onDelete={(id) => remove("debts", id)}
+            onPaymentChange={setDebtPayment}
+            paymentPeriod={getFinancialPeriodPaymentKey(data.advice?.periodo)}
             sort={debtsPagination.sort}
           />
         </CrudPanel>
@@ -1007,7 +1058,13 @@ export function FinanceDashboard({ initialTab = "overview" }: { initialTab?: Tab
             <>
               <Field label="Método">
                 <StyledSelect
-                  onChange={(event) => updateDraftFilters("installments", { type: event.target.value })}
+                  onChange={(event) => {
+                    const type = event.target.value;
+                    updateDraftFilters("installments", {
+                      type,
+                      ...(type !== "CARTAO" ? { cardId: "" } : {}),
+                    });
+                  }}
                   value={installmentsFilter.type}
                 >
                   <option value="">Todos</option>
@@ -1015,9 +1072,15 @@ export function FinanceDashboard({ initialTab = "overview" }: { initialTab?: Tab
                   <option value="CARTAO">Cartão</option>
                 </StyledSelect>
               </Field>
-              <Field label="Cartão">
-                <CardSelect cards={data.cards} onChange={(cardId) => updateDraftFilters("installments", { cardId })} value={installmentsFilter.cardId} />
-              </Field>
+              {installmentFilterShowCard(installmentsFilter.type) ? (
+                <Field label="Cartão">
+                  <CardSelect
+                    cards={data.cards}
+                    onChange={(cardId) => updateDraftFilters("installments", { cardId })}
+                    value={installmentsFilter.cardId}
+                  />
+                </Field>
+              ) : null}
               <Field label="Categoria">
                 <CategoryMultiSelect categories={data.categories} onChange={(categoryId) => updateDraftFilters("installments", { categoryId })} value={installmentsFilter.categoryId} />
               </Field>
@@ -1733,12 +1796,16 @@ function DebtsTable({
   collectionLinks,
   onEdit,
   onDelete,
+  onPaymentChange,
+  paymentPeriod,
   sort,
 }: {
   debts: Debt[];
   collectionLinks: Record<string, Link>;
   onEdit: (item: Debt) => void;
   onDelete: (id: string) => void;
+  onPaymentChange?: (debt: Debt, isPaid: boolean) => void;
+  paymentPeriod?: { mes: number; ano: number };
   sort?: TableSortBinding;
 }) {
   if (!debts.length) return <EmptyTableState />;
@@ -1778,7 +1845,21 @@ function DebtsTable({
             ) : (
               <DateCell value={debt.data} />
             )}
-            <StatusCell label={debt.pago ? "Paga" : "Pendente"} tone={debtStatusTone(debt.pago)} />
+            {debt.recorrente && onPaymentChange && paymentPeriod ? (
+              <TableCell>
+                <PaymentStatusSelect
+                  isPaid={Boolean(
+                    debt.pagamentos?.find(
+                      (payment) =>
+                        payment.mes === paymentPeriod.mes && payment.ano === paymentPeriod.ano
+                    )?.pago
+                  )}
+                  onChange={(nextIsPaid) => onPaymentChange(debt, nextIsPaid)}
+                />
+              </TableCell>
+            ) : (
+              <StatusCell label={debt.pago ? "Paga" : "Pendente"} tone={debtStatusTone(debt.pago)} />
+            )}
             <ActionsCell
               onDelete={
                 itemAllowsDelete("debts", asRecord(debt), collectionLinks) ? () => onDelete(debt.id) : undefined

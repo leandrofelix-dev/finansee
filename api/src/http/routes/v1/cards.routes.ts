@@ -1,4 +1,6 @@
 import { Router } from "express";
+import { syncParcelasForCard } from "../../../domain/installment/sync-parcelas.js";
+import { recalculateInvoicesExpected } from "../../../domain/invoice/recalculate.js";
 import { prisma } from "../../../infrastructure/prisma/client.js";
 import { cardLinks } from "../../hateoas/resources.js";
 import { collectionResponse, resourceResponse } from "../../hateoas/types.js";
@@ -49,9 +51,13 @@ cardsRouter.post(
 cardsRouter.put(
   "/:id",
   asyncHandler(async (req, res) => {
+    const id = paramId(req.params.id);
+    const existing = await prisma.cartao.findFirst({
+      where: { id, usuarioId: req.user!.id },
+    });
     const { nome, limite, diaFechamento, diaVencimento, cor } = parseBody(updateCartaoSchema, req.body);
     const card = await prisma.cartao.update({
-      where: { id: paramId(req.params.id), usuarioId: req.user!.id },
+      where: { id, usuarioId: req.user!.id },
       data: {
         nome,
         limite: Number.parseFloat(String(limite)),
@@ -60,6 +66,12 @@ cardsRouter.put(
         cor,
       },
     });
+
+    if (existing && existing.diaFechamento !== card.diaFechamento) {
+      await syncParcelasForCard(req.user!.id, card.id);
+      await recalculateInvoicesExpected({ usuarioId: req.user!.id, cartaoId: card.id });
+    }
+
     res.json(resourceResponse(serialize(card), cardLinks(card.id)));
   })
 );

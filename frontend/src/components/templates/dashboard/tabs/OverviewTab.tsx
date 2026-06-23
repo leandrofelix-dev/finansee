@@ -14,6 +14,7 @@ import {
   invoiceSortComparators,
   transactionSortComparators,
 } from "@/lib/crud-table-sort";
+import { summarizeInstallments } from "@/lib/installment-progress";
 import { useSortedPagination } from "@/lib/table-sort";
 import type {
   Advice,
@@ -180,6 +181,7 @@ export function OverviewTab({
               onInvoicePaymentChange={onInvoicePaymentChange}
               onParcelPaymentChange={onInstallmentParcelPayment}
               sort={installmentsPagination.sort}
+              summary={summarizeInstallments(installments, advice?.periodo ?? null)}
             />
             <TablePagination
               onPageChange={installmentsPagination.setPage}

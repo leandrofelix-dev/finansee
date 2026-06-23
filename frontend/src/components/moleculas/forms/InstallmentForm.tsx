@@ -10,16 +10,23 @@ import {
 } from "@/components/moleculas/FormControls";
 import { CardSelect, CategorySelect } from "@/components/moleculas/forms/EntitySelects";
 import {
+  installmentAutoParcelaInicial,
   normalizeInstallmentFormBeforeSubmit,
   numberText,
   text,
+  validateParcelaInicial,
 } from "@/components/moleculas/forms/form-utils";
+import {
+  installmentRequiresCard,
+  installmentShowPaymentDetails,
+} from "@finances/shared-types";
 import {
   syncInstallmentAmounts,
   type InstallmentAmountDriver,
 } from "@/lib/installment-amounts";
 import {
   apiFieldsToPurchaseDate,
+  buildInstallmentScheduleTable,
   computeParcelaInicial,
   installmentSchedulePreview,
 } from "@/lib/installment-schedule";
@@ -47,6 +54,7 @@ export function InstallmentForm(props: {
   onCancel: () => void;
 }) {
   const editing = props.editing ?? {};
+  const isEditing = Boolean(props.editing);
   const initialMethod = text(editing, "formaPagamento", "CARTAO") as PaymentMethod;
   const [formaPagamento, setFormaPagamento] = useState<PaymentMethod>(
     initialMethod === "DINHEIRO" ? "DINHEIRO" : "CARTAO"
@@ -59,30 +67,47 @@ export function InstallmentForm(props: {
   const [amountDriver, setAmountDriver] = useState<InstallmentAmountDriver>("total");
   const [dataCompra, setDataCompra] = useState(() => initialPurchaseDate(editing));
   const [parcelaInicial, setParcelaInicial] = useState(() => numberText(editing, "parcelaInicial", "1"));
-  const [parcelaManual, setParcelaManual] = useState(false);
+  const [parcelaManual, setParcelaManual] = useState(isEditing);
   const [cartaoId, setCartaoId] = useState(() => text(editing, "cartaoId"));
+  const [submitError, setSubmitError] = useState<string | null>(null);
 
   const selectedCard = props.cards.find((card) => card.id === cartaoId);
+  const parcelTotal = Number.parseInt(quantidadeParcelas, 10);
+  const parcelCurrent = Number.parseInt(parcelaInicial, 10);
 
   useEffect(() => {
-    if (parcelaManual || !dataCompra || !quantidadeParcelas) {
+    if (!installmentAutoParcelaInicial(isEditing) || parcelaManual || !dataCompra || !quantidadeParcelas) {
       return;
     }
 
     setParcelaInicial(computeParcelaInicial(dataCompra, quantidadeParcelas));
-  }, [dataCompra, quantidadeParcelas, parcelaManual]);
+  }, [dataCompra, isEditing, quantidadeParcelas, parcelaManual]);
 
-  const schedulePreview = useMemo(
-    () =>
-      installmentSchedulePreview({
-        dataCompra,
-        parcelaInicial,
-        quantidadeParcelas,
-        formaPagamento,
-        diaFechamento: selectedCard?.diaFechamento,
-      }),
-    [cartaoId, dataCompra, formaPagamento, parcelaInicial, quantidadeParcelas, selectedCard?.diaFechamento]
-  );
+  const schedulePreview = useMemo(() => {
+    if (installmentRequiresCard(formaPagamento) && !cartaoId) {
+      return "Selecione um cartão para ver a fatura da parcela atual.";
+    }
+
+    return installmentSchedulePreview({
+      dataCompra,
+      parcelaInicial,
+      quantidadeParcelas,
+      formaPagamento,
+      diaFechamento: selectedCard?.diaFechamento,
+    });
+  }, [cartaoId, dataCompra, formaPagamento, parcelaInicial, quantidadeParcelas, selectedCard?.diaFechamento]);
+
+  const scheduleTable = useMemo(() => {
+    if (!installmentRequiresCard(formaPagamento) || !selectedCard?.diaFechamento || !dataCompra) {
+      return [];
+    }
+
+    return buildInstallmentScheduleTable({
+      dataCompra,
+      quantidadeParcelas,
+      diaFechamento: selectedCard.diaFechamento,
+    });
+  }, [dataCompra, formaPagamento, quantidadeParcelas, selectedCard?.diaFechamento]);
 
   function applyAmountSync(
     fields: { valorTotal: string; valorParcela: string; quantidadeParcelas: string },
@@ -91,6 +116,14 @@ export function InstallmentForm(props: {
     const synced = syncInstallmentAmounts(fields, driver);
     setValorTotal(synced.valorTotal);
     setValorParcela(synced.valorParcela);
+  }
+
+  function handlePaymentMethodChange(event: ChangeEvent<HTMLSelectElement>) {
+    const next = event.target.value === "DINHEIRO" ? "DINHEIRO" : "CARTAO";
+    setFormaPagamento(next);
+    if (next === "DINHEIRO") {
+      setCartaoId("");
+    }
   }
 
   function handleTotalChange(event: ChangeEvent<HTMLInputElement>) {
@@ -111,13 +144,17 @@ export function InstallmentForm(props: {
 
   function handleParcelCountChange(event: ChangeEvent<HTMLInputElement>) {
     const nextCount = event.target.value;
-    setParcelaManual(false);
+    if (!isEditing) {
+      setParcelaManual(false);
+    }
     setQuantidadeParcelas(nextCount);
     applyAmountSync({ valorTotal, valorParcela, quantidadeParcelas: nextCount }, amountDriver);
   }
 
   function handleDataCompraChange(event: ChangeEvent<HTMLInputElement>) {
-    setParcelaManual(false);
+    if (!isEditing) {
+      setParcelaManual(false);
+    }
     setDataCompra(event.target.value);
   }
 
@@ -127,12 +164,35 @@ export function InstallmentForm(props: {
   }
 
   function handleSubmit(event: FormEvent<HTMLFormElement>) {
+    setSubmitError(null);
+
     if (!dataCompra) {
       event.preventDefault();
+      setSubmitError("Informe a data da compra.");
       return;
     }
 
-    normalizeInstallmentFormBeforeSubmit(event.currentTarget, { dataCompra, parcelaInicial });
+    if (
+      Number.isInteger(parcelTotal) &&
+      parcelTotal >= 1 &&
+      (!Number.isInteger(parcelCurrent) || !validateParcelaInicial(parcelCurrent, parcelTotal))
+    ) {
+      event.preventDefault();
+      setSubmitError(`Parcela atual deve estar entre 1 e ${parcelTotal}.`);
+      return;
+    }
+
+    if (installmentRequiresCard(formaPagamento) && !cartaoId) {
+      event.preventDefault();
+      setSubmitError("Selecione o cartão utilizado na compra.");
+      return;
+    }
+
+    normalizeInstallmentFormBeforeSubmit(event.currentTarget, {
+      dataCompra,
+      parcelaInicial,
+      formaPagamento,
+    });
     props.onSubmit(event);
   }
 
@@ -152,8 +212,8 @@ export function InstallmentForm(props: {
             value={valorTotal}
           />
         </Field>
-        <Field hint="Informe a parcela ou deixe que seja calculada a partir do total." label="Valor da parcela">
-          <MoneyInput onChange={handleParcelChange} step="0.01" value={valorParcela} />
+        <Field hint="Calculado a partir do total; apenas referência visual." label="Valor da parcela">
+          <MoneyInput onChange={handleParcelChange} readOnly step="0.01" value={valorParcela} />
         </Field>
       </FieldGroup>
       <FieldGroup>
@@ -185,6 +245,7 @@ export function InstallmentForm(props: {
           label="Parcela atual"
         >
           <StyledInput
+            max={Number.isInteger(parcelTotal) && parcelTotal >= 1 ? parcelTotal : undefined}
             min="1"
             name="parcelaInicial"
             onChange={handleParcelaInicialChange}
@@ -197,11 +258,34 @@ export function InstallmentForm(props: {
       {schedulePreview ? (
         <p className="text-xs leading-snug text-muted-foreground">{schedulePreview}</p>
       ) : null}
+      {scheduleTable.length > 0 ? (
+        <div className="overflow-x-auto rounded-md border border-border text-xs">
+          <table className="w-full">
+            <thead>
+              <tr className="border-b border-border bg-muted/40 text-left">
+                <th className="px-2 py-1">Parcela</th>
+                <th className="px-2 py-1">Cobrança</th>
+                <th className="px-2 py-1">Fatura</th>
+              </tr>
+            </thead>
+            <tbody>
+              {scheduleTable.map((row) => (
+                <tr className="border-b border-border/60 last:border-0" key={row.numero}>
+                  <td className="px-2 py-1">{row.numero}</td>
+                  <td className="px-2 py-1">{row.cobrancaLabel}</td>
+                  <td className="px-2 py-1">{row.faturaLabel}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      ) : null}
+      {submitError ? <p className="text-sm text-destructive">{submitError}</p> : null}
       <FieldGroup>
         <Field label="Método de pagamento">
           <StyledSelect
             name="formaPagamento"
-            onChange={(event) => setFormaPagamento(event.target.value === "DINHEIRO" ? "DINHEIRO" : "CARTAO")}
+            onChange={handlePaymentMethodChange}
             required
             value={formaPagamento}
           >
@@ -211,14 +295,16 @@ export function InstallmentForm(props: {
         </Field>
         <Field label="Categoria"><CategorySelect categories={props.categories} defaultValue={text(editing, "categoriaId")} required /></Field>
       </FieldGroup>
-      <Field label="Detalhes">
-        <StyledInput
-          name="descricaoFormaPagamento"
-          defaultValue={text(editing, "descricaoFormaPagamento")}
-          placeholder="Ex.: PIX todo dia 10, débito automático, fatura do Nubank..."
-        />
-      </Field>
-      {formaPagamento === "CARTAO" ? (
+      {installmentShowPaymentDetails(formaPagamento) ? (
+        <Field label="Detalhes do pagamento">
+          <StyledInput
+            name="descricaoFormaPagamento"
+            defaultValue={text(editing, "descricaoFormaPagamento")}
+            placeholder="Ex.: PIX todo dia 10, débito automático..."
+          />
+        </Field>
+      ) : null}
+      {installmentRequiresCard(formaPagamento) ? (
         <Field label="Cartão">
           <input name="cartaoId" type="hidden" value={cartaoId} required />
           <CardSelect
@@ -231,7 +317,7 @@ export function InstallmentForm(props: {
       ) : (
         <input name="cartaoId" type="hidden" value="" />
       )}
-      <FormActions editing={Boolean(props.editing)} onCancel={props.onCancel} />
+      <FormActions editing={isEditing} onCancel={props.onCancel} />
     </Form>
   );
 }

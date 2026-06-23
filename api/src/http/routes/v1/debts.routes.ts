@@ -1,4 +1,5 @@
 import { Router } from "express";
+import { buildDebtData } from "../../../domain/debt/index.js";
 import { getUserFinancialPeriod } from "../../../domain/user/preferences.js";
 import { prisma } from "../../../infrastructure/prisma/client.js";
 import { debtLinks } from "../../hateoas/resources.js";
@@ -6,7 +7,7 @@ import { collectionResponse, resourceResponse } from "../../hateoas/types.js";
 import { requireAuth } from "../../middleware/require-auth.js";
 import { AppError } from "../../middleware/error-handler.js";
 import { createDividaSchema, updateDividaSchema } from "../../schemas/divida.schema.js";
-import { asyncHandler, optionalId, paramId, serialize, toBool } from "../../utils/helpers.js";
+import { asyncHandler, paramId, serialize, toBool } from "../../utils/helpers.js";
 import { parseBody } from "../../utils/validate.js";
 import { getQueryString, getQueryStringList, categoryIdFilter, textContains } from "../../utils/collection-filters.js";
 
@@ -34,7 +35,7 @@ debtsRouter.get(
             }
           : {}),
       },
-      include: { categoria: true },
+      include: { categoria: true, pagamentos: true },
       orderBy: [{ pago: "asc" }, { data: "asc" }],
     });
     res.json(collectionResponse(serialize(debts), debtLinks(), { count: debts.length }));
@@ -51,22 +52,23 @@ debtsRouter.post(
 
     const recurring = toBool(recorrente);
 
+    const debtPayload = buildDebtData({
+      descricao,
+      valor,
+      recorrente: recurring,
+      data,
+      diaVencimento,
+      categoriaId,
+      dataFim,
+      pago,
+    });
+
     const debt = await prisma.divida.create({
       data: {
         usuarioId: req.user!.id,
-        descricao,
-        valor: Number.parseFloat(String(valor)),
-        recorrente: recurring,
-        data: new Date(data),
-        diaVencimento:
-          recurring && diaVencimento !== undefined && diaVencimento !== ""
-            ? Number.parseInt(String(diaVencimento), 10)
-            : null,
-        categoriaId: optionalId(categoriaId),
-        dataFim: dataFim ? new Date(dataFim) : null,
-        pago: toBool(pago),
+        ...debtPayload,
       },
-      include: { categoria: true },
+      include: { categoria: true, pagamentos: true },
     });
 
     res.status(201).json(resourceResponse(serialize(debt), debtLinks(debt.id, debt.pago)));
@@ -83,22 +85,21 @@ debtsRouter.put(
 
     const recurring = toBool(recorrente);
 
+    const debtPayload = buildDebtData({
+      descricao,
+      valor,
+      recorrente: recurring,
+      data,
+      diaVencimento,
+      categoriaId,
+      dataFim,
+      pago,
+    });
+
     const debt = await prisma.divida.update({
       where: { id: paramId(req.params.id), usuarioId: req.user!.id },
-      data: {
-        descricao,
-        valor: Number.parseFloat(String(valor)),
-        recorrente: recurring,
-        data: new Date(data),
-        diaVencimento:
-          recurring && diaVencimento !== undefined && diaVencimento !== ""
-            ? Number.parseInt(String(diaVencimento), 10)
-            : null,
-        categoriaId: optionalId(categoriaId),
-        dataFim: dataFim ? new Date(dataFim) : null,
-        pago: toBool(pago),
-      },
-      include: { categoria: true },
+      data: debtPayload,
+      include: { categoria: true, pagamentos: true },
     });
 
     res.json(resourceResponse(serialize(debt), debtLinks(debt.id, debt.pago)));

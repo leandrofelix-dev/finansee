@@ -12,6 +12,7 @@ import {
   resolveInstallmentParcels,
 } from "../../src/domain/installment/index.js";
 import { moneyAmount } from "../../src/domain/money.js";
+import { computeInvoiceExpectedAmount } from "../../src/domain/invoice/index.js";
 
 describe("category unique constraint (per user)", () => {
   it("allows the same category name for different users", () => {
@@ -86,6 +87,21 @@ describe("parcela row generation and presentation", () => {
     ]);
   });
 
+  it("builds three parcel rows for Jan 28 purchase with closing day 5", () => {
+    const rows = buildParcelaRows({
+      formaPagamento: "CARTAO",
+      cartaoId: "card-1",
+      cartao: { diaFechamento: 5 },
+      dataInicio: new Date(2026, 0, 28),
+      parcelaInicial: 1,
+      quantidadeParcelas: 3,
+      valorParcela: 100,
+    });
+
+    expect(rows.map((row) => row.mes)).toEqual([2, 3, 4]);
+    expect(rows.map((row) => row.ano)).toEqual([2026, 2026, 2026]);
+  });
+
   it("prefers stored parcelas when presenting installments", () => {
     const parcelas = resolveInstallmentParcels(
       {
@@ -139,5 +155,50 @@ describe("parcela row generation and presentation", () => {
 
     expect(parcelas[0]?.pago).toBe(true);
     expect(parcelas[1]?.pago).toBe(false);
+  });
+});
+
+describe("parcel sync flow (RN-092 – RN-094)", () => {
+  it("maps Jan 28 purchase to consecutive invoice months with valorEsperado per fatura", () => {
+    const installment = {
+      formaPagamento: "CARTAO" as const,
+      cartaoId: "card-1",
+      cartao: { diaFechamento: 5 },
+      dataInicio: new Date(2026, 0, 28),
+      parcelaInicial: 1,
+      quantidadeParcelas: 3,
+      valorParcela: 100,
+      valorTotal: 300,
+    };
+
+    const rows = buildParcelaRows(installment);
+    expect(rows.map((row) => row.mes)).toEqual([2, 3, 4]);
+    expect(rows.map((row) => row.valor)).toEqual([100, 100, 100]);
+    expect(uniqueInvoicePeriods(rows)).toEqual([
+      { mes: 2, ano: 2026 },
+      { mes: 3, ano: 2026 },
+      { mes: 4, ano: 2026 },
+    ]);
+
+    const apiInstallment = {
+      id: "inst-1",
+      cartaoId: "card-1",
+      formaPagamento: "CARTAO" as const,
+      dataInicio: installment.dataInicio,
+      parcelaInicial: 1,
+      quantidadeParcelas: 3,
+      valorParcela: 100,
+    };
+
+    for (const period of uniqueInvoicePeriods(rows)) {
+      const expected = computeInvoiceExpectedAmount(
+        "card-1",
+        period.mes,
+        period.ano,
+        5,
+        [apiInstallment]
+      );
+      expect(expected).toBe(100);
+    }
   });
 });

@@ -58,6 +58,31 @@ export function purchaseDateToApiFields(input: { dataCompra: string; parcelaInic
   };
 }
 
+export function buildInstallmentScheduleTable(params: {
+  dataCompra: string;
+  quantidadeParcelas: string | number;
+  diaFechamento: number;
+}) {
+  const purchaseDate = parseInstallmentDate(params.dataCompra);
+  const total = Number.parseInt(String(params.quantidadeParcelas), 10);
+
+  if (!purchaseDate || !Number.isInteger(total) || total < 1) {
+    return [];
+  }
+
+  return Array.from({ length: total }, (_, index) => {
+    const numero = index + 1;
+    const chargeDate = chargeDateForInstallmentNumber(purchaseDate, 1, numero);
+    const billing = invoiceMonthYearForChargeDate(chargeDate, params.diaFechamento);
+
+    return {
+      numero,
+      cobrancaLabel: formatMonthYear(chargeDate),
+      faturaLabel: formatInvoiceMonthYear(billing.month, billing.year),
+    };
+  });
+}
+
 export function installmentSchedulePreview(params: {
   dataCompra: string;
   parcelaInicial: string;

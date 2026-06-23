@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { buildDebtData } from "../../src/domain/debt/index.js";
 import { buildFixedExpenseData } from "../../src/domain/fixed-expense/index.js";
 import { buildIncomeData } from "../../src/domain/income/index.js";
 import { buildInstallmentData } from "../../src/domain/installment/index.js";
@@ -134,5 +135,39 @@ describe("buildInstallmentData", () => {
     expect(data.formaPagamento).toBe("DINHEIRO");
     expect(data.cartaoId).toBeNull();
     expect(data.descricaoFormaPagamento).toBe("PIX mensal");
+  });
+});
+
+describe("buildDebtData", () => {
+  it("RN-134: nulls recurring-only fields for isolated debt", () => {
+    const data = buildDebtData({
+      descricao: "Empréstimo",
+      valor: 500,
+      recorrente: false,
+      data: "2026-06-15",
+      diaVencimento: 10,
+      dataFim: "2026-12-31",
+      pago: true,
+    });
+
+    expect(data.recorrente).toBe(false);
+    expect(data.diaVencimento).toBeNull();
+    expect(data.dataFim).toBeNull();
+    expect(data.pago).toBe(true);
+  });
+
+  it("RN-135: recurring debt ignores pago flag on create payload", () => {
+    const data = buildDebtData({
+      descricao: "Financiamento",
+      valor: 800,
+      recorrente: true,
+      data: "2026-01-01",
+      diaVencimento: 5,
+      pago: true,
+    });
+
+    expect(data.recorrente).toBe(true);
+    expect(data.diaVencimento).toBe(5);
+    expect(data.pago).toBe(false);
   });
 });

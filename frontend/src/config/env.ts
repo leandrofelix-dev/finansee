@@ -15,13 +15,26 @@ export function getEnv(): Env {
   return cached;
 }
 
+const LOCAL_API_URLS = new Set([
+  "http://localhost:3001",
+  "http://127.0.0.1:3001",
+]);
+
 /** Same-origin em prod (proxy em serve-dist) e no dev (proxy do Vite). */
 export function apiBaseUrl() {
   const raw = import.meta.env.VITE_API_URL;
   if (raw === undefined || raw === "") {
     return "";
   }
-  return String(raw).replace(/\/$/, "");
+
+  const normalized = String(raw).replace(/\/$/, "");
+
+  // Dev: URL local padrão da API → usar proxy do Vite (evita CORS e cookies cross-origin).
+  if (import.meta.env.DEV && !import.meta.env.VITEST && LOCAL_API_URLS.has(normalized)) {
+    return "";
+  }
+
+  return normalized;
 }
 
 export function resolveApiUrl(path: string) {

@@ -59,6 +59,30 @@ describe("installment-schedule", () => {
     expect(preview).toContain("fatura:");
   });
 
+  it("maps Jan 28 purchase to February invoice in preview (RN-026a)", () => {
+    const preview = installmentSchedulePreview({
+      dataCompra: "2026-01-28",
+      parcelaInicial: "1",
+      quantidadeParcelas: "3",
+      formaPagamento: "CARTAO",
+      diaFechamento: 5,
+    });
+
+    expect(preview).toContain("fatura: fev de 2026");
+  });
+
+  it("maps Jan 06 purchase to February invoice in preview (corrected Regra 2)", () => {
+    const preview = installmentSchedulePreview({
+      dataCompra: "2026-01-06",
+      parcelaInicial: "1",
+      quantidadeParcelas: "3",
+      formaPagamento: "CARTAO",
+      diaFechamento: 5,
+    });
+
+    expect(preview).toContain("fatura: fev de 2026");
+  });
+
   it("builds cash schedule preview without invoice", () => {
     const preview = installmentSchedulePreview({
       dataCompra: "2026-06-15",

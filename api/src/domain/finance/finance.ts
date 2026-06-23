@@ -390,6 +390,7 @@ export async function getFinancialSnapshot(userId: string, referenceDate = new D
     }))
     .filter(
       (installment) =>
+        installment.formaPagamento !== "CARTAO" &&
         installment.installmentNumber >= installment.parcelaInicial &&
         installment.installmentNumber <= installment.quantidadeParcelas
     );
@@ -568,6 +569,7 @@ function installmentsForMonth(
     }))
     .filter(
       (installment) =>
+        installment.formaPagamento !== "CARTAO" &&
         installment.installmentNumber >= installment.parcelaInicial &&
         installment.installmentNumber <= installment.quantidadeParcelas
     )
@@ -627,6 +629,7 @@ export async function getMonthlyCashflow(userId: string, periods = 12, reference
       }))
       .filter(
         (installment) =>
+          installment.formaPagamento !== "CARTAO" &&
           installment.installmentNumber >= installment.parcelaInicial &&
           installment.installmentNumber <= installment.quantidadeParcelas
       )
@@ -714,6 +717,10 @@ export async function buildProjection(userId: string, targetDate: Date, referenc
     }
 
     for (const installment of installments) {
+      if (installment.formaPagamento === "CARTAO") {
+        continue;
+      }
+
       const number = installmentNumberForMonth(
         installment.dataInicio,
         installment.parcelaInicial,
@@ -1046,6 +1053,7 @@ function buildCalendarDaySummary(
 
     const diaVencimento = clampDay(day.getFullYear(), day.getMonth(), invoice.cartao.diaVencimento);
     if (day.getDate() !== diaVencimento) continue;
+    if (invoice.mes !== day.getMonth() + 1 || invoice.ano !== day.getFullYear()) continue;
 
     processedInvoices.add(invoice.id);
     items.push({

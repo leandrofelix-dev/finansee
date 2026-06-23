@@ -1,3 +1,11 @@
+import {
+  installmentAutoParcelaInicial,
+  installmentFilterShowCard,
+  installmentRequiresCard,
+  installmentShowPaymentDetails,
+  validateParcelaInicial,
+} from "@finances/shared-types";
+
 import { purchaseDateToApiFields } from "@/lib/installment-schedule";
 
 export function text(item: Record<string, unknown>, key: string, fallback = "") {
@@ -82,7 +90,7 @@ export function normalizeIncomeFormBeforeSubmit(
 
 export function normalizeInstallmentFormBeforeSubmit(
   form: HTMLFormElement,
-  fields: { dataCompra: string; parcelaInicial: string }
+  fields: { dataCompra: string; parcelaInicial: string; formaPagamento: string }
 ) {
   const parcelaInicial = Number.parseInt(fields.parcelaInicial, 10);
   const { dataInicio } = purchaseDateToApiFields({
@@ -100,4 +108,32 @@ export function normalizeInstallmentFormBeforeSubmit(
   }
 
   dataField.value = dataInicio;
+
+  if (!installmentRequiresCard(fields.formaPagamento)) {
+    removeFormField(form, "cartaoId");
+  }
+
+  if (!installmentShowPaymentDetails(fields.formaPagamento)) {
+    removeFormField(form, "descricaoFormaPagamento");
+  }
 }
+
+export function normalizeDebtFormBeforeSubmit(form: HTMLFormElement, recorrente: boolean) {
+  if (!recorrente) {
+    removeFormField(form, "diaVencimento");
+    removeFormField(form, "dataFim");
+  } else {
+    removeFormField(form, "pago");
+  }
+}
+
+export function normalizeInvoiceFormBeforeSubmit(form: HTMLFormElement, isEditing: boolean) {
+  removeFormField(form, "valorEsperado");
+  if (isEditing) {
+    removeFormField(form, "cartaoId");
+    removeFormField(form, "mes");
+    removeFormField(form, "ano");
+  }
+}
+
+export { installmentAutoParcelaInicial, installmentFilterShowCard, validateParcelaInicial };

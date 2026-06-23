@@ -59,4 +59,5 @@ export type CrudResourceKey = "cards" | "categories" | "incomes" | "fixed" | "tr
 export declare const COLLECTION_REL: Record<CrudResourceKey, string>;
 export * from "./api-schemas.js";
 export * from "./billing-cycle.js";
+export * from "./form-rules.js";
 //# sourceMappingURL=index.d.ts.map

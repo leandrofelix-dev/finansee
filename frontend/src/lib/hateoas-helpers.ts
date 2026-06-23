@@ -1,9 +1,11 @@
 import { apiGet, apiGetCollection, hasLink } from "@/lib/api-client";
-import { COLLECTION_REL, type CrudResourceKey } from "@finances/shared-types";
+import { canMarkInstallmentPayment as sharedCanMarkInstallmentPayment, COLLECTION_REL, type CrudResourceKey } from "@finances/shared-types";
 import type { Link } from "@/types/hateoas";
 
 export type { CrudResourceKey };
 export { COLLECTION_REL };
+
+export const canMarkInstallmentPayment = sharedCanMarkInstallmentPayment;
 
 export function itemCrudLinks(collectionLinks: Record<string, Link> | undefined, id: string) {
   const base = collectionLinks?.self?.href?.replace(/\/$/, "");
@@ -29,6 +31,12 @@ export function fixedExpensePaymentLink(collectionHref: string | undefined, id: 
   return { href: `${base}/${id}/payments`, method: "PUT" };
 }
 
+export function debtPaymentLink(collectionHref: string | undefined, id: string): Link | null {
+  const base = collectionHref?.replace(/\/$/, "");
+  if (!base) return null;
+  return { href: `${base}/${id}/payments`, method: "PUT" };
+}
+
 export function linkWithQuery(link: Link, params: Record<string, string | number>): Link {
   const separator = link.href.includes("?") ? "&" : "?";
   const query = new URLSearchParams(
@@ -49,9 +57,6 @@ export function canItemDelete(resource: CrudResourceKey, item: Record<string, un
   return true;
 }
 
-export function canMarkInstallmentPayment(item: { formaPagamento?: string }) {
-  return item.formaPagamento === "DINHEIRO";
-}
 
 export function canMarkFixedPayment(item: { ativo?: boolean }) {
   return item.ativo !== false;

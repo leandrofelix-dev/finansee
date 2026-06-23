@@ -23,11 +23,14 @@ export function getEnv(): Env {
 
 export function getTrustedOrigins(): string[] {
   const env = getEnv();
-  const origins = env.BETTER_AUTH_TRUSTED_ORIGINS?.split(",")
+  const fromAuth = env.BETTER_AUTH_TRUSTED_ORIGINS?.split(",")
+    .map((origin) => origin.trim())
+    .filter(Boolean);
+  const fromCors = env.CORS_ORIGIN.split(",")
     .map((origin) => origin.trim())
     .filter(Boolean);
 
-  return origins?.length ? origins : [env.CORS_ORIGIN];
+  return [...new Set([...(fromAuth ?? []), ...fromCors])];
 }
 
 const PRIVATE_ORIGIN =

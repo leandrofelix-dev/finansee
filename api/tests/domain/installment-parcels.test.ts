@@ -98,6 +98,30 @@ describe("presentParcelsFromStored", () => {
 
     expect(parcels.map((parcel) => parcel.numero)).toEqual([1, 2, 3]);
   });
+
+  it("uses invoice month from linked fatura when presenting stored parcels (RN-152)", () => {
+    const parcels = presentParcelsFromStored(
+      [
+        {
+          numero: 1,
+          pago: false,
+          dataCobranca: new Date(2026, 0, 28),
+          faturaCartaoId: "inv-feb",
+        },
+      ],
+      [{ id: "inv-feb", cartaoId: "card-1", mes: 2, ano: 2026, status: "ABERTA" }],
+      {
+        formaPagamento: "CARTAO",
+        cartaoId: "card-1",
+        cartao: { diaFechamento: 5 },
+        dataInicio: new Date(2026, 0, 28),
+        parcelaInicial: 1,
+        quantidadeParcelas: 3,
+      }
+    );
+
+    expect(parcels[0]).toMatchObject({ mes: 2, ano: 2026, faturaCartaoId: "inv-feb" });
+  });
 });
 
 describe("invoiceMonthForInstallmentNumber", () => {

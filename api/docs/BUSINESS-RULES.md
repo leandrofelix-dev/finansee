@@ -85,3 +85,55 @@ Documento **fonte da verdade** para LLMs. Cada regra tem ID único. Implementaç
 Pagamentos de fixos (`PagamentoDespesaFixa`) usam chave `(mes, ano)` do **início** do período financeiro atual, não do mês calendário.
 
 Fixos com `reservaEmergencia = true` aparecem como passo prioritário no checklist do dashboard (reserva de emergência).
+
+## Parcelamento e faturas (RN-092 – RN-099)
+
+| ID | Regra |
+|----|-------|
+| RN-092 | Ao criar/atualizar `CompraParcelada` `CARTAO`, executar `syncParcelasForInstallment` |
+| RN-093 | Gerar uma `Parcela` por `numero` ∈ [1, `quantidadeParcelas`] com `dataCobranca` mensal a partir de `dataInicio`/`parcelaInicial` |
+| RN-094 | `(mes, ano)` da parcela = `invoiceMonthYearForChargeDate` + `cartao.diaFechamento` (RN-026a) |
+| RN-095 | `diaVencimento` identifica vencimento da fatura no calendário; **não** determina `(mes, ano)` da parcela |
+| RN-096 | Compra no `diaFechamento` (inclusivo) → fatura do mês da cobrança |
+| RN-097 | `dataInicio` ancora cobranças; parcela atual pode ser > 1 sem assumir pagamento na data da compra |
+| RN-098 | Reduzir `quantidadeParcelas` remove parcelas com `numero` maior |
+| RN-099 | Pagamento de parcela `CARTAO` reflete `FaturaCartao.status === PAGA`; `DINHEIRO` usa `PagamentoParcela` |
+
+**Caso de uso — Regra 2 corrigida:** compra 06/01 com fechamento 5 cai na fatura de **fevereiro** (não março), igual a 28/01.
+
+## Formulários, filtros e vínculos (RN-130 – RN-148)
+
+| ID | Regra |
+|----|-------|
+| RN-130 | `cartaoId` obrigatório iff `formaPagamento === CARTAO`; filtro CardSelect só com `type=CARTAO` |
+| RN-131 | `descricaoFormaPagamento` relevante para DINHEIRO; oculto para CARTAO |
+| RN-132 | `parcelaInicial` ∈ [1, `quantidadeParcelas`] |
+| RN-133 | Auto-cálculo de `parcelaInicial` só na criação |
+| RN-134 | Dívida isolada: `diaVencimento` e `dataFim` ignorados (null) |
+| RN-135 | Dívida isolada: `pago` no form; recorrente via `/payments` (RN-143) |
+| RN-136 | `valorEsperado` derivado (RN-122); não editável |
+| RN-137 | Identidade da fatura `(cartaoId, mes, ano)` imutável na edição |
+| RN-138 | Marcar parcela paga na tabela só se `formaPagamento === DINHEIRO` |
+| RN-139 | Filtro cartão em listagem de parcelamentos condicional a CARTAO |
+| RN-140 | Parcela CARTAO: pagamento via fatura, não toggle por parcela |
+| RN-141 | `valorParcela` derivado (RN-090); UI não envia valor divergente |
+| RN-142 | Pagamento de fixo: chave período financeiro, não mês calendário |
+| RN-143 | Dívida recorrente: `PUT …/payments` por período |
+| RN-144 | Cadastro de fatura: upsert explícito se chave existe |
+| RN-145 | Entrada: fim por count ou `dataFim` |
+| RN-146 | Preferir `_actions` do item para mutações |
+| RN-147 | Transação avulsa sem vínculo a cartão/parcelamento |
+| RN-148 | Normalizers de submit por recurso (`form-utils.ts`) |
+
+## Correções de domínio (RN-149 – RN-156)
+
+| ID | Regra |
+|----|-------|
+| RN-149 | Snapshot/projeção: CARTAO só via fatura, não parcela avulsa |
+| RN-150 | Charge date mensal com clamp de dia (RN-005) |
+| RN-151 | Ownership de FKs em writes (RN-110) |
+| RN-152 | `presentParcelsFromStored` usa mês da fatura vinculada |
+| RN-153 | Calendário: fatura casada por `(mes, ano)` da fatura, não só `cartaoId` |
+| RN-154 | Dívida recorrente paga via `PagamentoDivida` no snapshot |
+| RN-155 | Última parcela absorve centavos remanescentes do arredondamento |
+| RN-156 | Re-sync parcelas ao mudar `diaFechamento`/`cartaoId`; recalcular faturas do cartão antigo e novo |

@@ -1,4 +1,5 @@
 import type { FormEvent } from "react";
+import { invoiceFieldEditable, invoiceIdentityLocked } from "@finances/shared-types";
 import {
   Field,
   FieldGroup,
@@ -9,7 +10,13 @@ import {
   StyledSelect,
 } from "@/components/moleculas/FormControls";
 import { CardSelect } from "@/components/moleculas/forms/EntitySelects";
-import { booleanText, numberText, text } from "@/components/moleculas/forms/form-utils";
+import {
+  booleanText,
+  normalizeInvoiceFormBeforeSubmit,
+  numberText,
+  text,
+} from "@/components/moleculas/forms/form-utils";
+import { formatCurrency } from "@/lib/format";
 import type { Cartao } from "@/types/domain";
 
 export function InvoiceForm(props: {
@@ -19,17 +26,42 @@ export function InvoiceForm(props: {
   onCancel: () => void;
 }) {
   const editing = props.editing ?? {};
+  const isEditing = Boolean(props.editing);
+  const identityLocked = invoiceIdentityLocked(isEditing);
+  const valorEsperado = numberText(editing, "valorEsperado");
+
+  function handleSubmit(event: FormEvent<HTMLFormElement>) {
+    normalizeInvoiceFormBeforeSubmit(event.currentTarget, isEditing);
+    props.onSubmit(event);
+  }
+
   return (
-    <Form key={text(editing, "id", "new")} onSubmit={props.onSubmit}>
+    <Form key={text(editing, "id", "new")} onSubmit={handleSubmit}>
       <Field label="Cartão">
-        <CardSelect cards={props.cards} defaultValue={text(editing, "cartaoId")} required />
+        {identityLocked ? (
+          <>
+            <input name="cartaoId" type="hidden" value={text(editing, "cartaoId")} />
+            <StyledInput disabled value={props.cards.find((c) => c.id === text(editing, "cartaoId"))?.nome ?? ""} />
+          </>
+        ) : (
+          <CardSelect cards={props.cards} defaultValue={text(editing, "cartaoId")} required />
+        )}
       </Field>
       <FieldGroup>
         <Field label="Mês">
-          <StyledInput name="mes" type="number" min="1" max="12" defaultValue={numberText(editing, "mes")} required />
+          <StyledInput
+            disabled={!invoiceFieldEditable("mes", isEditing)}
+            name="mes"
+            type="number"
+            min="1"
+            max="12"
+            defaultValue={numberText(editing, "mes")}
+            required
+          />
         </Field>
         <Field label="Ano">
           <StyledInput
+            disabled={!invoiceFieldEditable("ano", isEditing)}
             name="ano"
             type="number"
             min="2000"
@@ -39,9 +71,11 @@ export function InvoiceForm(props: {
         </Field>
       </FieldGroup>
       <FieldGroup>
-        <Field label="Valor esperado">
-          <MoneyInput name="valorEsperado" step="0.01" defaultValue={numberText(editing, "valorEsperado")} />
-        </Field>
+        {isEditing && valorEsperado ? (
+          <Field hint="Calculado automaticamente pelas parcelas do cartão." label="Valor esperado">
+            <p className="text-sm font-medium tabular-nums">{formatCurrency(Number(valorEsperado))}</p>
+          </Field>
+        ) : null}
         <Field label="Valor real">
           <MoneyInput name="valorReal" step="0.01" defaultValue={numberText(editing, "valorReal")} required />
         </Field>
@@ -59,7 +93,7 @@ export function InvoiceForm(props: {
           <option value="PAGA">Paga</option>
         </StyledSelect>
       </Field>
-      <FormActions editing={Boolean(props.editing)} onCancel={props.onCancel} />
+      <FormActions editing={isEditing} onCancel={props.onCancel} />
     </Form>
   );
 }

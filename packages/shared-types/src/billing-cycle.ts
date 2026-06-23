@@ -9,9 +9,12 @@ export function chargeDateForInstallmentNumber(
   installmentNumber: number
 ) {
   const start = new Date(startDate);
-  const date = new Date(start.getFullYear(), start.getMonth(), start.getDate());
-  date.setMonth(date.getMonth() + (installmentNumber - currentInstallment));
-  return date;
+  const anchorDay = start.getDate();
+  const monthOffset = installmentNumber - currentInstallment;
+  const target = new Date(start.getFullYear(), start.getMonth(), 1);
+  target.setMonth(target.getMonth() + monthOffset);
+  const clampedDay = clampBillingDay(target.getFullYear(), target.getMonth(), anchorDay);
+  return new Date(target.getFullYear(), target.getMonth(), clampedDay);
 }
 
 /**
