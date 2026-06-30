@@ -1,6 +1,6 @@
 import { apiFetchJson, followLink } from "@/lib/api-client";
 import { useApiDiscovery } from "@/context/ApiDiscoveryContext";
-import { useCallback, useEffect, useMemo, useState, type FormEvent } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import { Link as RouterLink, useNavigate, useSearchParams } from "react-router-dom";
 import {
   CalendarDays,
@@ -116,6 +116,11 @@ import {
 } from "@/lib/hateoas-helpers";
 import { getFinancialPeriodPaymentKey } from "@/lib/financial-period-payment";
 import { hrefForTab } from "@/lib/navigation";
+import {
+  clearGlobalSearchParams,
+  filterItemsByRecordId,
+  readGlobalSearchParams,
+} from "@/lib/global-search";
 import type { Link } from "@/types/hateoas";
 import { cn } from "@/lib/utils";
 import styles from "./FinanceDashboard.module.css";
@@ -191,6 +196,7 @@ export function FinanceDashboard({ initialTab = "overview" }: { initialTab?: Tab
     return new Date(today.getFullYear(), today.getMonth(), 1);
   });
   const [highlightedInvoiceId, setHighlightedInvoiceId] = useState<string | null>(null);
+  const previousGlobalQueryRef = useRef<string | null>(null);
 
   const navigateToTab = useCallback((tab: Tab) => {
     const visibleTab = visibleTabFor(tab);
@@ -566,6 +572,9 @@ export function FinanceDashboard({ initialTab = "overview" }: { initialTab?: Tab
   function clearFilters(resource: CrudResource) {
     setDraftFilters((current) => ({ ...current, [resource]: emptyResourceFilters }));
     void loadResource(resource, emptyResourceFilters);
+    if (searchParams.has("gsq") || searchParams.has("gsid")) {
+      setSearchParams(clearGlobalSearchParams(searchParams), { replace: true });
+    }
   }
 
   const totals = data.advice?.totais;
@@ -621,38 +630,108 @@ export function FinanceDashboard({ initialTab = "overview" }: { initialTab?: Tab
     [data.advice?.alocacoesCategorias]
   );
 
-  const cardsPagination = useSortedPagination(data.cards, cardSortComparators, {
+  const globalSearch = readGlobalSearchParams(searchParams);
+  const globalSearchActive = Boolean(globalSearch.query);
+  const globalRecordId = globalSearch.recordId;
+
+  const filterForGlobalRecord = useCallback(
+    <T extends { id: string }>(items: T[], resource: CrudResource) =>
+      filterItemsByRecordId(items, globalRecordId, globalSearchActive && activeTab === resource),
+    [activeTab, globalRecordId, globalSearchActive]
+  );
+
+  const cardsSource = useMemo(
+    () => filterForGlobalRecord(data.cards, "cards"),
+    [data.cards, filterForGlobalRecord]
+  );
+  const categoriesSource = useMemo(
+    () => filterForGlobalRecord(data.categories, "categories"),
+    [data.categories, filterForGlobalRecord]
+  );
+  const incomesSource = useMemo(
+    () => filterForGlobalRecord(visibleIncomes, "incomes"),
+    [visibleIncomes, filterForGlobalRecord]
+  );
+  const transactionsSource = useMemo(
+    () => filterForGlobalRecord(data.transactions, "transactions"),
+    [data.transactions, filterForGlobalRecord]
+  );
+  const fixedSource = useMemo(
+    () => filterForGlobalRecord(data.fixedExpenses, "fixed"),
+    [data.fixedExpenses, filterForGlobalRecord]
+  );
+  const installmentsSource = useMemo(
+    () => filterForGlobalRecord(visibleInstallments, "installments"),
+    [visibleInstallments, filterForGlobalRecord]
+  );
+  const invoicesSource = useMemo(
+    () => filterForGlobalRecord(timelineInvoices, "invoices"),
+    [timelineInvoices, filterForGlobalRecord]
+  );
+  const debtsSource = useMemo(
+    () => filterForGlobalRecord(data.debts, "debts"),
+    [data.debts, filterForGlobalRecord]
+  );
+
+  const cardsPagination = useSortedPagination(cardsSource, cardSortComparators, {
     resetKey: collectionFilterResetKey(resourceAppliedFilters("cards")),
     screenKey: "cards",
   });
-  const categoriesPagination = useSortedPagination(data.categories, categorySortComparators, {
+  const categoriesPagination = useSortedPagination(categoriesSource, categorySortComparators, {
     resetKey: collectionFilterResetKey(resourceAppliedFilters("categories")),
     screenKey: "categories",
   });
-  const incomesPagination = useSortedPagination(visibleIncomes, incomeSortComparators, {
+  const incomesPagination = useSortedPagination(incomesSource, incomeSortComparators, {
     resetKey: `${collectionFilterResetKey(resourceAppliedFilters("incomes"))}&past=${showPastIncomes}`,
     screenKey: "incomes",
   });
-  const transactionsPagination = useSortedPagination(data.transactions, transactionSortComparators, {
+  const transactionsPagination = useSortedPagination(transactionsSource, transactionSortComparators, {
     resetKey: collectionFilterResetKey(resourceAppliedFilters("transactions")),
     screenKey: "transactions",
   });
-  const fixedPagination = useSortedPagination(data.fixedExpenses, fixedExpenseSortComparators, {
+  const fixedPagination = useSortedPagination(fixedSource, fixedExpenseSortComparators, {
     resetKey: collectionFilterResetKey(resourceAppliedFilters("fixed")),
     screenKey: "fixed",
   });
-  const installmentsPagination = useSortedPagination(visibleInstallments, installmentSortComparators, {
+  const installmentsPagination = useSortedPagination(installmentsSource, installmentSortComparators, {
     resetKey: `${collectionFilterResetKey(resourceAppliedFilters("installments"))}&finished=${showFinishedInstallments}`,
     screenKey: "installments",
   });
-  const invoicesPagination = useSortedPagination(timelineInvoices, invoiceSortComparators, {
+  const invoicesPagination = useSortedPagination(invoicesSource, invoiceSortComparators, {
     resetKey: `${collectionFilterResetKey(resourceAppliedFilters("invoices"))}&month=${invoiceMonth.getFullYear()}-${invoiceMonth.getMonth()}`,
     screenKey: "invoices",
   });
-  const debtsPagination = useSortedPagination(data.debts, debtSortComparators, {
+  const debtsPagination = useSortedPagination(debtsSource, debtSortComparators, {
     resetKey: collectionFilterResetKey(resourceAppliedFilters("debts")),
     screenKey: "debts",
   });
+
+  useEffect(() => {
+    const { query: gsq } = readGlobalSearchParams(searchParams);
+
+    if (activeTab === "overview") {
+      previousGlobalQueryRef.current = gsq || null;
+      return;
+    }
+
+    const resource = activeTab as CrudResource;
+    const previous = previousGlobalQueryRef.current;
+
+    if (gsq === previous) {
+      return;
+    }
+
+    if (gsq) {
+      const filters = { ...emptyResourceFilters, q: gsq };
+      setDraftFilters((current) => ({ ...current, [resource]: filters }));
+      void loadResource(resource, filters);
+    } else if (previous) {
+      setDraftFilters((current) => ({ ...current, [resource]: emptyResourceFilters }));
+      void loadResource(resource, emptyResourceFilters);
+    }
+
+    previousGlobalQueryRef.current = gsq || null;
+  }, [activeTab, loadResource, searchParams]);
 
   useEffect(() => {
     const invoiceId = searchParams.get("invoiceId");

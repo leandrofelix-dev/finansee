@@ -11,6 +11,15 @@
   --financee-surface-elevated: #1c1c1e;
   --financee-surface-muted: #15191c;
   --financee-sidebar: #000000;
+  --sidebar-width-collapsed: 4.5rem;
+  --sidebar-width-expanded: 16rem;
+  --sidebar-offset-left: var(--financee-grid-margin);
+  --sidebar-ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+  --sidebar-ease-in: cubic-bezier(0.55, 0.06, 0.68, 0.19);
+  --sidebar-duration-expand: 520ms;
+  --sidebar-duration-collapse: 440ms;
+  --sidebar-collapse-delay: 90ms;
+  --sidebar-content-fade: 220ms;
 
   --financee-text: #ffffff;
   --financee-muted: #8e8e93;
@@ -263,6 +272,214 @@ button {
   min-width: 0;
   flex: 1;
   flex-direction: column;
+}
+
+.sidebar-rail {
+  flex-shrink: 0;
+  width: calc(var(--sidebar-width-collapsed) + var(--sidebar-offset-left));
+  transition: width var(--sidebar-duration-collapse) var(--sidebar-ease-in) var(--sidebar-collapse-delay);
+}
+
+.sidebar-rail[data-expanded="true"] {
+  width: calc(var(--sidebar-width-expanded) + var(--sidebar-offset-left));
+  transition: width var(--sidebar-duration-expand) var(--sidebar-ease-out);
+}
+
+.sidebar-fixed {
+  position: fixed;
+  top: 1rem;
+  bottom: 1rem;
+  left: var(--sidebar-offset-left);
+  z-index: 40;
+  width: var(--sidebar-width-collapsed);
+  max-width: var(--sidebar-width-expanded);
+  min-width: var(--sidebar-width-collapsed);
+  transition:
+    width var(--sidebar-duration-collapse) var(--sidebar-ease-in) var(--sidebar-collapse-delay),
+    min-width var(--sidebar-duration-collapse) var(--sidebar-ease-in) var(--sidebar-collapse-delay);
+}
+
+.sidebar-rail[data-expanded="true"] .sidebar-fixed {
+  width: var(--sidebar-width-expanded);
+  min-width: var(--sidebar-width-expanded);
+  transition:
+    width var(--sidebar-duration-expand) var(--sidebar-ease-out),
+    min-width var(--sidebar-duration-expand) var(--sidebar-ease-out);
+}
+
+.sidebar-suspended {
+  height: 100%;
+  overflow: hidden;
+  border: 1px solid var(--financee-border);
+  border-radius: var(--financee-radius-lg);
+  background: var(--financee-surface);
+  box-shadow: 0 16px 48px rgba(0, 0, 0, 0.28);
+  transition: box-shadow var(--sidebar-duration-expand) var(--sidebar-ease-out);
+}
+
+.sidebar-inner {
+  display: flex;
+  height: 100%;
+  flex-direction: column;
+  gap: 0.75rem;
+  overflow: hidden;
+  padding: 1.5rem 0.5rem 0.5rem;
+  transition: gap var(--sidebar-duration-collapse) var(--sidebar-ease-in) var(--sidebar-collapse-delay);
+}
+
+.sidebar-rail[data-expanded="true"] .sidebar-inner {
+  gap: 1.25rem;
+  transition: gap var(--sidebar-duration-expand) var(--sidebar-ease-out);
+}
+
+.sidebar-logo {
+  position: relative;
+  height: 2.25rem;
+  flex-shrink: 0;
+}
+
+.sidebar-logo__mark,
+.sidebar-logo__wordmark {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition:
+    opacity var(--sidebar-content-fade) var(--sidebar-ease-in),
+    transform calc(var(--sidebar-content-fade) + 60ms) var(--sidebar-ease-in);
+}
+
+.sidebar-logo__wordmark {
+  opacity: 0;
+  transform: scale(0.92);
+  pointer-events: none;
+}
+
+.sidebar-logo__mark {
+  opacity: 1;
+  transform: scale(1);
+}
+
+.sidebar-rail[data-expanded="true"] .sidebar-logo__wordmark {
+  opacity: 1;
+  transform: scale(1);
+  pointer-events: auto;
+  transition:
+    opacity 0.36s var(--sidebar-ease-out) 0.12s,
+    transform 0.4s var(--sidebar-ease-out) 0.1s;
+}
+
+.sidebar-rail[data-expanded="true"] .sidebar-logo__mark {
+  opacity: 0;
+  transform: scale(0.88);
+  pointer-events: none;
+  transition:
+    opacity var(--sidebar-content-fade) var(--sidebar-ease-in),
+    transform var(--sidebar-content-fade) var(--sidebar-ease-in);
+}
+
+.sidebar-nav-item {
+  transition:
+    gap var(--sidebar-duration-collapse) var(--sidebar-ease-in) var(--sidebar-collapse-delay),
+    padding var(--sidebar-duration-collapse) var(--sidebar-ease-in) var(--sidebar-collapse-delay),
+    color 0.15s ease,
+    background-color 0.15s ease;
+}
+
+.sidebar-rail[data-expanded="true"] .sidebar-nav-item {
+  transition:
+    gap var(--sidebar-duration-expand) var(--sidebar-ease-out),
+    padding var(--sidebar-duration-expand) var(--sidebar-ease-out),
+    color 0.15s ease,
+    background-color 0.15s ease;
+}
+
+.sidebar-nav-label {
+  display: block;
+  overflow: hidden;
+  max-width: 0;
+  opacity: 0;
+  transform: translateX(-4px);
+  transition:
+    opacity var(--sidebar-content-fade) var(--sidebar-ease-in),
+    max-width calc(var(--sidebar-content-fade) + 40ms) var(--sidebar-ease-in),
+    transform var(--sidebar-content-fade) var(--sidebar-ease-in);
+}
+
+.sidebar-rail[data-expanded="true"] .sidebar-nav-label {
+  max-width: 11rem;
+  opacity: 1;
+  transform: translateX(0);
+  transition:
+    opacity 0.36s var(--sidebar-ease-out) 0.16s,
+    max-width var(--sidebar-duration-expand) var(--sidebar-ease-out) 0.1s,
+    transform 0.4s var(--sidebar-ease-out) 0.12s;
+}
+
+.sidebar-nav-chevron {
+  width: 0;
+  min-width: 0;
+  margin-left: 0;
+  opacity: 0;
+  overflow: hidden;
+  transition:
+    opacity var(--sidebar-content-fade) var(--sidebar-ease-in),
+    width calc(var(--sidebar-content-fade) + 20ms) var(--sidebar-ease-in),
+    min-width calc(var(--sidebar-content-fade) + 20ms) var(--sidebar-ease-in),
+    margin-left calc(var(--sidebar-content-fade) + 20ms) var(--sidebar-ease-in),
+    transform 0.25s ease;
+}
+
+.sidebar-rail[data-expanded="true"] .sidebar-nav-chevron {
+  width: 15px;
+  min-width: 15px;
+  margin-left: auto;
+  opacity: 1;
+  transition:
+    opacity 0.32s var(--sidebar-ease-out) 0.18s,
+    width 0.36s var(--sidebar-ease-out) 0.14s,
+    min-width 0.36s var(--sidebar-ease-out) 0.14s,
+    margin-left 0.36s var(--sidebar-ease-out) 0.14s,
+    transform 0.25s ease;
+}
+
+.sidebar-profile-trigger {
+  transition:
+    width var(--sidebar-duration-expand) var(--sidebar-ease-out),
+    padding var(--sidebar-duration-expand) var(--sidebar-ease-out),
+    background-color 0.15s ease,
+    color 0.15s ease;
+}
+
+.sidebar-rail:not([data-expanded="true"]) .sidebar-profile-trigger {
+  transition:
+    width var(--sidebar-duration-collapse) var(--sidebar-ease-in) var(--sidebar-collapse-delay),
+    padding var(--sidebar-duration-collapse) var(--sidebar-ease-in) var(--sidebar-collapse-delay),
+    background-color 0.15s ease,
+    color 0.15s ease;
+}
+
+.sidebar-rail:not([data-expanded="true"]) .sidebar-profile-trigger > * {
+  grid-column: 1;
+  grid-row: 1;
+}
+
+.sidebar-separator {
+  margin-block: 0.25rem;
+  transition: margin var(--sidebar-duration-collapse) var(--sidebar-ease-in) var(--sidebar-collapse-delay);
+}
+
+.sidebar-rail[data-expanded="true"] .sidebar-separator {
+  margin-block: 0.5rem;
+  transition: margin var(--sidebar-duration-expand) var(--sidebar-ease-out);
+}
+
+.sidebar-pin {
+  transition:
+    background-color 0.2s ease,
+    color 0.2s ease,
+    transform var(--sidebar-duration-expand) var(--sidebar-ease-out);
 }
 
 .app-content {

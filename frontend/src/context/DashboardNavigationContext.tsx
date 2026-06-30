@@ -7,6 +7,7 @@ export type SearchItem = {
   sublabel?: string;
   tab: DashboardTab;
   href: string;
+  resourceId?: string;
 };
 
 type DashboardNavigationContextValue = {

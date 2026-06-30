@@ -61,6 +61,47 @@
   flex-shrink: 0;
 }
 
+.heroActions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.heroAvatarEdit {
+  position: relative;
+  width: 88px;
+  height: 88px;
+  flex-shrink: 0;
+  cursor: pointer;
+}
+
+.heroAvatarEdit:hover .avatarUploadOverlay {
+  opacity: 1;
+}
+
+.heroNameInput {
+  height: auto;
+  min-height: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  padding: 0;
+  font-size: clamp(1.35rem, 2.5vw, 1.75rem);
+  font-weight: 800;
+  letter-spacing: -0.03em;
+  color: var(--financee-text);
+  box-shadow: none;
+}
+
+.heroNameInput:focus-visible {
+  outline: none;
+  border-bottom: 1px solid color-mix(in srgb, var(--financee-gradient-start) 60%, transparent);
+}
+
+.heroNameInput:disabled {
+  opacity: 0.7;
+}
+
 .heroText {
   min-width: 0;
 }
