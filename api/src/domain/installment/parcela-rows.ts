@@ -12,6 +12,7 @@ export type InstallmentForParcelaRows = {
   parcelaInicial: number;
   quantidadeParcelas: number;
   valorParcela: Parameters<typeof moneyAmount>[0];
+  valorTotal?: Parameters<typeof moneyAmount>[0];
 };
 
 export type ParcelaRowDraft = {
@@ -40,17 +41,6 @@ function invoiceMonthForInstallmentNumber(
 
   return { mes: chargeDate.getMonth() + 1, ano: chargeDate.getFullYear() };
 }
-
-export type InstallmentForParcelaRows = {
-  formaPagamento: string;
-  cartaoId: string | null;
-  cartao?: { diaFechamento: number } | null;
-  dataInicio: Date;
-  parcelaInicial: number;
-  quantidadeParcelas: number;
-  valorParcela: Parameters<typeof moneyAmount>[0];
-  valorTotal?: Parameters<typeof moneyAmount>[0];
-};
 
 function parcelAmountForRow(installment: InstallmentForParcelaRows, numero: number) {
   const count = installment.quantidadeParcelas;
