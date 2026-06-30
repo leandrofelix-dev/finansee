@@ -99,7 +99,7 @@ function InstallmentParcelGroup({
   onEdit,
   onDelete,
   onParcelPaymentChange,
-  onInvoicePaymentChange,
+  onInvoicePaymentChange: _onInvoicePaymentChange,
 }: {
   installment: Installment;
   collectionLinks?: Record<string, Link>;
@@ -114,7 +114,7 @@ function InstallmentParcelGroup({
   const parcels = getInstallmentParcels(installment);
   const pendingCount = parcels.filter((parcel) => !parcel.pago).length;
   const canMarkCashPayment = Boolean(
-    installmentPaymentAvailable && canMarkInstallmentPayment(installment) && onParcelPaymentChange
+    installmentPaymentAvailable && canMarkInstallmentPayment(installment.formaPagamento) && onParcelPaymentChange
   );
   const end = new Date(installment.dataInicio);
   end.setMonth(end.getMonth() + installment.quantidadeParcelas - installment.parcelaInicial);

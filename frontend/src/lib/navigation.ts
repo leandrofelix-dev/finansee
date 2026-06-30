@@ -8,6 +8,7 @@ import {
   ChartGantt,
   CreditCard,
   LayoutDashboard,
+  PiggyBank,
   Settings2,
   ShoppingBag,
   User,
@@ -100,6 +101,7 @@ export const creditCardLinks: NavLinkItem[] = [
 ];
 
 export const managementLinks: NavLinkItem[] = [
+  { href: "/patrimony", label: "Reserva & investimentos", icon: PiggyBank },
   { href: "/categories", label: "Categorias", icon: Settings2 },
   { href: "/profile", label: "Perfil", icon: User },
 ];
@@ -119,6 +121,7 @@ export const dockMoreLinks: NavLinkItem[] = [
   ...outcomeLinks.filter((link) => link.href !== "/transactions"),
   ...creditCardLinks.filter((link) => link.href !== "/cards"),
   { href: "/categories", label: "Categorias", icon: Settings2 },
+  { href: "/patrimony", label: "Reserva & investimentos", icon: PiggyBank },
   { href: "/debts", label: "Dívidas", icon: AlertCircle },
 ];
 

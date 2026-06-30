@@ -19,6 +19,7 @@ import {
 } from "@/lib/installment-timeline";
 import { COLLECTION_REL, fetchCollection } from "@/lib/hateoas-helpers";
 import { paymentMethodLabel, type PaymentMethod } from "@/lib/payment-method";
+import { resolveColorGradient } from "@/lib/color-gradient";
 import styles from "./InstallmentTimeline.module.css";
 
 type Card = {
@@ -96,7 +97,8 @@ function GanttBarSegments({
 }) {
   const { span, segments, progressLabel } = layout;
   const isCash = span.formaPagamento === "DINHEIRO";
-  const barColor = span.categoria.cor || span.cartao?.cor || "var(--fynix-accent)";
+  const baseColor = span.categoria.cor || span.cartao?.cor || undefined;
+  const barGradient = resolveColorGradient(baseColor);
 
   return (
     <>
@@ -107,8 +109,9 @@ function GanttBarSegments({
           onClick={onSelect}
           style={{
             gridColumn: `${segment.colStart} / ${segment.colEnd}`,
-            background: isCash ? undefined : barColor,
-            ...(isCash ? { color: barColor } : {}),
+            ...(isCash
+              ? { color: baseColor ?? "var(--financee-gradient-start)" }
+              : { backgroundImage: barGradient }),
           }}
           title={`${span.descricao} · ${formatCurrency(span.valorParcela)}/mês`}
           type="button"
@@ -311,19 +314,19 @@ export function InstallmentTimeline() {
 
         <div className={styles.legend}>
           <span className={styles.legendItem}>
-            <span className={styles.legendSwatch} style={{ background: "var(--fynix-accent)" }} />
+            <span className={styles.legendSwatch} style={{ backgroundImage: "var(--financee-gradient)" }} />
             Cartão
           </span>
           <span className={styles.legendItem}>
-            <span className={`${styles.legendSwatch} ${styles.barCash}`} style={{ color: "var(--fynix-accent)" }} />
+            <span className={`${styles.legendSwatch} ${styles.barCash}`} style={{ color: "var(--financee-gradient-start)" }} />
             Dinheiro
           </span>
           <span className={styles.legendItem}>
-            <span className={styles.legendSwatch} style={{ background: "var(--fynix-accent)", opacity: 0.55 }} />
+            <span className={styles.legendSwatch} style={{ backgroundImage: "var(--financee-gradient)", opacity: 0.55 }} />
             Parcelas pagas
           </span>
           <span className={styles.legendItem}>
-            <span className={styles.legendSwatch} style={{ background: "var(--fynix-accent)" }} />
+            <span className={styles.legendSwatch} style={{ backgroundImage: "var(--financee-gradient)" }} />
             Parcelas restantes
           </span>
         </div>

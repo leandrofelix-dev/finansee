@@ -4,7 +4,7 @@ import { Loader2 } from "lucide-react";
 import { Button as ShadButton } from "./base-button";
 import { cn } from "@/lib/utils";
 
-type ButtonVariant = "primary" | "secondary" | "danger" | "alert" | "loading";
+type ButtonVariant = "primary" | "secondary" | "danger" | "alert" | "loading" | "gradient" | "white" | "ghost";
 type ButtonSize = "default" | "sm" | "lg" | "icon";
 
 type ButtonProps = Omit<React.ComponentProps<typeof ShadButton>, "size" | "variant"> & {
@@ -19,6 +19,9 @@ const variantMap: Record<ButtonVariant, React.ComponentProps<typeof ShadButton>[
   danger: "destructive",
   alert: "alert",
   loading: "loading",
+  gradient: "gradient",
+  white: "white",
+  ghost: "ghost",
 };
 
 const sizeMap: Record<ButtonSize, React.ComponentProps<typeof ShadButton>["size"]> = {

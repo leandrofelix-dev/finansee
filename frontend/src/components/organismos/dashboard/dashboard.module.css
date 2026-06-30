@@ -34,10 +34,10 @@
 .card {
   min-width: 0;
   overflow: hidden;
-  border: 1px solid var(--fynix-border);
-  border-radius: var(--fynix-radius-lg);
-  background: var(--fynix-surface);
-  box-shadow: var(--shadow-card);
+  border: none;
+  border-radius: var(--financee-radius-lg);
+  background: var(--financee-surface);
+  box-shadow: none;
 }
 
 .cardHeader {
@@ -55,7 +55,7 @@
 }
 
 .cardMeta {
-  color: var(--fynix-muted);
+  color: var(--financee-muted);
   font-size: 0.8rem;
 }
 
@@ -67,30 +67,105 @@
   display: flex;
   flex-direction: column;
   justify-content: space-between;
-  min-height: 200px;
-  border-radius: var(--fynix-radius-lg);
-  background: linear-gradient(135deg, var(--fynix-accent), var(--fynix-accent-dark));
-  color: var(--primary-foreground);
-  padding: 24px;
-  box-shadow: 0 12px 32px color-mix(in srgb, var(--fynix-accent) 28%, transparent);
+  min-height: 220px;
+  border-radius: var(--financee-radius-lg);
+  background: var(--financee-gradient-card);
+  color: var(--financee-text);
+  padding: var(--financee-space-card);
+  box-shadow: none;
+  position: relative;
+  overflow: hidden;
+}
+
+.balanceHero::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(circle at 85% 15%, color-mix(in srgb, var(--financee-gradient-start) 12%, transparent), transparent 55%);
+  pointer-events: none;
 }
 
 .balanceLabel {
-  font-size: 0.88rem;
-  opacity: 0.9;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.82rem;
+  color: var(--financee-muted);
+  font-weight: 500;
+  position: relative;
+  z-index: 1;
+}
+
+.balanceLabelIcon {
+  opacity: 0.85;
+}
+
+.balanceCarousel {
+  position: relative;
+  z-index: 1;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.balanceSlideViewport {
+  overflow: hidden;
+  flex: 1;
+}
+
+.balanceSlideTrack {
+  display: flex;
+  transition: transform 0.35s ease;
+}
+
+.balanceSlide {
+  min-width: 100%;
+  flex-shrink: 0;
+}
+
+.balanceDots {
+  display: flex;
+  gap: 8px;
+  margin-top: 14px;
+}
+
+.balanceDot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--financee-muted);
+  opacity: 0.35;
+  border: none;
+  padding: 0;
+  cursor: pointer;
+  transition: opacity 0.2s ease, transform 0.2s ease, background 0.2s ease;
+}
+
+.balanceDotActive {
+  opacity: 1;
+  background: var(--financee-gradient-start);
+  transform: scale(1.15);
 }
 
 .balanceValue {
   margin-top: 8px;
-  font-size: clamp(1.8rem, 3vw, 2.4rem);
+  font-size: clamp(1.8rem, 3vw, 2.25rem);
   font-weight: 800;
   letter-spacing: -0.04em;
+  color: var(--financee-text);
+  position: relative;
+  z-index: 1;
 }
 
 .balanceHint {
   margin-top: 6px;
   font-size: 0.82rem;
-  opacity: 0.85;
+  color: var(--financee-success);
+  font-weight: 500;
+  position: relative;
+  z-index: 1;
 }
 
 .balanceActions {
@@ -98,6 +173,8 @@
   flex-wrap: wrap;
   gap: 10px;
   margin-top: 20px;
+  position: relative;
+  z-index: 1;
 }
 
 .balanceActions > * {
@@ -105,25 +182,27 @@
 }
 
 .balanceActionPrimary {
-  border: 0;
-  background: var(--fynix-surface) !important;
-  color: var(--fynix-accent-dark) !important;
+  border: 0 !important;
+  background-image: var(--financee-gradient) !important;
+  color: #ffffff !important;
+  border-radius: var(--financee-radius-pill) !important;
 }
 
 .balanceActionPrimary:hover {
-  background: color-mix(in srgb, var(--fynix-surface) 90%, transparent) !important;
-  color: var(--fynix-accent-dark) !important;
+  opacity: 0.9;
+  color: #ffffff !important;
 }
 
 .balanceActionSecondary {
-  border: 0;
-  background: color-mix(in srgb, var(--primary-foreground) 15%, transparent) !important;
-  color: var(--primary-foreground) !important;
+  border: 1px solid color-mix(in srgb, var(--financee-text) 30%, transparent) !important;
+  background: transparent !important;
+  color: var(--financee-text) !important;
+  border-radius: var(--financee-radius-pill) !important;
 }
 
 .balanceActionSecondary:hover {
-  background: color-mix(in srgb, var(--primary-foreground) 25%, transparent) !important;
-  color: var(--primary-foreground) !important;
+  background: color-mix(in srgb, var(--financee-text) 8%, transparent) !important;
+  color: var(--financee-text) !important;
 }
 
 .balanceButton,
@@ -136,8 +215,8 @@
 }
 
 .balanceButton {
-  background: var(--fynix-surface);
-  color: var(--fynix-accent-dark);
+  background: var(--financee-surface);
+  color: var(--financee-accent-dark);
 }
 
 .balanceButtonOutline {
@@ -156,15 +235,15 @@
   display: flex;
   flex-direction: column;
   justify-content: space-between;
-  border: 1px solid var(--fynix-border);
-  border-radius: var(--fynix-radius);
-  background: var(--fynix-surface);
+  border: none;
+  border-radius: var(--financee-radius);
+  background: var(--financee-surface-elevated);
   padding: 16px;
-  box-shadow: var(--shadow-card);
+  box-shadow: none;
 }
 
 .metricLabel {
-  color: var(--fynix-muted);
+  color: var(--financee-muted);
   font-size: 0.8rem;
 }
 
@@ -177,7 +256,7 @@
 
 .metricTrend {
   margin-top: 6px;
-  color: var(--fynix-accent-dark);
+  color: var(--financee-accent-dark);
   font-size: 0.76rem;
   font-weight: 600;
 }
@@ -192,7 +271,7 @@
 }
 
 .scoreLabel {
-  color: var(--fynix-muted);
+  color: var(--financee-muted);
   font-size: 0.82rem;
 }
 
@@ -205,17 +284,17 @@
   overflow: hidden;
   height: 10px;
   border-radius: 999px;
-  background: var(--fynix-hover);
+  background: var(--financee-hover);
 }
 
 .scoreBarFill {
   height: 100%;
   border-radius: inherit;
-  background: linear-gradient(90deg, var(--fynix-accent), var(--fynix-accent-dark));
+  background: var(--financee-gradient);
 }
 
 .scoreHint {
-  color: var(--fynix-muted);
+  color: var(--financee-muted);
   font-size: 0.78rem;
   line-height: 1.5;
 }
@@ -240,7 +319,7 @@
 
 .advisorText {
   margin: 0;
-  color: var(--fynix-muted);
+  color: var(--financee-muted);
   font-size: 0.86rem;
   line-height: 1.6;
 }
@@ -252,25 +331,25 @@
 }
 
 .advisorButton {
-  border: 1px solid var(--fynix-border);
-  border-radius: 999px;
-  background: var(--fynix-bg);
-  color: var(--fynix-text);
+  border: 1px solid var(--financee-border);
+  border-radius: var(--financee-radius-pill);
+  background: var(--financee-surface-elevated);
+  color: var(--financee-text);
   font-size: 0.8rem;
   font-weight: 600;
   padding: 8px 14px;
 }
 
 .advisorButton:hover {
-  border-color: var(--fynix-accent);
-  background: var(--fynix-accent-muted);
-  color: var(--fynix-accent-dark);
+  border-color: transparent;
+  background-image: var(--financee-gradient);
+  color: #ffffff;
 }
 
 .advisorHighlight {
-  border-radius: var(--fynix-radius);
-  background: var(--fynix-accent-muted);
-  color: var(--fynix-accent-dark);
+  border-radius: var(--financee-radius);
+  background-image: var(--financee-gradient);
+  color: #ffffff;
   font-size: 0.9rem;
   font-weight: 700;
   padding: 12px 14px;
@@ -299,7 +378,7 @@
   display: flex;
   align-items: center;
   gap: 8px;
-  color: var(--fynix-muted);
+  color: var(--financee-muted);
   font-size: 0.8rem;
 }
 
@@ -310,32 +389,38 @@
   flex-shrink: 0;
 }
 
-.fynixTable {
+.fynixTable,
+.financeeTable {
   width: 100%;
   border-collapse: collapse;
   font-size: 0.88rem;
 }
 
 .fynixTable th,
-.fynixTable td {
-  border-bottom: 1px solid var(--fynix-border);
+.fynixTable td,
+.financeeTable th,
+.financeeTable td {
+  border-bottom: 1px solid var(--financee-border);
   padding: 12px 0;
   text-align: left;
   vertical-align: middle;
 }
 
-.fynixTable th {
-  color: var(--fynix-muted);
+.fynixTable th,
+.financeeTable th {
+  color: var(--financee-muted);
   font-size: 0.74rem;
   font-weight: 700;
   text-transform: uppercase;
 }
 
-.fynixTable tbody tr:hover {
-  background: color-mix(in srgb, var(--fynix-hover) 60%, transparent);
+.fynixTable tbody tr:hover,
+.financeeTable tbody tr:hover {
+  background: color-mix(in srgb, var(--financee-hover) 60%, transparent);
 }
 
-.fynixTable tr:last-child td {
+.fynixTable tr:last-child td,
+.financeeTable tr:last-child td {
   border-bottom: 0;
 }
 
@@ -346,12 +431,12 @@
 .txSub {
   display: block;
   margin-top: 2px;
-  color: var(--fynix-muted);
+  color: var(--financee-muted);
   font-size: 0.76rem;
 }
 
 .empty {
-  color: var(--fynix-muted);
+  color: var(--financee-muted);
   font-size: 0.86rem;
   padding: 8px 0;
 }
@@ -370,9 +455,9 @@
   gap: 12px;
   align-items: start;
   padding: 12px 14px;
-  border: 1px solid var(--fynix-border);
-  border-radius: var(--fynix-radius-md);
-  background: color-mix(in srgb, var(--fynix-surface) 92%, var(--fynix-accent) 8%);
+  border: 1px solid var(--financee-border);
+  border-radius: var(--financee-radius-md);
+  background: color-mix(in srgb, var(--financee-surface) 92%, var(--financee-accent) 8%);
 }
 
 .workflowContent {
@@ -382,7 +467,7 @@
 }
 
 .workflowContent span {
-  color: var(--fynix-muted);
+  color: var(--financee-muted);
   font-size: 0.82rem;
 }
 
@@ -393,12 +478,12 @@
 }
 
 .workflowIconDone {
-  color: var(--fynix-accent);
+  color: var(--financee-accent);
   flex-shrink: 0;
 }
 
 .workflowIconPending {
-  color: var(--fynix-muted);
+  color: var(--financee-muted);
   flex-shrink: 0;
 }
 
@@ -410,7 +495,7 @@
 
 .workflowAvailableLabel,
 .workflowAvailableHint {
-  color: var(--fynix-muted);
+  color: var(--financee-muted);
   font-size: 0.76rem;
 }
 

@@ -7,12 +7,13 @@ import {
   SelectValue,
 } from "@/components/atoms/select";
 import { getCategoryIcon } from "@/lib/category-icons";
+import { colorGradientStyle, resolveColorGradient } from "@/lib/color-gradient";
 import type { Cartao, Categoria } from "@/types/domain";
 
 function CardOptionLabel({ color, name }: { color: string; name: string }) {
   return (
     <span className="inline-flex items-center gap-2">
-      <span className="size-2 shrink-0 rounded-full" style={{ backgroundColor: color }} />
+      <span className="size-2 shrink-0 rounded-full" style={colorGradientStyle(color)} />
       <span>{name}</span>
     </span>
   );
@@ -25,7 +26,7 @@ function CategoryOptionLabel({ category }: { category: Categoria }) {
     <span className="inline-flex items-center gap-2">
       <span
         className="inline-flex size-5 shrink-0 items-center justify-center rounded-full text-white"
-        style={{ backgroundColor: category.cor ?? "var(--primary)" }}
+        style={{ backgroundImage: resolveColorGradient(category.cor) }}
       >
         <Icon size={12} />
       </span>

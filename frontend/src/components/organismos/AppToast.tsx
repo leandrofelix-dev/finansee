@@ -32,16 +32,23 @@ function ToastCard({
   const Icon = toastIcons[type];
 
   return (
-    <div className={`fynixToast fynixToast--${type} ${toastInstance.visible ? "fynixToast--visible" : ""}`}>
-      <div className="fynixToast__icon">
-        <Icon className={type === "loading" ? "fynixToast__spinner" : ""} size={18} />
+    <div className={`financeeToast financeeToast--${type} ${toastInstance.visible ? "financeeToast--visible" : ""}`}>
+      <div className="financeeToast__icon">
+        <Icon className={type === "loading" ? "financeeToast__spinner" : ""} size={18} />
       </div>
-      <div className="fynixToast__content">
+      <div className="financeeToast__content">
         <strong>{title}</strong>
         {description ? <span>{description}</span> : null}
       </div>
       {type !== "loading" ? (
-        <Button aria-label="Fechar notificação" className="fynixToast__close" onClick={() => toast.dismiss(toastInstance.id)} size="icon" type="button" variant="secondary">
+        <Button
+          aria-label="Fechar notificação"
+          className="financeeToast__close"
+          onClick={() => toast.dismiss(toastInstance.id)}
+          size="icon"
+          type="button"
+          variant="ghost"
+        >
           <X size={14} />
         </Button>
       ) : null}
@@ -77,7 +84,7 @@ export function AppToaster() {
       gutter={10}
       position="top-right"
       toastOptions={{
-        className: "fynixToastHost",
+        className: "financeeToastHost",
       }}
     />
   );

@@ -4,7 +4,8 @@ export const PAGE_SIZE_OPTIONS = [5, 10, 25, 50, 100] as const;
 
 export type PageSizeOption = (typeof PAGE_SIZE_OPTIONS)[number];
 
-const PAGE_SIZE_STORAGE_KEY = "fynix-page-size";
+const PAGE_SIZE_STORAGE_KEY = "financee-page-size";
+const LEGACY_PAGE_SIZE_KEY = "fynix-page-size";
 
 function isValidPageSize(value: unknown): value is PageSizeOption {
   return typeof value === "number" && PAGE_SIZE_OPTIONS.includes(value as PageSizeOption);
@@ -16,7 +17,10 @@ export function readStoredPageSize(screenKey: string, fallback: number = DEFAULT
   }
 
   try {
-    const raw = window.localStorage.getItem(PAGE_SIZE_STORAGE_KEY);
+    let raw = window.localStorage.getItem(PAGE_SIZE_STORAGE_KEY);
+    if (!raw) {
+      raw = window.localStorage.getItem(LEGACY_PAGE_SIZE_KEY);
+    }
     if (!raw) {
       return fallback;
     }

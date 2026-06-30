@@ -22,6 +22,7 @@ export function rootLinks(): Record<string, ReturnType<typeof link>> {
     comprasParceladas: link(apiPath("/installments")),
     faturas: link(apiPath("/invoices")),
     dividas: link(apiPath("/debts")),
+    posicoesPatrimoniais: link(apiPath("/patrimony")),
     dashboard: link(apiPath("/dashboard")),
     calendar: link(apiPath("/calendar")),
     projections: link(apiPath("/projections")),
@@ -148,6 +149,10 @@ export function debtLinks(id?: string, pago = false): Record<string, ReturnType<
   return links;
 }
 
+export function patrimonyLinks(id?: string): Record<string, ReturnType<typeof link>> {
+  return crudLinks("/patrimony", id);
+}
+
 export function searchResultLinks(resource: string, id: string) {
   const map: Record<string, string> = {
     movimentacoes: `/transactions/${id}`,
@@ -167,6 +172,8 @@ export function searchResultLinks(resource: string, id: string) {
     invoices: `/invoices/${id}`,
     dividas: `/debts/${id}`,
     debts: `/debts/${id}`,
+    posicoesPatrimoniais: `/patrimony/${id}`,
+    patrimony: `/patrimony/${id}`,
   };
   const path = map[resource];
   return path ? { self: link(apiPath(path)) } : { self: link(apiPath("")) };

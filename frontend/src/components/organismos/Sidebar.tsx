@@ -1,7 +1,8 @@
 import { Link } from "react-router-dom";
 import { useState, type ComponentType, type ReactNode } from "react";
 import { useLocation } from "react-router-dom";
-import { ChevronDown, Leaf } from "lucide-react";
+import { ChevronDown } from "lucide-react";
+import { FinanceeLogo } from "@/components/atoms/FinanceeLogo";
 import { Separator } from "@/components/atoms/separator";
 import {
   incomeLinks,
@@ -14,7 +15,7 @@ import {
 import { cn } from "@/lib/utils";
 
 const navItemClassName =
-  "flex items-center gap-2 rounded-md px-3 py-2 text-sm font-medium leading-5 transition-colors [&_svg]:shrink-0";
+  "flex items-center gap-2 rounded-full px-3 py-2.5 text-sm font-medium leading-5 transition-colors [&_svg]:shrink-0";
 
 function NavItemLabel({ children }: { children: ReactNode }) {
   return <span className="min-w-0 truncate">{children}</span>;
@@ -22,8 +23,8 @@ function NavItemLabel({ children }: { children: ReactNode }) {
 
 function navItemStateClassName(isActive: boolean) {
   return isActive
-    ? "bg-accent text-accent-foreground"
-    : "text-muted-foreground hover:bg-muted hover:text-foreground";
+    ? "bg-[image:var(--financee-gradient)] text-white [&_svg]:text-white"
+    : "text-muted-foreground hover:bg-[var(--financee-surface-elevated)] hover:text-foreground";
 }
 
 function NavLink({
@@ -87,7 +88,7 @@ function NavSection({
         <ChevronDown className={cn("ml-auto transition-transform", open && "rotate-180")} size={15} />
       </button>
       {open ? (
-        <div className="ml-3 grid gap-1 border-l border-border pl-3">
+        <div className="ml-3 grid gap-1 border-l border-[var(--financee-border)] pl-3">
           {links.map((link) => (
             <NavLink key={link.href} {...link} pathname={pathname} />
           ))}
@@ -109,20 +110,14 @@ export function Sidebar() {
   }
 
   return (
-    <aside className="sticky top-4 hidden h-[calc(100vh-2rem)] w-64 shrink-0 rounded-2xl border border-border bg-card shadow-sm md:block">
-      <div className="flex h-full flex-col gap-4 p-4">
-        <div className="flex items-center gap-3 pb-2">
-          <div className="grid size-8 place-items-center rounded-md bg-primary text-primary-foreground shadow-sm">
-            <Leaf size={18} />
-          </div>
-          <div>
-            <div className="text-sm font-bold tracking-tight text-foreground">Finanças</div>
-            <div className="text-xs text-muted-foreground">Conta pessoal</div>
-          </div>
+    <aside className="sticky top-4 hidden h-[calc(100vh-2rem)] w-64 shrink-0 md:block">
+      <div className="flex h-full flex-col gap-5 p-2">
+        <div className="px-2 pb-1">
+          <FinanceeLogo size="xl" />
         </div>
 
-        <nav className="grid gap-2 overflow-y-auto pr-1" aria-label="Navegação principal">
-          <div className="grid gap-1">
+        <nav className="grid gap-1 overflow-y-auto pr-1" aria-label="Navegação principal">
+          <div className="grid gap-0.5">
             {mainLinks.map((link) => (
               <NavLink key={link.href} {...link} pathname={pathname} />
             ))}
@@ -130,7 +125,7 @@ export function Sidebar() {
 
           <NavLink {...timelineLink} pathname={pathname} />
 
-          <Separator className="my-1" />
+          <Separator className="my-2 bg-[var(--financee-border)]" />
 
           <NavLink {...incomeLinks[0]} pathname={pathname} />
 

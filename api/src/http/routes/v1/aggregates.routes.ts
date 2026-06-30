@@ -6,6 +6,7 @@ import {
   getFinancialSnapshot,
   getMonthlyCashflow,
 } from "../../../domain/finance/index.js";
+import { getPatrimonyTotals } from "../../../domain/patrimony/patrimony.js";
 import { prisma } from "../../../infrastructure/prisma/client.js";
 import { apiPath, defaultMeta, rootLinks, searchResultLinks } from "../../hateoas/resources.js";
 import { link, resourceResponse } from "../../hateoas/types.js";
@@ -20,14 +21,15 @@ aggregatesRouter.get(
   "/dashboard",
   requireAuth,
   asyncHandler(async (req, res) => {
-    const [snapshot, monthlyCashflow] = await Promise.all([
+    const [snapshot, monthlyCashflow, patrimonyTotals] = await Promise.all([
       getFinancialSnapshot(req.user!.id),
       getMonthlyCashflow(req.user!.id),
+      getPatrimonyTotals(req.user!.id),
     ]);
 
     res.json(
       resourceResponse(
-        serialize(presentDashboard(snapshot, monthlyCashflow)),
+        serialize(presentDashboard(snapshot, monthlyCashflow, patrimonyTotals)),
         {
           self: link(apiPath("/dashboard")),
           calendar: link(apiPath("/calendar")),

@@ -42,7 +42,7 @@ export function LoginPage() {
 
   return (
     <AuthShell>
-      <Card className="w-full max-w-md border-border shadow-[var(--shadow-card)]">
+      <Card className="w-full max-w-md border-0 bg-[var(--financee-surface)]">
         <CardHeader>
           <p className="text-[0.76rem] font-bold uppercase tracking-[0.1em] text-muted-foreground">Acesso</p>
           <CardTitle className="text-[clamp(1.5rem,3vw,2rem)] font-extrabold tracking-[-0.03em]">Entrar</CardTitle>

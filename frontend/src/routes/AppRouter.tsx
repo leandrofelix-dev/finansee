@@ -13,6 +13,7 @@ import {
   InstallmentsPage,
   InstallmentsTimelinePage,
   InvoicesPage,
+  PatrimonyPage,
   ProjectionsPage,
   TransactionsPage,
 } from "@/pages/DashboardPages";
@@ -42,6 +43,7 @@ export function AppRouter() {
           <Route path="/debts" element={<DebtsPage />} />
           <Route path="/calendar" element={<CalendarPage />} />
           <Route path="/projections" element={<ProjectionsPage />} />
+          <Route path="/patrimony" element={<PatrimonyPage />} />
           <Route path="/profile" element={<ProfilePage />} />
         </Route>
 

@@ -25,23 +25,23 @@
 }
 
 .triggerPending {
-  border-color: color-mix(in srgb, rgb(240, 179, 45) 42%, var(--fynix-warning));
-  background: var(--fynix-warning);
-  color: var(--fynix-warning-fg);
+  border-color: color-mix(in srgb, var(--financee-warning) 55%, transparent);
+  background: var(--financee-surface-elevated);
+  color: var(--financee-warning);
 }
 
 .triggerPaid {
-  border-color: color-mix(in srgb, var(--fynix-success) 80%, var(--fynix-accent));
-  background: var(--fynix-success);
-  color: var(--fynix-success-fg);
+  border-color: color-mix(in srgb, var(--financee-success) 55%, transparent);
+  background: var(--financee-surface-elevated);
+  color: var(--financee-success);
 }
 
 .triggerIconPending {
-  color: rgb(240, 179, 45);
+  color: var(--financee-warning);
 }
 
 .triggerIconPaid {
-  color: rgb(38, 253, 192);
+  color: var(--financee-success);
 }
 
 .chevron {
@@ -49,9 +49,9 @@
 }
 
 .optionIconPending {
-  color: rgb(245, 196, 86);
+  color: var(--financee-warning);
 }
 
 .optionIconPaid {
-  color: rgb(38, 253, 192);
+  color: var(--financee-success);
 }

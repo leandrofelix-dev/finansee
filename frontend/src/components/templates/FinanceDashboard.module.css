@@ -31,9 +31,9 @@
 .panel {
   min-width: 0;
   overflow: hidden;
-  border: 1px solid var(--fynix-border);
-  border-radius: var(--fynix-radius-lg);
-  background: var(--fynix-surface);
+  border: 1px solid var(--financee-border);
+  border-radius: var(--financee-radius-lg);
+  background: var(--financee-surface);
   box-shadow: var(--shadow-card);
 }
 
@@ -42,7 +42,7 @@
   justify-content: space-between;
   gap: 12px;
   align-items: center;
-  border-bottom: 1px solid var(--fynix-border);
+  border-bottom: 1px solid var(--financee-border);
   padding: 16px 20px;
 }
 
@@ -53,7 +53,7 @@
 }
 
 .panelMeta {
-  color: var(--fynix-muted);
+  color: var(--financee-muted);
   font-size: 0.8rem;
 }
 
@@ -77,16 +77,16 @@
 }
 
 .formScreenBody > .form {
-  border-color: color-mix(in srgb, var(--fynix-border) 78%, var(--fynix-surface));
-  background: linear-gradient(180deg, var(--fynix-surface), var(--fynix-bg));
+  border-color: color-mix(in srgb, var(--financee-border) 78%, var(--financee-surface));
+  background: linear-gradient(180deg, var(--financee-surface), var(--financee-bg));
   padding: 18px;
 }
 
 .searchPanel {
   display: grid;
   gap: 12px;
-  border-bottom: 1px solid var(--fynix-border);
-  background: color-mix(in srgb, var(--fynix-hover) 42%, var(--fynix-surface));
+  border-bottom: 1px solid var(--financee-border);
+  background: color-mix(in srgb, var(--financee-hover) 42%, var(--financee-surface));
   padding: 16px 20px 18px;
 }
 
@@ -100,7 +100,7 @@
 
 .searchPanelTitle {
   margin: 0;
-  color: var(--fynix-text);
+  color: var(--financee-text);
   font-size: 0.86rem;
   font-weight: 750;
 }
@@ -128,12 +128,12 @@
   display: flex;
   justify-content: space-between;
   gap: 12px;
-  color: var(--fynix-muted);
+  color: var(--financee-muted);
   font-size: 0.86rem;
 }
 
 .categoryHint {
-  color: var(--fynix-muted);
+  color: var(--financee-muted);
   font-size: 0.78rem;
 }
 
@@ -141,7 +141,7 @@
   overflow: hidden;
   height: 9px;
   border-radius: 999px;
-  background: var(--fynix-hover);
+  background: var(--financee-hover);
 }
 
 .barFill {
@@ -152,9 +152,9 @@
 .form {
   display: grid;
   gap: 10px;
-  border: 1px solid var(--fynix-border);
-  border-radius: var(--fynix-radius);
-  background: var(--fynix-bg);
+  border: 1px solid var(--financee-border);
+  border-radius: var(--financee-radius);
+  background: var(--financee-bg);
   padding: 14px;
 }
 
@@ -166,7 +166,7 @@
 .field {
   display: grid;
   gap: 6px;
-  color: var(--fynix-muted);
+  color: var(--financee-muted);
   font-size: 0.78rem;
   font-weight: 650;
 }
@@ -184,17 +184,17 @@
 .input,
 .select {
   width: 100%;
-  border: 1px solid var(--fynix-border);
+  border: 1px solid var(--financee-border);
   border-radius: 10px;
-  background: var(--fynix-surface);
-  color: var(--fynix-text);
+  background: var(--financee-surface);
+  color: var(--financee-text);
   padding: 10px 11px;
 }
 
 .input:focus,
 .select:focus {
-  border-color: var(--fynix-accent);
-  outline: 2px solid color-mix(in srgb, var(--fynix-accent) 25%, transparent);
+  border-color: var(--financee-accent);
+  outline: 2px solid color-mix(in srgb, var(--financee-accent) 25%, transparent);
   outline-offset: 0;
 }
 
@@ -207,7 +207,7 @@
 .inputSuffix {
   position: absolute;
   top: 50%;
-  color: var(--fynix-muted);
+  color: var(--financee-muted);
   font-size: 0.82rem;
   font-weight: 700;
   pointer-events: none;
@@ -233,8 +233,8 @@
 .variationInlinePreview {
   margin-top: -4px;
   border-radius: 999px;
-  background: var(--fynix-hover);
-  color: var(--fynix-muted);
+  background: var(--financee-hover);
+  color: var(--financee-muted);
   font-size: 0.74rem;
   font-weight: 600;
   padding: 6px 10px;
@@ -251,10 +251,10 @@
   align-items: center;
   gap: 10px;
   overflow: hidden;
-  border: 1px solid var(--fynix-border);
+  border: 1px solid var(--financee-border);
   border-radius: 12px;
-  background: var(--fynix-surface);
-  color: var(--fynix-text);
+  background: var(--financee-surface);
+  color: var(--financee-text);
   cursor: pointer;
   font-size: 0.86rem;
   font-weight: 700;
@@ -262,8 +262,8 @@
 }
 
 .colorPreview:hover {
-  border-color: var(--fynix-accent);
-  background: var(--fynix-hover);
+  border-color: var(--financee-accent);
+  background: var(--financee-hover);
 }
 
 .colorPreviewSwatch {
@@ -271,9 +271,9 @@
   height: 28px;
   width: 28px;
   flex: 0 0 auto;
-  border: 2px solid var(--fynix-surface);
+  border: 2px solid var(--financee-surface);
   border-radius: 9px;
-  box-shadow: 0 0 0 1px var(--fynix-border);
+  box-shadow: 0 0 0 1px var(--financee-border);
 }
 
 .nativeColorInput {
@@ -291,15 +291,15 @@
 
 .colorSwatch {
   height: 32px;
-  border: 2px solid var(--fynix-surface);
+  border: 2px solid var(--financee-surface);
   border-radius: 10px;
-  box-shadow: 0 0 0 1px var(--fynix-border);
+  box-shadow: 0 0 0 1px var(--financee-border);
   cursor: pointer;
 }
 
 .colorSwatch:hover,
 .colorSwatchActive {
-  box-shadow: 0 0 0 2px var(--fynix-accent);
+  box-shadow: 0 0 0 2px var(--financee-accent);
   transform: translateY(-1px);
 }
 
@@ -313,10 +313,10 @@
   display: inline-grid;
   aspect-ratio: 1;
   place-items: center;
-  border: 1px solid var(--fynix-border);
+  border: 1px solid var(--financee-border);
   border-radius: 12px;
-  background: var(--fynix-surface);
-  color: var(--fynix-muted);
+  background: var(--financee-surface);
+  color: var(--financee-muted);
   cursor: pointer;
   padding: 0;
   transition: background 160ms ease, border-color 160ms ease, color 160ms ease, transform 160ms ease;
@@ -328,9 +328,9 @@
 
 .iconOption:hover,
 .iconOptionActive {
-  border-color: color-mix(in srgb, var(--fynix-accent) 70%, var(--fynix-border));
-  background: var(--fynix-accent-muted);
-  color: var(--fynix-accent-dark);
+  border-color: color-mix(in srgb, var(--financee-accent) 70%, var(--financee-border));
+  background: var(--financee-accent-muted);
+  color: var(--financee-accent-dark);
   transform: translateY(-1px);
 }
 
@@ -338,9 +338,9 @@
   display: flex;
   align-items: center;
   gap: 12px;
-  border: 1px solid var(--fynix-border);
+  border: 1px solid var(--financee-border);
   border-radius: 14px;
-  background: linear-gradient(145deg, var(--fynix-surface), var(--fynix-bg));
+  background: linear-gradient(145deg, var(--financee-surface), var(--financee-bg));
   padding: 12px;
 }
 
@@ -349,7 +349,7 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  color: var(--fynix-surface);
+  color: var(--financee-surface);
   line-height: 0;
 }
 
@@ -358,7 +358,7 @@
   height: 42px;
   width: 42px;
   border-radius: 14px;
-  box-shadow: 0 10px 22px color-mix(in srgb, var(--fynix-text) 12%, transparent);
+  box-shadow: 0 10px 22px color-mix(in srgb, var(--financee-text) 12%, transparent);
 }
 
 .categoryPreviewIcon svg,
@@ -372,12 +372,12 @@
 }
 
 .categoryPreviewCard strong {
-  color: var(--fynix-text);
+  color: var(--financee-text);
   font-size: 0.92rem;
 }
 
 .categoryPreviewCard div > span {
-  color: var(--fynix-muted);
+  color: var(--financee-muted);
   font-size: 0.76rem;
   margin-top: 2px;
 }
@@ -385,29 +385,29 @@
 .button {
   border: 0;
   border-radius: 10px;
-  background: var(--fynix-accent);
-  color: var(--fynix-surface);
+  background: var(--financee-accent);
+  color: var(--financee-surface);
   font-weight: 700;
   padding: 10px 14px;
 }
 
 .button:hover {
-  background: var(--fynix-accent-dark);
+  background: var(--financee-accent-dark);
 }
 
 .secondaryButton,
 .dangerButton {
-  border: 1px solid var(--fynix-border);
+  border: 1px solid var(--financee-border);
   border-radius: 10px;
-  background: var(--fynix-surface);
-  color: var(--fynix-text);
+  background: var(--financee-surface);
+  color: var(--financee-text);
   font-weight: 650;
   padding: 8px 12px;
 }
 
 .dangerButton {
-  color: var(--fynix-danger-fg);
-  border-color: color-mix(in srgb, var(--fynix-danger) 75%, var(--fynix-border));
+  color: var(--financee-danger-fg);
+  border-color: color-mix(in srgb, var(--financee-danger) 75%, var(--financee-border));
 }
 
 .backButton {
@@ -415,17 +415,17 @@
   height: 38px;
   width: 38px;
   place-items: center;
-  border: 1px solid var(--fynix-border);
+  border: 1px solid var(--financee-border);
   border-radius: 10px;
-  background: var(--fynix-surface);
-  color: var(--fynix-text);
+  background: var(--financee-surface);
+  color: var(--financee-text);
   padding: 0;
 }
 
 .backButton:hover {
-  border-color: color-mix(in srgb, var(--fynix-accent) 35%, var(--fynix-border));
-  background: var(--fynix-accent-muted);
-  color: var(--fynix-accent-dark);
+  border-color: color-mix(in srgb, var(--financee-accent) 35%, var(--financee-border));
+  background: var(--financee-accent-muted);
+  color: var(--financee-accent-dark);
 }
 
 .iconButton {
@@ -433,29 +433,29 @@
   height: 34px;
   width: 34px;
   place-items: center;
-  border: 1px solid var(--fynix-border);
+  border: 1px solid var(--financee-border);
   border-radius: 10px;
-  background: var(--fynix-surface);
-  color: var(--fynix-muted);
+  background: var(--financee-surface);
+  color: var(--financee-muted);
   padding: 0;
   transition: background 160ms ease, border-color 160ms ease, color 160ms ease, transform 160ms ease;
 }
 
 .iconButton:hover {
-  border-color: color-mix(in srgb, var(--fynix-accent) 35%, var(--fynix-border));
-  background: var(--fynix-accent-muted);
-  color: var(--fynix-accent-dark);
+  border-color: color-mix(in srgb, var(--financee-accent) 35%, var(--financee-border));
+  background: var(--financee-accent-muted);
+  color: var(--financee-accent-dark);
   transform: translateY(-1px);
 }
 
 .iconButtonDanger {
-  color: var(--fynix-danger-fg);
+  color: var(--financee-danger-fg);
 }
 
 .iconButtonDanger:hover {
-  border-color: color-mix(in srgb, var(--fynix-danger) 75%, var(--fynix-border));
-  background: var(--fynix-danger);
-  color: var(--fynix-danger-fg);
+  border-color: color-mix(in srgb, var(--financee-danger) 75%, var(--financee-border));
+  background: var(--financee-danger);
+  color: var(--financee-danger-fg);
 }
 
 .fixedExpensesTotal {
@@ -464,20 +464,20 @@
   align-items: center;
   gap: 12px;
   margin-top: 12px;
-  border: 1px solid var(--fynix-border);
-  border-radius: var(--fynix-radius-lg);
-  background: color-mix(in srgb, var(--fynix-muted) 8%, var(--fynix-surface));
+  border: 1px solid var(--financee-border);
+  border-radius: var(--financee-radius-lg);
+  background: color-mix(in srgb, var(--financee-muted) 8%, var(--financee-surface));
   padding: 14px 16px;
 }
 
 .fixedExpensesTotalLabel {
-  color: var(--fynix-muted);
+  color: var(--financee-muted);
   font-size: 0.88rem;
   font-weight: 600;
 }
 
 .fixedExpensesTotalValue {
-  color: var(--fynix-danger, hsl(var(--destructive)));
+  color: var(--financee-danger, hsl(var(--destructive)));
   font-size: 1.1rem;
   font-weight: 800;
   letter-spacing: -0.03em;
@@ -488,14 +488,14 @@
   display: grid;
   gap: 10px;
   margin-top: 12px;
-  border: 1px solid var(--fynix-border);
-  border-radius: var(--fynix-radius-lg);
-  background: color-mix(in srgb, var(--fynix-muted) 8%, var(--fynix-surface));
+  border: 1px solid var(--financee-border);
+  border-radius: var(--financee-radius-lg);
+  background: color-mix(in srgb, var(--financee-muted) 8%, var(--financee-surface));
   padding: 14px 16px;
 }
 
 .installmentsSummaryMeta {
-  color: var(--fynix-muted);
+  color: var(--financee-muted);
   font-size: 0.82rem;
   font-weight: 600;
 }
@@ -512,7 +512,7 @@
 }
 
 .installmentsSummaryLabel {
-  color: var(--fynix-muted);
+  color: var(--financee-muted);
   font-size: 0.82rem;
   font-weight: 600;
 }
@@ -531,19 +531,19 @@
   justify-content: space-between;
   gap: 12px;
   padding: 12px 16px;
-  border: 1px solid var(--fynix-border);
-  border-radius: var(--fynix-radius-lg);
-  background: color-mix(in srgb, var(--fynix-muted) 6%, var(--fynix-surface));
+  border: 1px solid var(--financee-border);
+  border-radius: var(--financee-radius-lg);
+  background: color-mix(in srgb, var(--financee-muted) 6%, var(--financee-surface));
 }
 
 .installmentsToolbarHint {
   margin: 0;
-  color: var(--fynix-muted);
+  color: var(--financee-muted);
   font-size: 0.88rem;
 }
 
 .installmentsTimelineLink {
-  color: var(--fynix-accent);
+  color: var(--financee-accent);
   font-size: 0.88rem;
   font-weight: 650;
   text-decoration: none;
@@ -579,18 +579,18 @@
 
 .table th,
 .table td {
-  border-bottom: 1px solid var(--fynix-border);
+  border-bottom: 1px solid var(--financee-border);
   padding: 11px 0;
   text-align: left;
   vertical-align: top;
 }
 
 .table tbody tr:nth-child(even) {
-  background: color-mix(in srgb, var(--fynix-hover) 50%, transparent);
+  background: color-mix(in srgb, var(--financee-hover) 50%, transparent);
 }
 
 .table th {
-  color: var(--fynix-muted);
+  color: var(--financee-muted);
   font-size: 0.74rem;
   font-weight: 700;
   text-transform: uppercase;
@@ -603,7 +603,7 @@
 }
 
 .thLabel svg {
-  color: var(--fynix-accent-dark);
+  color: var(--financee-accent-dark);
   stroke-width: 2.2;
 }
 
@@ -614,7 +614,7 @@
 .table small {
   display: block;
   margin-top: 3px;
-  color: var(--fynix-muted);
+  color: var(--financee-muted);
   font-size: 0.76rem;
 }
 
@@ -622,8 +622,8 @@
   display: inline-flex;
   align-items: center;
   border-radius: 999px;
-  background: var(--fynix-hover);
-  color: var(--fynix-muted);
+  background: var(--financee-hover);
+  color: var(--financee-muted);
   font-size: 0.76rem;
   font-weight: 600;
   padding: 4px 8px;
@@ -645,12 +645,12 @@
 
 .installmentProgressCount {
   font-weight: 650;
-  color: var(--fynix-text);
+  color: var(--financee-text);
   font-variant-numeric: tabular-nums;
 }
 
 .installmentProgressRemaining {
-  color: var(--fynix-muted);
+  color: var(--financee-muted);
   font-size: 0.74rem;
   white-space: nowrap;
 }
@@ -659,13 +659,13 @@
   height: 5px;
   overflow: hidden;
   border-radius: 999px;
-  background: color-mix(in srgb, var(--fynix-border) 65%, transparent);
+  background: color-mix(in srgb, var(--financee-border) 65%, transparent);
 }
 
 .installmentProgressFill {
   height: 100%;
   border-radius: inherit;
-  background: linear-gradient(90deg, var(--fynix-accent), var(--fynix-accent-dark));
+  background: linear-gradient(90deg, var(--financee-accent), var(--financee-accent-dark));
 }
 
 .incomeExpandTitle {
@@ -680,12 +680,12 @@
   border: 0;
   background: transparent;
   padding: 0;
-  color: var(--fynix-muted);
+  color: var(--financee-muted);
   cursor: pointer;
 }
 
 .incomeExpandBtn:hover {
-  color: var(--fynix-accent-dark);
+  color: var(--financee-accent-dark);
 }
 
 .incomeInstallmentRowPaid {
@@ -693,7 +693,7 @@
 }
 
 .incomeInstallmentRowPaid td {
-  color: var(--fynix-muted);
+  color: var(--financee-muted);
 }
 
 .incomeInstallmentCell {
@@ -707,16 +707,16 @@
 }
 
 .incomeInstallmentPaidIcon {
-  color: var(--fynix-success-fg);
+  color: var(--financee-success-fg);
   flex-shrink: 0;
 }
 
 .incomeInstallmentSummary {
-  background: color-mix(in srgb, var(--fynix-muted) 6%, transparent);
+  background: color-mix(in srgb, var(--financee-muted) 6%, transparent);
 }
 
 .incomeInstallmentSummary td {
-  border-top: 1px dashed color-mix(in srgb, var(--fynix-border) 80%, transparent);
+  border-top: 1px dashed color-mix(in srgb, var(--financee-border) 80%, transparent);
 }
 
 .incomeInstallmentStatusPaid,
@@ -730,13 +730,13 @@
 }
 
 .incomeInstallmentStatusPaid {
-  background: color-mix(in srgb, var(--fynix-muted) 14%, transparent);
-  color: var(--fynix-muted);
+  background: color-mix(in srgb, var(--financee-muted) 14%, transparent);
+  color: var(--financee-muted);
 }
 
 .incomeInstallmentStatusPending {
-  background: color-mix(in srgb, var(--fynix-accent) 12%, transparent);
-  color: var(--fynix-accent-dark);
+  background: color-mix(in srgb, var(--financee-accent) 12%, transparent);
+  color: var(--financee-accent-dark);
 }
 
 .recurrenceTag,
@@ -745,8 +745,8 @@
   align-items: center;
   gap: 6px;
   border-radius: 999px;
-  background: var(--fynix-hover);
-  color: var(--fynix-muted);
+  background: var(--financee-hover);
+  color: var(--financee-muted);
   font-size: 0.78rem;
   font-weight: 650;
   line-height: 1;
@@ -767,7 +767,7 @@
   display: inline-flex;
   align-items: center;
   gap: 9px;
-  color: var(--fynix-text);
+  color: var(--financee-text);
   font-weight: 650;
 }
 
@@ -776,21 +776,21 @@
   width: 28px;
   flex: 0 0 auto;
   border-radius: 10px;
-  box-shadow: 0 0 0 1px color-mix(in srgb, var(--fynix-border) 70%, transparent);
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--financee-border) 70%, transparent);
 }
 
 .positive {
-  color: var(--fynix-accent-dark);
+  color: var(--financee-accent-dark);
   font-weight: 600;
 }
 
 .negative {
-  color: var(--fynix-danger-fg);
+  color: var(--financee-danger-fg);
   font-weight: 600;
 }
 
 .empty {
-  color: var(--fynix-muted);
+  color: var(--financee-muted);
   padding: 12px 0;
 }
 

@@ -29,23 +29,38 @@ export function CashflowChart({ data }: CashflowChartProps) {
   return (
     <div className={styles.chartWrap}>
       <ResponsiveContainer height="100%" width="100%">
-        <BarChart barGap={4} data={data} margin={{ top: 8, right: 8, left: 0, bottom: 0 }}>
-          <CartesianGrid stroke="var(--fynix-border)" strokeDasharray="3 3" vertical={false} />
-          <XAxis axisLine={false} dataKey="mes" tick={{ fill: "var(--fynix-muted)", fontSize: 12 }} tickLine={false} />
+        <BarChart barGap={6} data={data} margin={{ top: 8, right: 8, left: 0, bottom: 0 }}>
+          <defs>
+            <linearGradient id="financeeIncomeGradient" x1="0" x2="0" y1="0" y2="1">
+              <stop offset="0%" stopColor="var(--financee-gradient-start)" />
+              <stop offset="100%" stopColor="color-mix(in srgb, var(--financee-gradient-start) 55%, #000000)" />
+            </linearGradient>
+            <linearGradient id="financeeExpenseGradient" x1="0" x2="0" y1="0" y2="1">
+              <stop offset="0%" stopColor="var(--financee-gradient-end)" />
+              <stop offset="100%" stopColor="color-mix(in srgb, var(--financee-gradient-end) 55%, #000000)" />
+            </linearGradient>
+          </defs>
+          <CartesianGrid stroke="var(--financee-border)" strokeDasharray="3 3" vertical={false} />
+          <XAxis axisLine={false} dataKey="mes" tick={{ fill: "var(--financee-muted)", fontSize: 12 }} tickLine={false} />
           <YAxis
             axisLine={false}
-            tick={{ fill: "var(--fynix-muted)", fontSize: 12 }}
+            tick={{ fill: "var(--financee-muted)", fontSize: 12 }}
             tickFormatter={(value) => formatCurrency(value).replace("R$", "R$ ")}
             tickLine={false}
             width={72}
           />
           <Tooltip
             formatter={(value) => formatCurrency(Number(value ?? 0))}
-            labelStyle={{ color: "var(--fynix-text)", fontWeight: 600 }}
+            labelStyle={{ color: "var(--financee-text)", fontWeight: 600 }}
+            contentStyle={{
+              background: "var(--financee-surface-elevated)",
+              border: "1px solid var(--financee-border)",
+              borderRadius: "12px",
+            }}
           />
           <Legend />
-          <Bar dataKey="entrada" fill="var(--fynix-chart-income)" name="Entradas" radius={[6, 6, 0, 0]} />
-          <Bar dataKey="saida" fill="var(--fynix-chart-expense)" name="Saídas" radius={[6, 6, 0, 0]} />
+          <Bar dataKey="entrada" fill="url(#financeeIncomeGradient)" name="Entradas" radius={[999, 999, 0, 0]} />
+          <Bar dataKey="saida" fill="url(#financeeExpenseGradient)" name="Saídas" radius={[999, 999, 0, 0]} />
         </BarChart>
       </ResponsiveContainer>
     </div>

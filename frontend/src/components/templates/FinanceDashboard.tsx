@@ -797,7 +797,9 @@ export function FinanceDashboard({ initialTab = "overview" }: { initialTab?: Tab
             balance={totals.saldoAtual}
             onDeposit={() => navigateToTab("incomes")}
             onSend={() => navigateToTab("transactions")}
+            otherInvestmentsAmount={totals.outrosInvestimentos ?? 0}
             projectedMonthEnd={totals.saldoFimMes}
+            reserveAmount={totals.reservaEmergencia ?? 0}
           />
           <MetricCards
             expense={totals.saidasAteHoje}

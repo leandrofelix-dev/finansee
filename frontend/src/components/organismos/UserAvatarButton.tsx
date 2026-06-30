@@ -41,7 +41,7 @@ export function UserAvatarButton({ className }: UserAvatarButtonProps) {
   };
 
   const avatarClass = cn(
-    "grid size-9 shrink-0 place-items-center overflow-hidden rounded-full border border-border bg-accent text-sm font-semibold text-accent-foreground transition-colors hover:bg-accent/80 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2",
+    "grid size-10 shrink-0 place-items-center overflow-hidden rounded-full bg-[var(--financee-surface-elevated)] text-sm font-semibold text-foreground transition-colors hover:bg-[color-mix(in_srgb,var(--financee-surface-elevated),var(--financee-text)_8%)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
     className
   );
 

@@ -4,6 +4,7 @@ import { readStoredPageSize, writeStoredPageSize } from "@/lib/pagination";
 
 describe("pagination storage", () => {
   afterEach(() => {
+    window.localStorage.removeItem("financee-page-size");
     window.localStorage.removeItem("fynix-page-size");
   });
 
@@ -17,8 +18,14 @@ describe("pagination storage", () => {
   });
 
   it("ignores invalid stored values", () => {
-    window.localStorage.setItem("fynix-page-size", JSON.stringify({ installments: 999 }));
+    window.localStorage.setItem("financee-page-size", JSON.stringify({ installments: 999 }));
 
     expect(readStoredPageSize("installments", 25)).toBe(25);
+  });
+
+  it("reads legacy fynix storage key", () => {
+    window.localStorage.setItem("fynix-page-size", JSON.stringify({ installments: 50 }));
+
+    expect(readStoredPageSize("installments")).toBe(50);
   });
 });

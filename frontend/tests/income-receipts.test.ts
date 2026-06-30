@@ -97,7 +97,7 @@ describe("incomeHasUpcomingReceipt", () => {
       recorrente: true,
       tipoRecorrencia: "MENSAL" as const,
       quantidadeRecorrencias: 3,
-      valor: "200200.5",
+      valor: 200200.5,
       data: "2026-07-05",
     };
 

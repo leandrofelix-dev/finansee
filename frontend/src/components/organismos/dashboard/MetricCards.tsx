@@ -23,14 +23,14 @@ export function MetricCards({ financeScore, income, expense, projected }: Metric
   return (
     <div className="grid gap-3 md:grid-cols-[minmax(180px,0.8fr)_minmax(260px,1.2fr)]">
       <div className="grid gap-3">
-        <Card className="rounded-[var(--fynix-radius-lg)]">
+        <Card className="rounded-[var(--financee-radius-lg)]">
           <CardContent className="grid gap-2 p-5">
             <div className="text-sm font-medium text-muted-foreground">Entradas</div>
             <div className="text-2xl font-bold tracking-tight amount-positive">{formatCurrency(income)}</div>
             <div className="text-sm text-muted-foreground">Até a data de hoje</div>
           </CardContent>
         </Card>
-        <Card className="rounded-[var(--fynix-radius-lg)]">
+        <Card className="rounded-[var(--financee-radius-lg)]">
           <CardContent className="grid gap-2 p-5">
             <div className="text-sm font-medium text-muted-foreground">Saídas</div>
             <div className="text-2xl font-bold tracking-tight amount-negative">{formatCurrency(expense)}</div>
@@ -38,7 +38,7 @@ export function MetricCards({ financeScore, income, expense, projected }: Metric
           </CardContent>
         </Card>
       </div>
-      <Card className="rounded-[var(--fynix-radius-lg)]">
+      <Card className="rounded-[var(--financee-radius-lg)]">
         <CardContent className="grid gap-3 p-5">
           <div className="grid gap-2">
             <div className="text-sm font-medium text-muted-foreground">Projeção para o fim do mês</div>

@@ -1,99 +1,152 @@
-/* Design tokens — guia: docs/DESIGN-SYSTEM.md */
+/* Design tokens — guia: docs/DESIGN-SYSTEM.md, docs/FINANCEE-REDESIGN-PLAN.md */
 @import "tailwindcss";
 @import "tw-animate-css";
 @import "shadcn/tailwind.css";
 
 :root {
-  --fynix-bg: #f9fafb;
-  --fynix-surface: #ffffff;
-  --fynix-sidebar: #f9fafb;
-  --fynix-text: #111827;
-  --fynix-muted: #6b7280;
-  --fynix-border: #e5e7eb;
-  --fynix-hover: #f3f4f6;
-  --fynix-accent: #10b981;
-  --fynix-accent-dark: #059669;
-  --fynix-accent-light: #d1fae5;
-  --fynix-accent-muted: #ecfdf5;
-  --fynix-success: #d1fae5;
-  --fynix-warning: #fef3c7;
-  --fynix-danger: #fee2e2;
-  --fynix-success-fg: #047857;
-  --fynix-warning-fg: #b45309;
-  --fynix-danger-fg: #b91c1c;
-  --fynix-info-bg: var(--fynix-accent-muted);
-  --fynix-info-fg: var(--fynix-accent-dark);
-  --fynix-chart-income: var(--fynix-accent-dark);
-  --fynix-chart-expense: var(--fynix-accent-light);
-  --fynix-radius: 14px;
-  --fynix-radius-lg: 16px;
-  --shadow-soft: 0 4px 24px rgba(15, 23, 42, 0.06);
-  --shadow-card: 0 1px 3px rgba(15, 23, 42, 0.08);
+  /* financee — dark-first */
+  --financee-bg: #000000;
+  --financee-bg-soft: #020202;
+  --financee-surface: #121212;
+  --financee-surface-elevated: #1c1c1e;
+  --financee-surface-muted: #15191c;
+  --financee-sidebar: #000000;
 
-  --background: var(--fynix-bg);
-  --foreground: var(--fynix-text);
-  --card: var(--fynix-surface);
-  --card-foreground: var(--fynix-text);
-  --popover: var(--fynix-surface);
-  --popover-foreground: var(--fynix-text);
-  --primary: var(--fynix-accent);
+  --financee-text: #ffffff;
+  --financee-muted: #8e8e93;
+  --financee-muted-soft: #a0a0a0;
+
+  --financee-gradient-start: #3d5563;
+  --financee-gradient-end: #1e3330;
+  --financee-gradient: linear-gradient(
+    135deg,
+    var(--financee-gradient-start) 0%,
+    var(--financee-gradient-end) 100%
+  );
+  --financee-gradient-card: linear-gradient(145deg, #1a2826 0%, #0a0a0a 100%);
+
+  /* fallback sólido só para ring/border onde gradiente não se aplica */
+  --financee-primary: var(--financee-gradient-start);
+  --financee-primary-hover: #324956;
+  --financee-secondary-teal: #162a26;
+  --financee-border: #1a1a1e;
+  --financee-hover: #1c1c1e;
+
+  --financee-accent: var(--financee-gradient-start);
+  --financee-accent-dark: var(--financee-gradient-end);
+  --financee-accent-light: #141418;
+  --financee-accent-muted: #18181c;
+
+  --financee-success: #5a9e72;
+  --financee-success-fg: #6dab83;
+  --financee-warning: #a8844a;
+  --financee-warning-fg: #b89462;
+  --financee-danger: #2a1212;
+  --financee-danger-fg: #c46a62;
+  --financee-expense: #b85858;
+
+  --financee-info-bg: var(--financee-surface-elevated);
+  --financee-info-fg: var(--financee-gradient-start);
+
+  --financee-chart-income: var(--financee-gradient-start);
+  --financee-chart-expense: var(--financee-gradient-end);
+
+  --financee-radius-sm: 12px;
+  --financee-radius: 20px;
+  --financee-radius-md: 20px;
+  --financee-radius-lg: 24px;
+  --financee-radius-xl: 32px;
+  --financee-radius-pill: 9999px;
+
+  --financee-grid-margin: 16px;
+  --financee-grid-gutter: 16px;
+  --financee-space-section: 24px;
+  --financee-space-card: 20px;
+
+  --shadow-soft: none;
+  --shadow-card: none;
+  --shadow-glow: 0 0 32px color-mix(in srgb, var(--financee-gradient-start) 18%, transparent);
+
+  /* Legacy aliases → financee (CSS Modules) */
+  --fynix-bg: var(--financee-bg);
+  --fynix-surface: var(--financee-surface);
+  --fynix-sidebar: var(--financee-sidebar);
+  --fynix-text: var(--financee-text);
+  --fynix-muted: var(--financee-muted);
+  --fynix-border: var(--financee-border);
+  --fynix-hover: var(--financee-hover);
+  --fynix-accent: var(--financee-accent);
+  --fynix-accent-dark: var(--financee-accent-dark);
+  --fynix-accent-light: var(--financee-accent-light);
+  --fynix-accent-muted: var(--financee-accent-muted);
+  --fynix-success: var(--financee-surface-elevated);
+  --fynix-warning: var(--financee-surface-elevated);
+  --fynix-danger: var(--financee-surface-elevated);
+  --fynix-success-fg: var(--financee-success-fg);
+  --fynix-warning-fg: var(--financee-warning-fg);
+  --fynix-danger-fg: var(--financee-danger-fg);
+  --fynix-info-bg: var(--financee-info-bg);
+  --fynix-info-fg: var(--financee-info-fg);
+  --fynix-chart-income: var(--financee-chart-income);
+  --fynix-chart-expense: var(--financee-chart-expense);
+  --fynix-radius: var(--financee-radius);
+  --fynix-radius-lg: var(--financee-radius-lg);
+  --fynix-radius-md: var(--financee-radius-md);
+
+  /* shadcn mapping */
+  --background: var(--financee-bg);
+  --foreground: var(--financee-text);
+  --card: var(--financee-surface);
+  --card-foreground: var(--financee-text);
+  --popover: var(--financee-surface-elevated);
+  --popover-foreground: var(--financee-text);
+  --primary: var(--financee-gradient-start);
   --primary-foreground: #ffffff;
-  --secondary: var(--fynix-hover);
-  --secondary-foreground: var(--fynix-text);
-  --muted: var(--fynix-hover);
-  --muted-foreground: var(--fynix-muted);
-  --accent: var(--fynix-accent-muted);
-  --accent-foreground: var(--fynix-accent-dark);
-  --destructive: var(--fynix-danger);
-  --destructive-foreground: #b91c1c;
-  --border: var(--fynix-border);
-  --input: var(--fynix-border);
-  --ring: var(--fynix-accent);
-  --radius: var(--fynix-radius);
-  --sidebar-background: var(--fynix-sidebar);
+  --secondary: var(--financee-surface-elevated);
+  --secondary-foreground: var(--financee-text);
+  --muted: var(--financee-surface-elevated);
+  --muted-foreground: var(--financee-muted);
+  --accent: var(--financee-surface-elevated);
+  --accent-foreground: var(--financee-gradient-start);
+  --destructive: var(--financee-danger);
+  --destructive-foreground: var(--financee-danger-fg);
+  --border: var(--financee-border);
+  --input: var(--financee-surface-elevated);
+  --ring: var(--financee-gradient-start);
+  --radius: var(--financee-radius);
+  --sidebar-background: var(--financee-sidebar);
   --sidebar: var(--sidebar-background);
-  --sidebar-foreground: var(--fynix-text);
-  --sidebar-primary: var(--fynix-accent);
+  --sidebar-foreground: var(--financee-text);
+  --sidebar-primary: var(--financee-gradient-start);
   --sidebar-primary-foreground: #ffffff;
-  --sidebar-accent: var(--fynix-accent-muted);
-  --sidebar-accent-foreground: var(--fynix-accent-dark);
-  --sidebar-border: var(--fynix-border);
-  --sidebar-ring: var(--fynix-accent);
-  --chart-1: var(--fynix-accent);
-  --chart-2: var(--fynix-accent-dark);
-  --chart-3: var(--fynix-accent-light);
-  --chart-4: var(--fynix-warning);
-  --chart-5: var(--fynix-danger);
-
-  /* Legacy aliases for gradual migration */
-  --notion-bg: var(--fynix-bg);
-  --notion-sidebar: var(--fynix-sidebar);
-  --notion-card: var(--fynix-surface);
-  --notion-text: var(--fynix-text);
-  --notion-muted: var(--fynix-muted);
-  --notion-border: var(--fynix-border);
-  --notion-hover: var(--fynix-hover);
-  --notion-success: var(--fynix-success);
-  --notion-warning: var(--fynix-warning);
-  --notion-danger: var(--fynix-danger);
-  --notion-accent: var(--fynix-accent-muted);
+  --sidebar-accent: var(--financee-surface-elevated);
+  --sidebar-accent-foreground: var(--financee-gradient-start);
+  --sidebar-border: var(--financee-border);
+  --sidebar-ring: var(--financee-gradient-start);
+  --chart-1: var(--financee-gradient-start);
+  --chart-2: var(--financee-gradient-end);
+  --chart-3: var(--financee-expense);
+  --chart-4: var(--financee-warning);
+  --chart-5: var(--financee-success);
 }
 
-.dark {
-  --fynix-bg: #0f172a;
-  --fynix-surface: #111827;
-  --fynix-sidebar: #0f172a;
-  --fynix-text: #f9fafb;
-  --fynix-muted: #94a3b8;
-  --fynix-border: #1f2937;
-  --fynix-hover: #1f2937;
-  --fynix-accent: #34d399;
-  --fynix-accent-dark: #10b981;
-  --fynix-accent-light: #064e3b;
-  --fynix-accent-muted: #052e2b;
-  --fynix-success: #052e2b;
-  --fynix-warning: #78350f;
-  --fynix-danger: #7f1d1d;
+.light {
+  --financee-bg: #f5f5f7;
+  --financee-bg-soft: #ffffff;
+  --financee-surface: #ffffff;
+  --financee-surface-elevated: #f0f0f2;
+  --financee-surface-muted: #eaeaec;
+  --financee-sidebar: #f5f5f7;
+  --financee-text: #111111;
+  --financee-muted: #6b7280;
+  --financee-muted-soft: #9ca3af;
+  --financee-border: #e5e7eb;
+  --financee-hover: #f0f0f2;
+  --financee-accent-muted: #ececee;
+  --financee-accent-light: #e4e4e8;
+  --financee-gradient-card: linear-gradient(145deg, #e8eceb 0%, #f5f5f7 100%);
+  --shadow-card: 0 1px 3px rgba(0, 0, 0, 0.08);
+  --shadow-soft: 0 4px 24px rgba(0, 0, 0, 0.06);
 }
 
 @theme inline {
@@ -129,18 +182,18 @@
   --color-chart-3: var(--chart-3);
   --color-chart-4: var(--chart-4);
   --color-chart-5: var(--chart-5);
-  --radius-sm: calc(var(--radius) - 4px);
+  --radius-sm: var(--financee-radius-sm);
   --radius-md: calc(var(--radius) - 2px);
-  --radius-lg: var(--radius);
-  --radius-xl: calc(var(--radius) + 4px);
+  --radius-lg: var(--financee-radius-lg);
+  --radius-xl: var(--financee-radius-xl);
   --radius-2xl: calc(var(--radius) * 1.8);
   --radius-3xl: calc(var(--radius) * 2.2);
   --radius-4xl: calc(var(--radius) * 2.6);
-  --font-sans: ui-sans-serif, system-ui, sans-serif;
+  --font-sans: "Poppins", ui-sans-serif, system-ui, sans-serif;
   --font-mono: ui-monospace, monospace;
 }
 
-@custom-variant dark (&:is(.dark *));
+@custom-variant dark (&:is(:root *));
 
 * {
   box-sizing: border-box;
@@ -151,6 +204,10 @@ html {
   min-height: 100%;
   overflow-x: hidden;
   background: var(--background);
+  color-scheme: dark;
+}
+
+html.light {
   color-scheme: light;
 }
 
@@ -161,7 +218,7 @@ body {
   overflow-x: hidden;
   background: var(--background);
   color: var(--foreground);
-  font-family: ui-sans-serif, system-ui, sans-serif, Arial, Helvetica, sans-serif;
+  font-family: "Poppins", ui-sans-serif, system-ui, sans-serif;
 }
 
 button,
@@ -197,6 +254,7 @@ button {
   min-width: 0;
   min-height: 100vh;
   overflow-x: hidden;
+  background: var(--financee-bg);
 }
 
 .app-main {
@@ -213,126 +271,154 @@ button {
   max-width: 100%;
   flex: 1;
   overflow-x: hidden;
-  padding: 24px 28px 32px;
+  padding: var(--financee-space-section) 28px 32px;
 }
 
 .badge {
   display: inline-flex;
   align-items: center;
-  border-radius: 999px;
-  background: var(--fynix-hover);
-  color: var(--fynix-muted);
+  border-radius: var(--financee-radius-pill);
+  background: var(--financee-surface-elevated);
+  color: var(--financee-muted);
   font-size: 0.75rem;
   font-weight: 600;
   padding: 4px 10px;
 }
 
 .badge-success {
-  background: var(--fynix-success);
-  color: var(--fynix-success-fg);
+  background: var(--financee-surface-elevated);
+  color: var(--financee-success);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--financee-success) 50%, transparent);
 }
 
 .badge-warning {
-  background: var(--fynix-warning);
-  color: var(--fynix-warning-fg);
+  background: var(--financee-surface-elevated);
+  color: var(--financee-warning);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--financee-warning) 50%, transparent);
 }
 
 .badge-danger {
-  background: var(--fynix-danger);
-  color: var(--fynix-danger-fg);
+  background: var(--financee-surface-elevated);
+  color: var(--financee-danger-fg);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--financee-danger-fg) 50%, transparent);
 }
 
 .amount-positive {
-  color: var(--primary);
+  color: var(--financee-success-fg);
   font-weight: 600;
 }
 
 .amount-negative {
-  color: var(--fynix-danger-fg);
+  color: var(--financee-danger-fg);
   font-weight: 600;
 }
 
 .amount-neutral {
-  color: var(--fynix-muted);
+  color: var(--financee-muted);
   font-weight: 600;
 }
 
-.fynixToastHost {
+.financee-gradient-text {
+  background: var(--financee-gradient);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+.financee-ai-glow {
+  box-shadow: var(--shadow-glow);
+}
+
+.financeeToastHost {
   background: transparent !important;
   box-shadow: none !important;
   padding: 0 !important;
 }
 
-.fynixToast {
+.financeeToast {
   display: grid;
   grid-template-columns: auto minmax(0, 1fr) auto;
   align-items: center;
   gap: 12px;
   width: min(380px, calc(100vw - 32px));
-  border: 1px solid color-mix(in srgb, var(--fynix-border) 82%, #ffffff);
-  border-radius: 16px;
-  background: color-mix(in srgb, var(--fynix-surface) 96%, var(--fynix-bg));
-  color: var(--fynix-text);
-  box-shadow: 0 18px 45px rgba(15, 23, 42, 0.12);
+  border: 1px solid color-mix(in srgb, var(--financee-border) 60%, transparent);
+  border-radius: var(--financee-radius-lg);
+  background: color-mix(in srgb, var(--financee-surface-elevated) 88%, transparent);
+  backdrop-filter: blur(20px);
+  color: var(--financee-text);
+  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.4);
   opacity: 0;
   padding: 12px;
   transform: translateY(-8px) scale(0.98);
   transition: opacity 180ms ease, transform 180ms ease;
 }
 
-.fynixToast--visible {
+.financeeToast--visible {
   opacity: 1;
   transform: translateY(0) scale(1);
 }
 
-.fynixToast__icon {
+.financee-gradient-bg {
+  background-image: var(--financee-gradient);
+  color: #ffffff;
+}
+
+.financee-gradient-border {
+  border: 1px solid transparent;
+  background:
+    linear-gradient(var(--financee-surface-elevated), var(--financee-surface-elevated)) padding-box,
+    var(--financee-gradient) border-box;
+}
+
+.financeeToast__icon {
   display: grid;
   height: 34px;
   width: 34px;
   place-items: center;
-  border-radius: 12px;
-  background: var(--fynix-accent-muted);
-  color: var(--fynix-accent-dark);
+  border-radius: var(--financee-radius-sm);
+  background-image: var(--financee-gradient);
+  color: #ffffff;
 }
 
-.fynixToast--error .fynixToast__icon {
-  background: var(--fynix-danger);
-  color: var(--fynix-danger-fg);
+.financeeToast--error .financeeToast__icon {
+  background-image: linear-gradient(135deg, #8b4a44 0%, #5c302c 100%);
+  color: #ffffff;
 }
 
-.fynixToast--info .fynixToast__icon {
-  background: var(--fynix-info-bg);
-  color: var(--fynix-info-fg);
+.financeeToast--info .financeeToast__icon,
+.financeeToast--success .financeeToast__icon {
+  background-image: var(--financee-gradient);
+  color: #ffffff;
 }
 
-.fynixToast--loading .fynixToast__icon {
-  background: var(--fynix-hover);
-  color: var(--fynix-muted);
+.financeeToast--loading .financeeToast__icon {
+  background: var(--financee-hover);
+  color: var(--financee-muted);
 }
 
-.fynixToast__spinner {
-  animation: fynixToastSpin 0.8s linear infinite;
+.financeeToast__spinner {
+  animation: financeeToastSpin 0.8s linear infinite;
 }
 
-.fynixToast__content {
+.financeeToast__content {
   display: grid;
   gap: 3px;
   min-width: 0;
 }
 
-.fynixToast__content strong {
-  color: var(--fynix-text);
+.financeeToast__content strong {
+  color: var(--financee-text);
   font-size: 0.88rem;
   line-height: 1.25;
 }
 
-.fynixToast__content span {
-  color: var(--fynix-muted);
+.financeeToast__content span {
+  color: var(--financee-muted);
   font-size: 0.78rem;
   line-height: 1.35;
 }
 
-.fynixToast__close {
+.financeeToast__close {
   display: grid;
   height: 26px;
   width: 26px;
@@ -340,15 +426,15 @@ button {
   border: 0;
   border-radius: 9px;
   background: transparent;
-  color: var(--fynix-muted);
+  color: var(--financee-muted);
 }
 
-.fynixToast__close:hover {
-  background: var(--fynix-hover);
-  color: var(--fynix-text);
+.financeeToast__close:hover {
+  background: var(--financee-hover);
+  color: var(--financee-text);
 }
 
-@keyframes fynixToastSpin {
+@keyframes financeeToastSpin {
   to {
     transform: rotate(360deg);
   }
@@ -360,6 +446,6 @@ button {
   }
 
   .app-content {
-    padding: 16px 18px calc(5.5rem + env(safe-area-inset-bottom));
+    padding: var(--financee-grid-margin) var(--financee-grid-margin) calc(5.5rem + env(safe-area-inset-bottom));
   }
 }

@@ -1,6 +1,7 @@
 import type { CategoryAllocation } from "../../domain/finance/index.js";
 import type { MonthlyCashflowPoint } from "../../domain/finance/finance.js";
 import type { WorkflowStep } from "../../domain/finance/workflow.js";
+import type { PatrimonyTotals } from "../../domain/patrimony/patrimony.js";
 
 type FinancialSnapshot = {
   month: { start: Date; end: Date };
@@ -61,7 +62,15 @@ function mapFluxoMensal(point: MonthlyCashflowPoint) {
   };
 }
 
-export function presentDashboard(snapshot: FinancialSnapshot, monthlyCashflow: MonthlyCashflowPoint[]) {
+export function presentDashboard(
+  snapshot: FinancialSnapshot,
+  monthlyCashflow: MonthlyCashflowPoint[],
+  patrimonyTotals: PatrimonyTotals = {
+    reservaEmergencia: 0,
+    outrosInvestimentos: 0,
+    totalPatrimonio: 0,
+  }
+) {
   return {
     mes: {
       inicio: snapshot.month.start.toISOString(),
@@ -88,6 +97,9 @@ export function presentDashboard(snapshot: FinancialSnapshot, monthlyCashflow: M
       disponivelDiversos: snapshot.availableForMisc,
       limiteDiarioDiversos: snapshot.miscDailyAllowance,
       diversosGastosAteHoje: snapshot.miscSpentToDate,
+      reservaEmergencia: patrimonyTotals.reservaEmergencia,
+      outrosInvestimentos: patrimonyTotals.outrosInvestimentos,
+      totalPatrimonio: patrimonyTotals.totalPatrimonio,
     },
     gastoDiarioSaudavel: snapshot.healthyDailySpend,
     passosFluxo: snapshot.workflowSteps.map(mapPassoFluxo),

@@ -6,6 +6,7 @@ Leia nesta ordem ao entrar no projeto.
 |---------|----------|
 | [ARCHITECTURE.md](./ARCHITECTURE.md) | Camadas, fluxo auth → API → UI |
 | [DESIGN-SYSTEM.md](./DESIGN-SYSTEM.md) | Tokens, cores, tipografia, componentes visuais |
+| [FINANCEE-REDESIGN-PLAN.md](./FINANCEE-REDESIGN-PLAN.md) | Plano de redesign dark → **financee** (Behance) |
 | [ATOMIC-DESIGN.md](./ATOMIC-DESIGN.md) | Atoms → pages, regras de composição |
 | [ROUTES.md](./ROUTES.md) | Rotas React ↔ endpoints API |
 | [HATEOAS-UI.md](./HATEOAS-UI.md) | Padrões para `_links` e `_actions` |

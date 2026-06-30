@@ -157,6 +157,13 @@ export type AlocacaoCategoria = {
 /** @deprecated Use AlocacaoCategoria */
 export type CategoryAllocation = AlocacaoCategoria;
 
+export type PosicaoPatrimonial = {
+  id: string;
+  descricao: string;
+  valor: number;
+  tipo: "RESERVA_EMERGENCIA" | "OUTRO_INVESTIMENTO";
+};
+
 export type Advice = {
   diasRestantes: number;
   gastoDiarioSaudavel: number;
@@ -185,6 +192,9 @@ export type Advice = {
     disponivelDiversos?: number;
     limiteDiarioDiversos?: number;
     diversosGastosAteHoje?: number;
+    reservaEmergencia?: number;
+    outrosInvestimentos?: number;
+    totalPatrimonio?: number;
   };
   alocacoesCategorias: AlocacaoCategoria[];
   fluxoMensal?: CashflowPoint[];
@@ -249,4 +259,5 @@ export const emptyCollectionLinks: CollectionLinksState = {
   installments: {},
   invoices: {},
   debts: {},
+  patrimony: {},
 };

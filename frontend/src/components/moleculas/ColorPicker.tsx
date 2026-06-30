@@ -1,8 +1,10 @@
 import { useState } from "react";
 
+import { colorGradientStyle, resolveColorGradient } from "@/lib/color-gradient";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/atoms/Button";
 import { Field, StyledInput } from "@/components/moleculas/FormControls";
+import { defaultCategoryColor } from "@/components/moleculas/forms/category-colors";
 
 export function ColorPicker({
   defaultValue,
@@ -21,7 +23,7 @@ export function ColorPicker({
 }) {
   const [internalColor, setInternalColor] = useState(defaultValue);
   const selectedColor = value ?? internalColor;
-  const colorPickerValue = /^#[0-9A-Fa-f]{6}$/.test(selectedColor) ? selectedColor : "#10b981";
+  const colorPickerValue = /^#[0-9A-Fa-f]{6}$/.test(selectedColor) ? selectedColor : defaultCategoryColor;
 
   const updateColor = (color: string) => {
     if (value === undefined) setInternalColor(color);
@@ -32,10 +34,10 @@ export function ColorPicker({
     <Field fullWidth label={label}>
       <input name={name} type="hidden" value={selectedColor} />
       <div className="grid gap-2.5">
-        <label className="relative flex cursor-pointer items-center gap-2.5 overflow-hidden rounded-xl border border-border bg-background px-2.5 py-2 text-[0.86rem] font-bold text-foreground transition-colors hover:border-primary hover:bg-muted/50">
+        <label className="relative flex cursor-pointer items-center gap-2.5 overflow-hidden rounded-xl border border-[var(--financee-border)] bg-[var(--financee-surface-elevated)] px-2.5 py-2 text-[0.86rem] font-bold text-foreground transition-colors hover:border-transparent hover:financee-gradient-border">
           <span
-            className="h-7 w-7 flex-none rounded-[9px] border-2 border-white shadow-[0_0_0_1px_var(--fynix-border)]"
-            style={{ backgroundColor: selectedColor }}
+            className="h-7 w-7 flex-none rounded-[9px] border-2 border-white shadow-[0_0_0_1px_var(--financee-border)]"
+            style={colorGradientStyle(selectedColor)}
           />
           <span>{selectedColor.toUpperCase()}</span>
           <input
@@ -50,14 +52,14 @@ export function ColorPicker({
           {options.map((color) => (
             <Button
               className={cn(
-                "h-8 rounded-[10px] border-2 border-white transition-transform hover:-translate-y-px hover:shadow-[0_0_0_2px_var(--fynix-accent)]",
+                "h-8 rounded-[10px] border-2 border-white transition-transform hover:-translate-y-px",
                 selectedColor === color
-                  ? "shadow-[0_0_0_2px_var(--fynix-accent)]"
-                  : "shadow-[0_0_0_1px_var(--fynix-border)]"
+                  ? "shadow-[0_0_0_2px_var(--financee-gradient-start)]"
+                  : "shadow-[0_0_0_1px_var(--financee-border)]"
               )}
               key={color}
               aria-label={`Usar cor ${color}`}
-              style={{ backgroundColor: color }}
+              style={{ backgroundImage: resolveColorGradient(color) }}
               onClick={() => updateColor(color)}
               type="button"
             />
@@ -67,7 +69,7 @@ export function ColorPicker({
           aria-label="Código hexadecimal da cor"
           onChange={(event) => updateColor(event.target.value)}
           pattern="^#[0-9A-Fa-f]{6}$"
-          placeholder="#10b981"
+          placeholder={defaultCategoryColor}
           value={selectedColor}
         />
       </div>

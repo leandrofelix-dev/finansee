@@ -137,6 +137,7 @@ export function useDashboardData(meLinks: Record<string, Link> | null) {
         transactions: transactions.links,
         debts: debts.links,
         invoices: invoices.links,
+        patrimony: {},
       });
     } catch {
       notify({

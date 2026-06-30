@@ -5,6 +5,7 @@ import { Popover, PopoverContent, PopoverTrigger } from "@/components/atoms/popo
 import { getCategoryIcon } from "@/lib/category-icons";
 import { joinCategoryIds, parseCategoryIds } from "@/lib/collection-filters";
 import { dropdownMenuItemClassName, dropdownMenuPanelClassName } from "@/lib/dropdown-menu-styles";
+import { resolveColorGradient } from "@/lib/color-gradient";
 import { cn } from "@/lib/utils";
 
 type CategoryOption = {
@@ -65,7 +66,7 @@ export function CategoryMultiSelect({
                 <span
                   className="inline-flex shrink-0 items-center gap-1 rounded-full py-0.5 pr-1 pl-2 text-xs font-semibold text-white"
                   key={category.id}
-                  style={{ backgroundColor: category.cor ?? "var(--primary)" }}
+                  style={{ backgroundImage: resolveColorGradient(category.cor) }}
                 >
                   <Icon className="shrink-0" size={12} />
                   <span>{category.nome}</span>
@@ -110,7 +111,7 @@ export function CategoryMultiSelect({
                 <Icon
                   className="shrink-0"
                   size={14}
-                  style={{ color: category.cor ?? "var(--primary)" }}
+                  style={{ color: category.cor ?? "var(--financee-gradient-start)" }}
                 />
                 <span>{category.nome}</span>
               </button>

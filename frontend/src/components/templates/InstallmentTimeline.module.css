@@ -12,15 +12,15 @@
 }
 
 .metric {
-  border: 1px solid var(--fynix-border);
-  border-radius: var(--fynix-radius-lg);
-  background: var(--fynix-surface);
+  border: 1px solid var(--financee-border);
+  border-radius: var(--financee-radius-lg);
+  background: var(--financee-surface);
   box-shadow: var(--shadow-card);
   padding: 18px;
 }
 
 .metricLabel {
-  color: var(--fynix-muted);
+  color: var(--financee-muted);
   font-size: 0.82rem;
 }
 
@@ -33,7 +33,7 @@
 
 .metricHint {
   margin-top: 6px;
-  color: var(--fynix-muted);
+  color: var(--financee-muted);
   font-size: 0.78rem;
 }
 
@@ -57,9 +57,9 @@
   height: 2.5rem;
   align-items: center;
   gap: 0.5rem;
-  border: 1px solid var(--fynix-border);
+  border: 1px solid var(--financee-border);
   border-radius: 0.625rem;
-  background: var(--fynix-surface);
+  background: var(--financee-surface);
   padding: 0 1rem;
   font-size: 0.875rem;
   font-weight: 500;
@@ -68,13 +68,13 @@
 }
 
 .listLink:hover {
-  background: color-mix(in srgb, var(--fynix-muted) 8%, transparent);
+  background: color-mix(in srgb, var(--financee-muted) 8%, transparent);
 }
 
 .detailCard {
-  border: 1px solid var(--fynix-border);
-  border-radius: var(--fynix-radius-lg);
-  background: var(--fynix-surface);
+  border: 1px solid var(--financee-border);
+  border-radius: var(--financee-radius-lg);
+  background: var(--financee-surface);
   box-shadow: var(--shadow-card);
   padding: 18px 20px;
 }
@@ -95,16 +95,16 @@
 
 .detailBadge {
   border-radius: 999px;
-  background: color-mix(in srgb, var(--fynix-accent) 12%, transparent);
-  color: var(--fynix-accent-dark);
+  background: color-mix(in srgb, var(--financee-accent) 12%, transparent);
+  color: var(--financee-accent-dark);
   font-size: 0.74rem;
   font-weight: 700;
   padding: 5px 10px;
 }
 
 .detailBadgePaid {
-  background: color-mix(in srgb, var(--fynix-muted) 14%, transparent);
-  color: var(--fynix-muted);
+  background: color-mix(in srgb, var(--financee-muted) 14%, transparent);
+  color: var(--financee-muted);
 }
 
 .detailGrid {
@@ -116,7 +116,7 @@
 
 .detailLabel {
   display: block;
-  color: var(--fynix-muted);
+  color: var(--financee-muted);
   font-size: 0.74rem;
   margin-bottom: 4px;
 }
@@ -127,8 +127,8 @@
   gap: 10px;
   margin-top: 16px;
   padding-top: 14px;
-  border-top: 1px solid var(--fynix-border);
-  color: var(--fynix-muted);
+  border-top: 1px solid var(--financee-border);
+  color: var(--financee-muted);
   font-size: 0.82rem;
 }
 
@@ -150,15 +150,15 @@
 }
 
 .detailTotal {
-  color: var(--fynix-muted);
+  color: var(--financee-muted);
   font-size: 0.82rem;
 }
 
 .panel {
   overflow: hidden;
-  border: 1px solid var(--fynix-border);
-  border-radius: var(--fynix-radius-lg);
-  background: var(--fynix-surface);
+  border: 1px solid var(--financee-border);
+  border-radius: var(--financee-radius-lg);
+  background: var(--financee-surface);
   box-shadow: var(--shadow-card);
 }
 
@@ -167,7 +167,7 @@
   justify-content: space-between;
   gap: 12px;
   align-items: center;
-  border-bottom: 1px solid var(--fynix-border);
+  border-bottom: 1px solid var(--financee-border);
   padding: 16px 20px;
 }
 
@@ -179,7 +179,7 @@
 }
 
 .panelMeta {
-  color: var(--fynix-muted);
+  color: var(--financee-muted);
   font-size: 0.82rem;
 }
 
@@ -189,8 +189,8 @@
   gap: 12px;
   align-items: flex-end;
   padding: 14px 20px;
-  border-bottom: 1px solid var(--fynix-border);
-  background: color-mix(in srgb, var(--fynix-muted) 4%, transparent);
+  border-bottom: 1px solid var(--financee-border);
+  background: color-mix(in srgb, var(--financee-muted) 4%, transparent);
 }
 
 .filterField {
@@ -200,23 +200,23 @@
 }
 
 .filterLabel {
-  color: var(--fynix-muted);
+  color: var(--financee-muted);
   font-size: 0.78rem;
   font-weight: 650;
 }
 
 .filterSelect {
-  border: 1px solid var(--fynix-border);
+  border: 1px solid var(--financee-border);
   border-radius: 10px;
-  background: var(--fynix-surface);
-  color: var(--fynix-text);
+  background: var(--financee-surface);
+  color: var(--financee-text);
   padding: 8px 10px;
   font-size: 0.88rem;
 }
 
 .filterSelect:focus {
-  border-color: var(--fynix-accent);
-  outline: 2px solid color-mix(in srgb, var(--fynix-accent) 25%, transparent);
+  border-color: var(--financee-accent);
+  outline: 2px solid color-mix(in srgb, var(--financee-accent) 25%, transparent);
   outline-offset: 0;
 }
 
@@ -224,7 +224,7 @@
   border: 0;
   border-radius: 8px;
   background: transparent;
-  color: var(--fynix-muted);
+  color: var(--financee-muted);
   font-size: 0.82rem;
   font-weight: 600;
   padding: 8px 10px;
@@ -232,8 +232,8 @@
 }
 
 .clearFilter:hover {
-  color: var(--fynix-text);
-  background: color-mix(in srgb, var(--fynix-muted) 10%, transparent);
+  color: var(--financee-text);
+  background: color-mix(in srgb, var(--financee-muted) 10%, transparent);
 }
 
 .barCash {
@@ -246,7 +246,7 @@
     transparent 12px
   ) !important;
   box-shadow: inset 0 0 0 1px color-mix(in srgb, currentColor 35%, transparent);
-  color: var(--fynix-text);
+  color: var(--financee-text);
 }
 
 .legend {
@@ -254,15 +254,15 @@
   flex-wrap: wrap;
   gap: 14px;
   padding: 12px 20px;
-  border-bottom: 1px solid var(--fynix-border);
-  background: color-mix(in srgb, var(--fynix-muted) 6%, transparent);
+  border-bottom: 1px solid var(--financee-border);
+  background: color-mix(in srgb, var(--financee-muted) 6%, transparent);
 }
 
 .legendItem {
   display: inline-flex;
   align-items: center;
   gap: 8px;
-  color: var(--fynix-muted);
+  color: var(--financee-muted);
   font-size: 0.78rem;
 }
 
@@ -290,12 +290,12 @@
   display: flex;
   align-items: flex-end;
   padding: 12px 14px;
-  border-bottom: 1px solid var(--fynix-border);
-  background: var(--fynix-surface);
+  border-bottom: 1px solid var(--financee-border);
+  background: var(--financee-surface);
 }
 
 .cornerEyebrow {
-  color: var(--fynix-muted);
+  color: var(--financee-muted);
   font-size: 0.72rem;
   font-weight: 700;
   letter-spacing: 0.04em;
@@ -307,13 +307,13 @@
   gap: 2px;
   justify-items: center;
   padding: 10px 6px;
-  border-bottom: 1px solid var(--fynix-border);
-  border-left: 1px dashed color-mix(in srgb, var(--fynix-border) 70%, transparent);
-  background: var(--fynix-surface);
+  border-bottom: 1px solid var(--financee-border);
+  border-left: 1px dashed color-mix(in srgb, var(--financee-border) 70%, transparent);
+  background: var(--financee-surface);
 }
 
 .monthShort {
-  color: var(--fynix-muted);
+  color: var(--financee-muted);
   font-size: 0.68rem;
   font-weight: 650;
   letter-spacing: 0.03em;
@@ -326,12 +326,12 @@
 }
 
 .monthHeadCurrent {
-  background: color-mix(in srgb, var(--fynix-accent) 10%, var(--fynix-surface));
+  background: color-mix(in srgb, var(--financee-accent) 10%, var(--financee-surface));
 }
 
 .monthHeadCurrent .monthShort,
 .monthHeadCurrent .monthFull {
-  color: var(--fynix-accent-dark);
+  color: var(--financee-accent-dark);
 }
 
 .rowLabel {
@@ -344,27 +344,27 @@
   min-height: 64px;
   padding: 10px 14px;
   border: 0;
-  border-bottom: 1px solid color-mix(in srgb, var(--fynix-border) 70%, transparent);
-  background: var(--fynix-surface);
+  border-bottom: 1px solid color-mix(in srgb, var(--financee-border) 70%, transparent);
+  background: var(--financee-surface);
   text-align: left;
   cursor: pointer;
 }
 
 .rowLabel:hover,
 .rowLabelSelected {
-  background: color-mix(in srgb, var(--fynix-accent) 6%, var(--fynix-surface));
+  background: color-mix(in srgb, var(--financee-accent) 6%, var(--financee-surface));
 }
 
 .rowTitle {
   font-size: 0.88rem;
   font-weight: 650;
   line-height: 1.25;
-  color: var(--fynix-text);
+  color: var(--financee-text);
 }
 
 .rowMeta,
 .rowPayment {
-  color: var(--fynix-muted);
+  color: var(--financee-muted);
   font-size: 0.72rem;
 }
 
@@ -385,17 +385,17 @@
   display: grid;
   align-items: center;
   min-height: 64px;
-  border-bottom: 1px solid color-mix(in srgb, var(--fynix-border) 70%, transparent);
+  border-bottom: 1px solid color-mix(in srgb, var(--financee-border) 70%, transparent);
 }
 
 .monthCell {
   grid-row: 1;
   height: 100%;
-  border-left: 1px dashed color-mix(in srgb, var(--fynix-border) 55%, transparent);
+  border-left: 1px dashed color-mix(in srgb, var(--financee-border) 55%, transparent);
 }
 
 .monthCellCurrent {
-  background: color-mix(in srgb, var(--fynix-accent) 4%, transparent);
+  background: color-mix(in srgb, var(--financee-accent) 4%, transparent);
 }
 
 .bar {
@@ -424,7 +424,7 @@
 }
 
 .barSelected {
-  outline: 2px solid color-mix(in srgb, var(--fynix-accent) 55%, transparent);
+  outline: 2px solid color-mix(in srgb, var(--financee-accent) 55%, transparent);
   outline-offset: 1px;
 }
 
@@ -460,7 +460,7 @@
 
 .empty {
   padding: 48px 20px;
-  color: var(--fynix-muted);
+  color: var(--financee-muted);
   text-align: center;
 }
 

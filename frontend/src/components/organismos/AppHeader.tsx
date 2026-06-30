@@ -3,7 +3,7 @@ import { linkWithQuery } from "@/lib/hateoas-helpers";
 import { useApiDiscovery } from "@/context/ApiDiscoveryContext";
 import { useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { Bell, Search } from "lucide-react";
+import { Search } from "lucide-react";
 import { Button } from "@/components/atoms/Button";
 import {
   CommandDialog,
@@ -17,6 +17,7 @@ import { UserAvatarButton } from "@/components/organismos/UserAvatarButton";
 import { ThemeToggle } from "@/components/moleculas/ThemeToggle";
 import { useDashboardNavigation, type SearchItem } from "@/context/DashboardNavigationContext";
 import { hrefForTab, type DashboardTab } from "@/lib/navigation";
+import { cn } from "@/lib/utils";
 
 type ApiSearchItem = {
   id: string;
@@ -102,11 +103,6 @@ export function AppHeader() {
     };
   }, []);
 
-  function goToTab(tab: SearchItem["tab"]) {
-    navigation?.navigateToTab(tab);
-    navigate(hrefForTab(tab));
-  }
-
   function selectResult(item: SearchItem) {
     navigate(item.href);
     navigation?.navigateToTab(item.tab);
@@ -115,14 +111,16 @@ export function AppHeader() {
   }
 
   return (
-    <header className="sticky top-0 z-40 flex items-center gap-3 border-b border-border bg-background/95 px-4 py-3 backdrop-blur supports-backdrop-filter:bg-background/80 md:px-7">
+    <header className="sticky top-0 z-40 flex items-center gap-3 bg-background/80 px-4 py-3 backdrop-blur-md md:px-6">
       <div className="relative flex min-w-0 flex-1 items-center gap-2">
-        <Search className="pointer-events-none absolute left-3 text-muted-foreground" size={18} />
+        <Search className="pointer-events-none absolute left-4 text-muted-foreground" size={18} />
         <Button
-          className="w-full justify-start pl-10 text-muted-foreground"
+          className={cn(
+            "h-11 w-full justify-start rounded-full border-0 bg-[var(--financee-surface-elevated)] pl-11 text-muted-foreground"
+          )}
           onClick={() => setOpen(true)}
           type="button"
-          variant="secondary"
+          variant="ghost"
         >
           <span className="truncate">Buscar transações, categorias...</span>
         </Button>
@@ -130,16 +128,13 @@ export function AppHeader() {
 
       <div className="flex items-center gap-2">
         <ThemeToggle />
-        <Button aria-label="Dívidas pendentes" onClick={() => goToTab("debts")} size="icon" variant="secondary">
-          <Bell size={18} />
-        </Button>
         <UserAvatarButton />
       </div>
 
       <CommandDialog
         open={open}
         onOpenChange={(nextOpen) => setOpen(nextOpen)}
-        title="Buscar no app"
+        title="Buscar no financee"
         description="Procure transações, categorias, cartões e páginas."
         showCloseButton
       >

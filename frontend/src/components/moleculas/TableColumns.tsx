@@ -24,6 +24,7 @@ import {
 import { TableCell, TableHead } from "@/components/atoms/table";
 import { formatCurrency, formatDate, formatDateTime, formatDueDay, formatMonthYear } from "@/lib/format";
 import type { SortDirection, TableSortBinding } from "@/lib/table-sort";
+import { resolveColorGradient, colorGradientStyle } from "@/lib/color-gradient";
 import { cn } from "@/lib/utils";
 import { TableActions } from "@/components/moleculas/TableActions";
 
@@ -99,11 +100,11 @@ export function ColumnHeader({
         align === "right" && "ml-auto"
       )}
     >
-      <Icon className="size-3.5 shrink-0 text-primary" strokeWidth={2.2} />
+      <Icon className="size-3.5 shrink-0 text-[var(--financee-gradient-start)]" strokeWidth={2.2} />
       {text}
       {sortDirection !== undefined ? (
         <SortIcon
-          className={cn("size-3.5 shrink-0", sortDirection ? "text-primary" : "text-muted-foreground/50")}
+          className={cn("size-3.5 shrink-0", sortDirection ? "text-[var(--financee-gradient-start)]" : "text-muted-foreground/50")}
           strokeWidth={2.2}
         />
       ) : null}
@@ -277,7 +278,7 @@ export function CategoryTag({
   return (
     <span
       className="inline-flex w-fit items-center gap-1.5 rounded-full border border-transparent px-2 py-0.5 text-xs font-semibold text-white"
-      style={{ backgroundColor: color ?? "var(--primary)" }}
+      style={{ backgroundImage: resolveColorGradient(color) }}
     >
       <Icon className="shrink-0" size={12} />
       {name}
@@ -287,10 +288,10 @@ export function CategoryTag({
 
 export function CardTag({ color, name }: { color?: string | null; name: string }) {
   return (
-    <span className="inline-flex w-fit items-center gap-1.5 rounded-full bg-muted/60 px-2 py-0.5 text-xs font-semibold text-foreground">
+    <span className="inline-flex w-fit items-center gap-1.5 rounded-full bg-[var(--financee-surface-elevated)] px-2 py-0.5 text-xs font-semibold text-foreground">
       <span
         className="size-2 shrink-0 rounded-full"
-        style={{ backgroundColor: color ?? "var(--primary)" }}
+        style={color ? colorGradientStyle(color) : { backgroundImage: "var(--financee-gradient)" }}
       />
       {name}
     </span>

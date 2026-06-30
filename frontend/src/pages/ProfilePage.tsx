@@ -1,21 +1,148 @@
-import { useCallback, useEffect, useState } from "react";
-import { Camera, CalendarRange, Loader2, LogOut, User } from "lucide-react";
+import { useCallback, useEffect, useMemo, useState } from "react";
+import {
+  CalendarRange,
+  Camera,
+  Loader2,
+  LogOut,
+  PiggyBank,
+  TrendingDown,
+  TrendingUp,
+  User,
+  Wallet,
+} from "lucide-react";
 import { authClient } from "@/lib/auth-client";
 import { apiFetchJson, apiUpload, resolveAssetUrl } from "@/lib/api-client";
+import { useApiDiscovery } from "@/context/ApiDiscoveryContext";
 import { notify } from "@/components/organismos/AppToast";
-import { Button } from "@/components/atoms/Button";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/atoms/card";
+import { computeFinanceScore } from "@/components/organismos/dashboard/FinanceScore";
+import { Button, IconButton } from "@/components/atoms/Button";
 import { Input } from "@/components/atoms/input";
 import { Label } from "@/components/atoms/label";
 import { PageHeader } from "@/components/moleculas/PageHeader";
+import { fetchResource } from "@/lib/hateoas-helpers";
+import { formatCurrency } from "@/lib/format";
+import { cn } from "@/lib/utils";
+import type { Advice } from "@/types/domain";
+import styles from "./ProfilePage.module.css";
+
+function ProfileAvatar({
+  name,
+  image,
+  size = "hero",
+}: {
+  name: string;
+  image?: string | null;
+  size?: "hero" | "form";
+}) {
+  const initial = name?.charAt(0).toUpperCase() || "?";
+
+  if (image) {
+    return (
+      <img
+        alt={name}
+        className={size === "hero" ? styles.avatar : undefined}
+        src={resolveAssetUrl(image)}
+        style={size === "form" ? { width: 72, height: 72, borderRadius: "9999px", objectFit: "cover" } : undefined}
+      />
+    );
+  }
+
+  return (
+    <div className={size === "hero" ? styles.avatarFallback : styles.avatarFallback} style={size === "form" ? { width: 72, height: 72, fontSize: "1.5rem" } : undefined}>
+      {initial}
+    </div>
+  );
+}
+
+function MetricTile({
+  hint,
+  label,
+  loading,
+  tone = "default",
+  value,
+}: {
+  hint?: string;
+  label: string;
+  loading?: boolean;
+  tone?: "default" | "positive" | "negative";
+  value: string;
+}) {
+  if (loading) {
+    return <div className={cn(styles.metricCard, styles.skeleton)} style={{ minHeight: 108 }} />;
+  }
+
+  return (
+    <article className={styles.metricCard}>
+      <div className={styles.metricLabel}>{label}</div>
+      <div
+        className={cn(
+          styles.metricValue,
+          tone === "positive" && "amount-positive",
+          tone === "negative" && "amount-negative"
+        )}
+      >
+        {value}
+      </div>
+      {hint ? <div className={styles.metricHint}>{hint}</div> : null}
+    </article>
+  );
+}
+
+function ProfileMetrics({ advice, loading }: { advice: Advice | null; loading: boolean }) {
+  const totals = advice?.totais;
+  const financeScore = useMemo(() => {
+    if (!advice) return { score: 0, label: "—", hint: "" };
+    return computeFinanceScore(
+      advice.alocacoesCategorias.map((item) => item.uso),
+      totals?.saldoAtual ?? 0
+    );
+  }, [advice, totals?.saldoAtual]);
+
+  const projected = totals?.saldoFimMes ?? 0;
+
+  return (
+    <section aria-label="Resumo financeiro" className={styles.metricsGrid}>
+      <MetricTile
+        hint={advice ? `${advice.diasRestantes} dias restantes no período` : undefined}
+        label="Saldo atual"
+        loading={loading}
+        tone={(totals?.saldoAtual ?? 0) >= 0 ? "positive" : "negative"}
+        value={formatCurrency(totals?.saldoAtual ?? 0)}
+      />
+      <MetricTile
+        hint={
+          (totals?.outrosInvestimentos ?? 0) > 0
+            ? `+ ${formatCurrency(totals?.outrosInvestimentos ?? 0)} em outros investimentos`
+            : "Valor manual cadastrado"
+        }
+        label="Reserva de emergência"
+        loading={loading}
+        value={formatCurrency(totals?.reservaEmergencia ?? 0)}
+      />
+      <MetricTile
+        hint="Considerando gastos previstos"
+        label="Projeção fim do mês"
+        loading={loading}
+        tone={projected >= 0 ? "positive" : "negative"}
+        value={formatCurrency(projected)}
+      />
+      <MetricTile
+        hint={loading ? undefined : financeScore.hint}
+        label={`Saúde financeira · ${financeScore.label}`}
+        loading={loading}
+        value={`${financeScore.score}%`}
+      />
+    </section>
+  );
+}
 
 function ProfileEditForm({ user }: { user: { name: string; email: string; image?: string | null } }) {
   const [name, setName] = useState(user.name || "");
   const [avatar, setAvatar] = useState(user.image || "");
   const [updating, setUpdating] = useState(false);
 
-  const handleUpdate = async (e: React.FormEvent) => {
-    e.preventDefault();
+  const handleUpdate = async (event: React.FormEvent) => {
+    event.preventDefault();
     if (!name.trim()) {
       notify({ title: "O nome não pode ficar vazio.", type: "error" });
       return;
@@ -41,10 +168,10 @@ function ProfileEditForm({ user }: { user: { name: string; email: string; image?
           },
         }
       );
-    } catch (err: unknown) {
+    } catch (error: unknown) {
       notify({
         id: toastId,
-        title: err instanceof Error ? err.message : "Erro ao atualizar perfil.",
+        title: error instanceof Error ? error.message : "Erro ao atualizar perfil.",
         type: "error",
       });
     } finally {
@@ -53,74 +180,81 @@ function ProfileEditForm({ user }: { user: { name: string; email: string; image?
   };
 
   return (
-    <Card className="shadow-[var(--shadow-card)]">
-      <CardHeader>
-        <CardTitle className="flex items-center gap-2 text-base font-bold">
-          <User size={18} className="text-primary" />
-          Editar Dados
-        </CardTitle>
-        <CardDescription>Atualize as informações do seu perfil</CardDescription>
-      </CardHeader>
-      <CardContent>
-        <form onSubmit={handleUpdate} className="space-y-4">
-          <div className="space-y-1">
-            <Label htmlFor="profile-name">Nome</Label>
-            <Input id="profile-name" value={name} onChange={(e) => setName(e.target.value)} required />
-          </div>
-          <div className="space-y-1">
-            <Label htmlFor="profile-email">E-mail (Não editável)</Label>
-            <Input id="profile-email" type="email" value={user.email} disabled className="cursor-not-allowed bg-muted text-muted-foreground" />
-          </div>
-          <div className="space-y-1">
-            <Label>Foto de Perfil</Label>
-            <div className="mt-2 flex items-center gap-6">
-              <div className="group relative size-24 shrink-0 cursor-pointer">
-                <input
-                  type="file"
-                  accept="image/*"
-                  disabled={updating}
-                  className="absolute inset-0 z-10 h-full w-full cursor-pointer opacity-0"
-                  onChange={async (e) => {
-                    const file = e.target.files?.[0];
-                    if (!file) return;
-                    const toastId = "profile-upload";
-                    notify({ id: toastId, title: "Enviando foto...", type: "loading" });
-                    try {
-                      const url = await apiUpload(file);
-                      setAvatar(url);
-                      notify({
-                        id: toastId,
-                        title: "Foto carregada! Clique em Salvar para atualizar.",
-                        type: "success",
-                      });
-                    } catch (err: unknown) {
-                      notify({
-                        id: toastId,
-                        title: err instanceof Error ? err.message : "Erro no upload",
-                        type: "error",
-                      });
-                    }
-                  }}
-                />
-                {avatar ? (
-                  <img src={resolveAssetUrl(avatar)} alt="Avatar" className="size-24 rounded-full border-2 border-primary object-cover shadow-sm" />
-                ) : (
-                  <div className="flex size-24 items-center justify-center rounded-full border-2 border-primary/20 bg-accent text-3xl font-bold text-accent-foreground shadow-sm">
-                    {name ? name.charAt(0).toUpperCase() : "?"}
-                  </div>
-                )}
-                <div className="absolute inset-0 flex items-center justify-center rounded-full bg-black/40 opacity-0 transition-opacity group-hover:opacity-100">
-                  <Camera className="size-8 text-white" />
-                </div>
+    <section className={styles.sectionCard}>
+      <div className={styles.sectionHeader}>
+        <span className={styles.sectionIcon}>
+          <User size={18} />
+        </span>
+        <div>
+          <h2 className={styles.sectionTitle}>Dados pessoais</h2>
+          <p className={styles.sectionDescription}>Nome e foto usados no app</p>
+        </div>
+      </div>
+      <div className={styles.sectionBody}>
+        <form className="grid gap-5" onSubmit={handleUpdate}>
+          <div className={styles.avatarUpload}>
+            <div className={styles.avatarUploadPreview}>
+              <input
+                accept="image/*"
+                className="absolute inset-0 z-10 h-full w-full cursor-pointer opacity-0"
+                disabled={updating}
+                type="file"
+                onChange={async (event) => {
+                  const file = event.target.files?.[0];
+                  if (!file) return;
+                  const toastId = "profile-upload";
+                  notify({ id: toastId, title: "Enviando foto...", type: "loading" });
+                  try {
+                    const url = await apiUpload(file);
+                    setAvatar(url);
+                    notify({
+                      id: toastId,
+                      title: "Foto carregada. Salve para aplicar.",
+                      type: "success",
+                    });
+                  } catch (error: unknown) {
+                    notify({
+                      id: toastId,
+                      title: error instanceof Error ? error.message : "Erro no upload",
+                      type: "error",
+                    });
+                  }
+                }}
+              />
+              <ProfileAvatar image={avatar} name={name} size="form" />
+              <div className={styles.avatarUploadOverlay}>
+                <Camera className="text-white" size={22} />
               </div>
             </div>
+            <div className="min-w-0 text-sm text-muted-foreground">
+              <p className="m-0 font-medium text-foreground">Foto de perfil</p>
+              <p className="mt-1 m-0">Clique na imagem para enviar uma nova foto.</p>
+            </div>
           </div>
-          <Button type="submit" className="w-full md:w-auto" loading={updating}>
-            Salvar Alterações
+
+          <div className="grid gap-4 sm:grid-cols-2">
+            <div className="grid gap-1.5">
+              <Label htmlFor="profile-name">Nome</Label>
+              <Input id="profile-name" required value={name} onChange={(event) => setName(event.target.value)} />
+            </div>
+            <div className="grid gap-1.5">
+              <Label htmlFor="profile-email">E-mail</Label>
+              <Input
+                className="cursor-not-allowed bg-muted text-muted-foreground"
+                disabled
+                id="profile-email"
+                type="email"
+                value={user.email}
+              />
+            </div>
+          </div>
+
+          <Button loading={updating} type="submit">
+            Salvar alterações
           </Button>
         </form>
-      </CardContent>
-    </Card>
+      </div>
+    </section>
   );
 }
 
@@ -177,52 +311,134 @@ function FinancialPreferencesCard() {
   };
 
   return (
-    <Card className="shadow-[var(--shadow-card)]">
-      <CardHeader>
-        <CardTitle className="flex items-center gap-2 text-base font-bold">
-          <CalendarRange size={18} className="text-primary" />
-          Período financeiro
-        </CardTitle>
-        <CardDescription>
-          Define quando começa e termina seu ciclo mensal (ex.: dia do pagamento → véspera do próximo).
-        </CardDescription>
-      </CardHeader>
-      <CardContent>
+    <section className={styles.sectionCard}>
+      <div className={styles.sectionHeader}>
+        <span className={styles.sectionIcon}>
+          <CalendarRange size={18} />
+        </span>
+        <div>
+          <h2 className={styles.sectionTitle}>Período financeiro</h2>
+          <p className={styles.sectionDescription}>
+            Dia em que começa seu ciclo mensal (ex.: dia do pagamento).
+          </p>
+        </div>
+      </div>
+      <div className={styles.sectionBody}>
         {loading ? (
-          <div className="flex justify-center py-6">
+          <div className="flex justify-center py-8">
             <Loader2 className="size-6 animate-spin text-primary" />
           </div>
         ) : (
-          <form className="space-y-4" onSubmit={handleSave}>
-            <div className="space-y-1">
+          <form className="grid gap-4" onSubmit={handleSave}>
+            <div className="grid gap-1.5">
               <Label htmlFor="financial-period-start">Dia de início (1–31)</Label>
               <Input
                 id="financial-period-start"
-                type="number"
-                min={1}
                 max={31}
+                min={1}
+                required
+                type="number"
                 value={startDay}
                 onChange={(event) => setStartDay(event.target.value)}
-                required
               />
             </div>
             {periodLabel ? (
-              <p className="text-sm text-muted-foreground">
-                Período atual: <strong>{periodLabel}</strong>
+              <p className="m-0 text-sm text-muted-foreground">
+                Período atual: <strong className="text-foreground">{periodLabel}</strong>
               </p>
             ) : null}
-            <Button type="submit" loading={saving}>
+            <Button loading={saving} type="submit" variant="secondary">
               Salvar período
             </Button>
           </form>
         )}
-      </CardContent>
-    </Card>
+      </div>
+    </section>
+  );
+}
+
+function PeriodSummary({ advice, loading }: { advice: Advice | null; loading: boolean }) {
+  if (loading) {
+    return (
+      <section className={styles.sectionCard}>
+        <div className={styles.sectionBody}>
+          <div className={styles.skeleton} style={{ height: 120 }} />
+        </div>
+      </section>
+    );
+  }
+
+  const totals = advice?.totais;
+
+  return (
+    <section className={styles.sectionCard}>
+      <div className={styles.sectionHeader}>
+        <span className={styles.sectionIcon}>
+          <Wallet size={18} />
+        </span>
+        <div>
+          <h2 className={styles.sectionTitle}>Resumo do período</h2>
+          <p className={styles.sectionDescription}>{advice?.periodo?.rotulo ?? "Período atual"}</p>
+        </div>
+      </div>
+      <div className={styles.sectionBody}>
+        <ul className="m-0 grid list-none gap-3 p-0">
+          <li className="flex items-center justify-between gap-3 text-sm">
+            <span className="inline-flex items-center gap-2 text-muted-foreground">
+              <TrendingUp size={15} />
+              Entradas até hoje
+            </span>
+            <span className="font-semibold tabular-nums amount-positive">
+              {formatCurrency(totals?.rendaAteHoje ?? 0)}
+            </span>
+          </li>
+          <li className="flex items-center justify-between gap-3 text-sm">
+            <span className="inline-flex items-center gap-2 text-muted-foreground">
+              <TrendingDown size={15} />
+              Saídas até hoje
+            </span>
+            <span className="font-semibold tabular-nums amount-negative">
+              {formatCurrency(totals?.saidasAteHoje ?? 0)}
+            </span>
+          </li>
+          <li className="flex items-center justify-between gap-3 text-sm">
+            <span className="inline-flex items-center gap-2 text-muted-foreground">
+              <PiggyBank size={15} />
+              Patrimônio total
+            </span>
+            <span className="font-semibold tabular-nums">{formatCurrency(totals?.totalPatrimonio ?? 0)}</span>
+          </li>
+          <li className="flex items-center justify-between gap-3 text-sm">
+            <span className="text-muted-foreground">Gasto diário saudável</span>
+            <span className="font-semibold tabular-nums">
+              {formatCurrency(advice?.gastoDiarioSaudavel ?? 0)}
+            </span>
+          </li>
+        </ul>
+      </div>
+    </section>
   );
 }
 
 export function ProfilePage() {
   const { data: session, isPending } = authClient.useSession();
+  const { links } = useApiDiscovery();
+  const [advice, setAdvice] = useState<Advice | null>(null);
+  const [metricsLoading, setMetricsLoading] = useState(true);
+
+  useEffect(() => {
+    const dashboardLink = links?.dashboard;
+    if (!dashboardLink) {
+      setMetricsLoading(false);
+      return;
+    }
+
+    setMetricsLoading(true);
+    void fetchResource<Advice>(dashboardLink)
+      .then((response) => setAdvice(response?.data ?? null))
+      .catch(() => setAdvice(null))
+      .finally(() => setMetricsLoading(false));
+  }, [links]);
 
   if (isPending) {
     return (
@@ -244,46 +460,55 @@ export function ProfilePage() {
   };
 
   return (
-    <div className="mx-auto max-w-2xl space-y-6">
-      <PageHeader eyebrow="Conta" title="Perfil" />
-      <div className="flex flex-col items-center gap-6 border-b border-border pb-6 md:flex-row">
-        {session.user.image ? (
-          <img
-            src={resolveAssetUrl(session.user.image)}
-            alt={session.user.name}
-            className="size-24 rounded-full border-2 border-primary object-cover shadow-[var(--shadow-card)]"
-          />
-        ) : (
-          <div className="flex size-24 items-center justify-center rounded-full border-2 border-primary/20 bg-accent text-3xl font-bold text-accent-foreground shadow-[var(--shadow-card)]">
-            {session.user.name?.charAt(0).toUpperCase() ?? "?"}
-          </div>
-        )}
-        <div className="space-y-1 text-center md:text-left">
-          <h2 className="text-xl font-bold text-foreground">{session.user.name}</h2>
-          <p className="text-sm text-muted-foreground">{session.user.email}</p>
-        </div>
-      </div>
+    <div className="mx-auto grid w-full max-w-5xl gap-6">
+      <PageHeader
+        description="Suas informações de conta e um panorama rápido das finanças."
+        eyebrow="Conta"
+        title="Perfil"
+      />
 
-      <div className="grid gap-6 md:grid-cols-3">
-        <div className="md:col-span-2 space-y-6">
-          <ProfileEditForm key={session.user.name + (session.user.image || "")} user={session.user} />
-          <FinancialPreferencesCard />
+      <section className={styles.hero}>
+        <div className={styles.heroInner}>
+          <div className={styles.heroProfile}>
+            <ProfileAvatar image={session.user.image} name={session.user.name} />
+            <div className={styles.heroText}>
+              <h2 className={styles.heroName}>{session.user.name}</h2>
+              <p className={styles.heroEmail}>{session.user.email}</p>
+              <div className={styles.heroMeta}>
+                {advice?.periodo?.rotulo ? (
+                  <span className={styles.periodBadge}>
+                    <CalendarRange size={13} />
+                    {advice.periodo.rotulo}
+                  </span>
+                ) : null}
+                {!metricsLoading && advice ? (
+                  <span className={styles.periodBadge}>{advice.diasRestantes} dias no período</span>
+                ) : null}
+              </div>
+            </div>
+          </div>
+          <IconButton label="Sair da conta" onClick={handleLogout} type="button" variant="secondary">
+            <LogOut size={18} />
+          </IconButton>
         </div>
-        <Card className="h-fit border-destructive/20 bg-destructive/5 shadow-[var(--shadow-card)]">
-          <CardHeader>
-            <CardTitle className="flex items-center gap-2 text-base font-bold text-destructive-foreground">
-              <LogOut size={18} />
-              Sair da Conta
-            </CardTitle>
-            <CardDescription>Encerre sua sessão atual</CardDescription>
-          </CardHeader>
-          <CardContent>
-            <Button onClick={handleLogout} variant="danger" className="flex w-full items-center justify-center gap-2">
-              <LogOut size={16} />
-              Sair
-            </Button>
-          </CardContent>
-        </Card>
+      </section>
+
+      <ProfileMetrics advice={advice} loading={metricsLoading} />
+
+      <div className={styles.settingsGrid}>
+        <ProfileEditForm key={session.user.name + (session.user.image || "")} user={session.user} />
+        <div className="grid gap-5">
+          <PeriodSummary advice={advice} loading={metricsLoading} />
+          <FinancialPreferencesCard />
+          <section className={styles.sectionCard}>
+            <div className={styles.sectionBody}>
+              <Button className="w-full" onClick={handleLogout} variant="danger">
+                <LogOut size={16} />
+                Sair da conta
+              </Button>
+            </div>
+          </section>
+        </div>
       </div>
     </div>
   );

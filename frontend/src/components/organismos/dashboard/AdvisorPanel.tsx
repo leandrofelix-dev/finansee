@@ -1,9 +1,9 @@
 import { Link } from "react-router-dom";
-import { BarChart3, ChartPie, Tags } from "lucide-react";
+import { BarChart3, ChartPie, Sparkles, Tags } from "lucide-react";
 
 import { Button } from "@/components/atoms/Button";
-import { Card, CardContent } from "@/components/atoms/card";
 import { formatCurrency } from "@/lib/format";
+import styles from "./dashboard.module.css";
 
 type AdvisorPanelProps = {
   gastoDiarioSaudavel: number;
@@ -19,31 +19,38 @@ export function AdvisorPanel({
   onShowCashflow,
 }: AdvisorPanelProps) {
   return (
-    <Card className="rounded-[var(--fynix-radius-lg)]">
-      <CardContent className="grid gap-4 p-5">
-        <h3 className="text-base font-bold text-foreground">Como posso ajudar?</h3>
-        <p className="text-sm leading-6 text-muted-foreground">
-          Acompanhe seu orçamento diário, revise categorias e projete saldo futuro com base nos
-          seus dados reais.
-        </p>
-        <div className="rounded-lg border border-border bg-muted/40 px-4 py-3 text-sm font-medium text-foreground">
-          Gasto diário saudável: {formatCurrency(gastoDiarioSaudavel)} · {diasRestantes} dias restantes
+    <article className={styles.card}>
+      <div className={styles.cardBody}>
+        <div className={styles.advisor}>
+          <div className="flex items-center gap-2">
+            <span className="financee-ai-glow grid size-9 place-items-center rounded-full bg-[image:var(--financee-gradient)] text-white">
+              <Sparkles size={16} />
+            </span>
+            <h3 className={styles.advisorTitle}>Assistente financee</h3>
+          </div>
+          <p className={styles.advisorText}>
+            Olá! Posso ajudar você a acompanhar o orçamento diário, revisar categorias e projetar seu
+            saldo com base nos dados reais da sua conta.
+          </p>
+          <div className={styles.advisorHighlight}>
+            Gasto diário saudável: {formatCurrency(gastoDiarioSaudavel)} · {diasRestantes} dias restantes
+          </div>
+          <div className={styles.advisorActions}>
+            <button className={styles.advisorButton} onClick={onShowCategories} type="button">
+              <Tags size={14} className="mr-1 inline" />
+              Metas por categoria
+            </button>
+            <button className={styles.advisorButton} onClick={onShowCashflow} type="button">
+              <ChartPie size={14} className="mr-1 inline" />
+              Fluxo de caixa
+            </button>
+            <Button render={<Link to="/projections" />} size="sm" variant="gradient">
+              <BarChart3 size={14} />
+              Projeções
+            </Button>
+          </div>
         </div>
-        <div className="flex flex-wrap gap-2">
-          <Button onClick={onShowCategories} type="button" variant="secondary">
-            <Tags size={16} />
-            Ver metas por categoria
-          </Button>
-          <Button render={<Link to="/projections" />} variant="secondary">
-            <BarChart3 size={16} />
-            Ir para projeções
-          </Button>
-          <Button onClick={onShowCashflow} type="button" variant="secondary">
-            <ChartPie size={16} />
-            Ver fluxo de caixa
-          </Button>
-        </div>
-      </CardContent>
-    </Card>
+      </div>
+    </article>
   );
 }
