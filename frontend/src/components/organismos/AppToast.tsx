@@ -32,18 +32,18 @@ function ToastCard({
   const Icon = toastIcons[type];
 
   return (
-    <div className={`financeeToast financeeToast--${type} ${toastInstance.visible ? "financeeToast--visible" : ""}`}>
-      <div className="financeeToast__icon">
-        <Icon className={type === "loading" ? "financeeToast__spinner" : ""} size={18} />
+    <div className={`finanseeToast finanseeToast--${type} ${toastInstance.visible ? "finanseeToast--visible" : ""}`}>
+      <div className="finanseeToast__icon">
+        <Icon className={type === "loading" ? "finanseeToast__spinner" : ""} size={18} />
       </div>
-      <div className="financeeToast__content">
+      <div className="finanseeToast__content">
         <strong>{title}</strong>
         {description ? <span>{description}</span> : null}
       </div>
       {type !== "loading" ? (
         <Button
           aria-label="Fechar notificação"
-          className="financeeToast__close"
+          className="finanseeToast__close"
           onClick={() => toast.dismiss(toastInstance.id)}
           size="icon"
           type="button"
@@ -84,7 +84,7 @@ export function AppToaster() {
       gutter={10}
       position="top-right"
       toastOptions={{
-        className: "financeeToastHost",
+        className: "finanseeToastHost",
       }}
     />
   );

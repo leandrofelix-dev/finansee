@@ -76,7 +76,7 @@ npm run dev                 # http://localhost:5173
 Na raiz, após `git pull`. **Use Node 24** (`nvm use`); o log mostrando `node/v20.x` no PM2 indica versão errada.
 
 ```bash
-cd /opt/workspace/pm2/financee   # ajuste o caminho
+cd /opt/workspace/pm2/finansee   # ajuste o caminho
 nvm install 24.16.0
 nvm use
 ./scripts/deploy.sh              # limpa node_modules, npm ci, migrate, build

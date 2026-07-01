@@ -5,7 +5,7 @@ import { applyTheme, getPreferredTheme, ThemeProvider } from "@/hooks/useTheme";
 import "@/index.css";
 
 const LEGACY_THEME_KEY = "fynix-theme";
-const THEME_KEY = "financee-theme";
+const THEME_KEY = "finansee-theme";
 
 const theme = getPreferredTheme();
 applyTheme(theme);

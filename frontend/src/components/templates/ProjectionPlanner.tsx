@@ -101,7 +101,7 @@ export function ProjectionPlanner() {
     <div className={styles.page}>
       <PageHeader
         actions={
-          <form className="flex min-w-0 flex-col items-stretch gap-2 self-start rounded-xl border border-border bg-card p-2 shadow-sm sm:flex-row sm:items-center" onSubmit={submit}>
+          <form className="flex min-w-0 flex-col items-stretch gap-2 self-start rounded-xl border border-border bg-card p-2 sm:flex-row sm:items-center" onSubmit={submit}>
             <DateInput
               min={toDateInputValue(new Date())}
               onChange={(event) => setTargetDate(event.target.value)}

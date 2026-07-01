@@ -1,7 +1,10 @@
 .page {
-  display: grid;
+  display: flex;
+  flex-direction: column;
+  flex: 1;
   min-width: 0;
   max-width: 100%;
+  min-height: 0;
   gap: 20px;
 }
 
@@ -12,15 +15,18 @@
 }
 
 .metric {
-  border: 1px solid var(--financee-border);
-  border-radius: var(--financee-radius-lg);
-  background: var(--financee-surface);
+  border: 1px solid var(--finansee-border);
+  border-radius: var(--finansee-radius-lg);
+  background: var(--finansee-surface);
   box-shadow: var(--shadow-card);
   padding: 18px;
 }
 
 .metricLabel {
-  color: var(--financee-muted);
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--finansee-muted);
   font-size: 0.82rem;
 }
 
@@ -32,9 +38,23 @@
 }
 
 .metricHint {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
   margin-top: 6px;
-  color: var(--financee-muted);
+  color: var(--finansee-muted);
   font-size: 0.78rem;
+}
+
+.metricHintTag {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--finansee-muted) 10%, var(--finansee-surface));
+  padding: 2px 8px;
+  font-size: 0.72rem;
+  font-weight: 600;
 }
 
 .monthControls {
@@ -57,9 +77,9 @@
   height: 2.5rem;
   align-items: center;
   gap: 0.5rem;
-  border: 1px solid var(--financee-border);
+  border: 1px solid var(--finansee-border);
   border-radius: 0.625rem;
-  background: var(--financee-surface);
+  background: var(--finansee-surface);
   padding: 0 1rem;
   font-size: 0.875rem;
   font-weight: 500;
@@ -68,13 +88,13 @@
 }
 
 .listLink:hover {
-  background: color-mix(in srgb, var(--financee-muted) 8%, transparent);
+  background: color-mix(in srgb, var(--finansee-muted) 8%, transparent);
 }
 
 .detailCard {
-  border: 1px solid var(--financee-border);
-  border-radius: var(--financee-radius-lg);
-  background: var(--financee-surface);
+  border: 1px solid var(--finansee-border);
+  border-radius: var(--finansee-radius-lg);
+  background: var(--finansee-surface);
   box-shadow: var(--shadow-card);
   padding: 18px 20px;
 }
@@ -95,16 +115,16 @@
 
 .detailBadge {
   border-radius: 999px;
-  background: color-mix(in srgb, var(--financee-accent) 12%, transparent);
-  color: var(--financee-accent-dark);
+  background: color-mix(in srgb, var(--finansee-accent) 12%, transparent);
+  color: var(--finansee-accent-dark);
   font-size: 0.74rem;
   font-weight: 700;
   padding: 5px 10px;
 }
 
 .detailBadgePaid {
-  background: color-mix(in srgb, var(--financee-muted) 14%, transparent);
-  color: var(--financee-muted);
+  background: color-mix(in srgb, var(--finansee-muted) 14%, transparent);
+  color: var(--finansee-muted);
 }
 
 .detailGrid {
@@ -116,7 +136,7 @@
 
 .detailLabel {
   display: block;
-  color: var(--financee-muted);
+  color: var(--finansee-muted);
   font-size: 0.74rem;
   margin-bottom: 4px;
 }
@@ -127,8 +147,8 @@
   gap: 10px;
   margin-top: 16px;
   padding-top: 14px;
-  border-top: 1px solid var(--financee-border);
-  color: var(--financee-muted);
+  border-top: 1px solid var(--finansee-border);
+  color: var(--finansee-muted);
   font-size: 0.82rem;
 }
 
@@ -150,24 +170,29 @@
 }
 
 .detailTotal {
-  color: var(--financee-muted);
+  color: var(--finansee-muted);
   font-size: 0.82rem;
 }
 
 .panel {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-height: 0;
   overflow: hidden;
-  border: 1px solid var(--financee-border);
-  border-radius: var(--financee-radius-lg);
-  background: var(--financee-surface);
+  border: 1px solid var(--finansee-border);
+  border-radius: var(--finansee-radius-lg);
+  background: var(--finansee-surface);
   box-shadow: var(--shadow-card);
 }
 
 .panelHeader {
   display: flex;
+  flex-shrink: 0;
   justify-content: space-between;
   gap: 12px;
   align-items: center;
-  border-bottom: 1px solid var(--financee-border);
+  border-bottom: 1px solid var(--finansee-border);
   padding: 16px 20px;
 }
 
@@ -179,18 +204,19 @@
 }
 
 .panelMeta {
-  color: var(--financee-muted);
+  color: var(--finansee-muted);
   font-size: 0.82rem;
 }
 
 .filters {
   display: flex;
+  flex-shrink: 0;
   flex-wrap: wrap;
   gap: 12px;
   align-items: flex-end;
   padding: 14px 20px;
-  border-bottom: 1px solid var(--financee-border);
-  background: color-mix(in srgb, var(--financee-muted) 4%, transparent);
+  border-bottom: 1px solid var(--finansee-border);
+  background: color-mix(in srgb, var(--finansee-muted) 4%, transparent);
 }
 
 .filterField {
@@ -199,24 +225,52 @@
   min-width: 180px;
 }
 
+.filterFieldWide {
+  flex: 1 1 220px;
+  min-width: 220px;
+  max-width: 320px;
+}
+
+.filterInput {
+  border: 1px solid var(--finansee-border);
+  border-radius: 10px;
+  background: var(--finansee-surface);
+  color: var(--finansee-text);
+  padding: 8px 10px;
+  font-size: 0.88rem;
+}
+
+.filterInput:focus {
+  border-color: var(--finansee-accent);
+  outline: 2px solid color-mix(in srgb, var(--finansee-accent) 25%, transparent);
+  outline-offset: 0;
+}
+
+.filterInput::placeholder {
+  color: var(--finansee-muted);
+}
+
 .filterLabel {
-  color: var(--financee-muted);
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--finansee-muted);
   font-size: 0.78rem;
   font-weight: 650;
 }
 
 .filterSelect {
-  border: 1px solid var(--financee-border);
+  border: 1px solid var(--finansee-border);
   border-radius: 10px;
-  background: var(--financee-surface);
-  color: var(--financee-text);
+  background: var(--finansee-surface);
+  color: var(--finansee-text);
   padding: 8px 10px;
   font-size: 0.88rem;
 }
 
 .filterSelect:focus {
-  border-color: var(--financee-accent);
-  outline: 2px solid color-mix(in srgb, var(--financee-accent) 25%, transparent);
+  border-color: var(--finansee-accent);
+  outline: 2px solid color-mix(in srgb, var(--finansee-accent) 25%, transparent);
   outline-offset: 0;
 }
 
@@ -224,7 +278,7 @@
   border: 0;
   border-radius: 8px;
   background: transparent;
-  color: var(--financee-muted);
+  color: var(--finansee-muted);
   font-size: 0.82rem;
   font-weight: 600;
   padding: 8px 10px;
@@ -232,92 +286,158 @@
 }
 
 .clearFilter:hover {
-  color: var(--financee-text);
-  background: color-mix(in srgb, var(--financee-muted) 10%, transparent);
+  color: var(--finansee-text);
+  background: color-mix(in srgb, var(--finansee-muted) 10%, transparent);
 }
 
-.barCash {
-  background-color: color-mix(in srgb, currentColor 14%, transparent) !important;
-  background-image: repeating-linear-gradient(
-    -45deg,
-    color-mix(in srgb, currentColor 22%, transparent),
-    color-mix(in srgb, currentColor 22%, transparent) 6px,
-    transparent 6px,
-    transparent 12px
-  ) !important;
-  box-shadow: inset 0 0 0 1px color-mix(in srgb, currentColor 35%, transparent);
-  color: var(--financee-text);
-}
-
-.legend {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 14px;
-  padding: 12px 20px;
-  border-bottom: 1px solid var(--financee-border);
-  background: color-mix(in srgb, var(--financee-muted) 6%, transparent);
-}
-
-.legendItem {
+.finishedSwitch {
   display: inline-flex;
   align-items: center;
-  gap: 8px;
-  color: var(--financee-muted);
-  font-size: 0.78rem;
+  gap: 10px;
+  margin-left: auto;
+  border: 0;
+  background: transparent;
+  padding: 8px 0;
+  cursor: pointer;
 }
 
-.legendSwatch {
-  width: 14px;
-  height: 8px;
+.finishedSwitchTrack {
+  position: relative;
+  display: inline-flex;
+  width: 2.25rem;
+  height: 1.25rem;
+  flex-shrink: 0;
   border-radius: 999px;
+  background: color-mix(in srgb, var(--finansee-muted) 24%, var(--finansee-surface));
+  transition: background-color 0.2s ease;
+}
+
+.finishedSwitchTrackOn {
+  background: var(--finansee-accent);
+}
+
+.finishedSwitchThumb {
+  position: absolute;
+  top: 0.125rem;
+  left: 0.125rem;
+  width: 1rem;
+  height: 1rem;
+  border-radius: 999px;
+  background: var(--finansee-surface);
+  box-shadow: 0 1px 3px color-mix(in srgb, #000 18%, transparent);
+  transition: transform 0.2s ease;
+}
+
+.finishedSwitchThumbOn {
+  transform: translateX(1rem);
+}
+
+.finishedSwitchLabel {
+  color: var(--finansee-muted);
+  font-size: 0.82rem;
+  font-weight: 600;
 }
 
 .scroll {
-  overflow-x: auto;
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
   padding: 0 20px 20px;
+  scrollbar-gutter: stable;
+}
+
+.ganttWrapper {
+  position: relative;
+  min-width: 720px;
+}
+
+.currentMonthLine {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: calc(
+    280px + (var(--current-month-line) / var(--timeline-month-count)) * (100% - 280px)
+  );
+  z-index: 5;
+  width: 2px;
+  background: var(--finansee-accent);
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--finansee-accent) 35%, transparent);
+  opacity: 0.95;
+  pointer-events: none;
+  transform: translateX(-50%);
 }
 
 .gantt {
   display: grid;
   align-items: stretch;
-  min-width: 720px;
+  gap: 0;
+  isolation: isolate;
+}
+
+.gantt,
+.gantt * {
+  box-sizing: border-box;
 }
 
 .cornerCell {
   position: sticky;
+  top: 0;
   left: 0;
-  z-index: 4;
-  display: flex;
-  align-items: flex-end;
+  z-index: 6;
+  display: grid;
+  gap: 2px;
+  align-content: end;
   padding: 12px 14px;
-  border-bottom: 1px solid var(--financee-border);
-  background: var(--financee-surface);
+  border-right: 1px solid var(--finansee-border);
+  border-bottom: 1px solid var(--finansee-border);
+  background: var(--finansee-surface);
+  box-shadow: 0 1px 0 color-mix(in srgb, var(--finansee-border) 80%, transparent);
+}
+
+.cornerIcon {
+  margin-bottom: 2px;
+  color: var(--finansee-muted);
 }
 
 .cornerEyebrow {
-  color: var(--financee-muted);
+  color: var(--finansee-muted);
   font-size: 0.72rem;
   font-weight: 700;
   letter-spacing: 0.04em;
   text-transform: uppercase;
 }
 
+.cornerYear {
+  color: var(--finansee-text);
+  font-size: 0.82rem;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+
 .monthHead {
+  position: sticky;
+  top: 0;
+  z-index: 5;
   display: grid;
   gap: 2px;
   justify-items: center;
   padding: 10px 6px;
-  border-bottom: 1px solid var(--financee-border);
-  border-left: 1px dashed color-mix(in srgb, var(--financee-border) 70%, transparent);
-  background: var(--financee-surface);
+  border-bottom: 1px solid var(--finansee-border);
+  border-left: 1px solid color-mix(in srgb, var(--finansee-border) 70%, transparent);
+  background: var(--finansee-surface);
+  box-shadow: 0 1px 0 color-mix(in srgb, var(--finansee-border) 80%, transparent);
 }
 
-.monthShort {
-  color: var(--financee-muted);
+.monthColumnAlt {
+  background: color-mix(in srgb, var(--finansee-muted) 7%, var(--finansee-surface));
+}
+
+.monthIndex {
+  color: var(--finansee-muted);
   font-size: 0.68rem;
   font-weight: 650;
-  letter-spacing: 0.03em;
-  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  font-variant-numeric: tabular-nums;
 }
 
 .monthFull {
@@ -326,12 +446,37 @@
 }
 
 .monthHeadCurrent {
-  background: color-mix(in srgb, var(--financee-accent) 10%, var(--financee-surface));
+  background: color-mix(in srgb, var(--finansee-accent) 24%, var(--finansee-surface));
+  border-bottom-color: color-mix(in srgb, var(--finansee-accent) 40%, var(--finansee-border));
 }
 
-.monthHeadCurrent .monthShort,
+.monthHeadCurrent.monthColumnAlt {
+  background: color-mix(
+    in srgb,
+    var(--finansee-accent) 22%,
+    color-mix(in srgb, var(--finansee-muted) 7%, var(--finansee-surface))
+  );
+}
+
+.monthHeadCurrent .monthIndex {
+  color: color-mix(in srgb, var(--finansee-text) 62%, var(--finansee-accent));
+}
+
 .monthHeadCurrent .monthFull {
-  color: var(--financee-accent-dark);
+  color: var(--finansee-text);
+  font-weight: 750;
+}
+
+.monthBgCell {
+  align-self: stretch;
+  min-height: 64px;
+  border-left: 1px solid color-mix(in srgb, var(--finansee-border) 70%, transparent);
+  border-bottom: 1px solid var(--finansee-border);
+  background: var(--finansee-surface);
+}
+
+.monthBgCell.monthColumnAlt {
+  background: color-mix(in srgb, var(--finansee-muted) 7%, var(--finansee-surface));
 }
 
 .rowLabel {
@@ -341,72 +486,87 @@
   display: grid;
   gap: 3px;
   align-content: center;
+  align-self: stretch;
   min-height: 64px;
   padding: 10px 14px;
   border: 0;
-  border-bottom: 1px solid color-mix(in srgb, var(--financee-border) 70%, transparent);
-  background: var(--financee-surface);
+  border-right: 1px solid var(--finansee-border);
+  border-bottom: 1px solid var(--finansee-border);
+  background: var(--finansee-surface);
   text-align: left;
   cursor: pointer;
 }
 
 .rowLabel:hover,
 .rowLabelSelected {
-  background: color-mix(in srgb, var(--financee-accent) 6%, var(--financee-surface));
+  background: color-mix(in srgb, var(--finansee-accent) 6%, var(--finansee-surface));
+}
+
+.rowTitleRow {
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+  min-width: 0;
+}
+
+.rowTypeIcon {
+  flex-shrink: 0;
+  margin-top: 1px;
+  color: var(--finansee-muted);
 }
 
 .rowTitle {
   font-size: 0.88rem;
   font-weight: 650;
   line-height: 1.25;
-  color: var(--financee-text);
+  color: var(--finansee-text);
 }
 
 .rowMeta,
-.rowPayment {
-  color: var(--financee-muted);
+.rowTags {
+  color: var(--finansee-muted);
   font-size: 0.72rem;
 }
 
-.rowPayment {
-  display: inline-flex;
+.rowTags {
+  display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 4px;
 }
 
-.tagDot {
-  width: 7px;
-  height: 7px;
-  border-radius: 999px;
-}
-
-.track {
-  position: relative;
-  display: grid;
+.metaTag {
+  display: inline-flex;
   align-items: center;
-  min-height: 64px;
-  border-bottom: 1px solid color-mix(in srgb, var(--financee-border) 70%, transparent);
+  gap: 4px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--finansee-muted) 12%, var(--finansee-surface));
+  color: var(--finansee-muted);
+  font-size: 0.68rem;
+  font-weight: 650;
+  padding: 2px 7px;
+  white-space: nowrap;
 }
 
-.monthCell {
-  grid-row: 1;
-  height: 100%;
-  border-left: 1px dashed color-mix(in srgb, var(--financee-border) 55%, transparent);
+.metaTagSuccess {
+  color: var(--finansee-success-fg);
+  background: color-mix(in srgb, var(--finansee-success) 18%, var(--finansee-surface));
 }
 
-.monthCellCurrent {
-  background: color-mix(in srgb, var(--financee-accent) 4%, transparent);
+.barIcon {
+  flex-shrink: 0;
+  opacity: 0.92;
 }
 
 .bar {
   position: relative;
-  z-index: 1;
-  grid-row: 1;
+  z-index: 3;
+  align-self: center;
   display: flex;
   align-items: center;
   gap: 8px;
   min-height: 34px;
-  margin: 0 2px;
+  margin: 0 3px;
   border: 0;
   border-radius: 10px;
   padding: 0 10px;
@@ -414,26 +574,35 @@
   color: #fff;
   font: inherit;
   cursor: pointer;
-  box-shadow: 0 2px 8px color-mix(in srgb, #000 16%, transparent);
-  transition: transform 0.15s ease, box-shadow 0.15s ease;
+  transition: transform 0.15s ease;
 }
 
 .bar:hover {
   transform: translateY(-1px);
-  box-shadow: 0 4px 12px color-mix(in srgb, #000 20%, transparent);
 }
 
 .barSelected {
-  outline: 2px solid color-mix(in srgb, var(--financee-accent) 55%, transparent);
+  outline: 2px solid color-mix(in srgb, var(--finansee-accent) 55%, transparent);
   outline-offset: 1px;
 }
 
-.barPaid {
-  opacity: 0.62;
+.barMetaTag {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: 4px;
+  border-radius: 999px;
+  background: color-mix(in srgb, #fff 22%, transparent);
+  color: #fff;
+  font-size: 0.64rem;
+  font-weight: 700;
+  padding: 2px 7px;
+  white-space: nowrap;
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, #fff 18%, transparent);
 }
 
-.barRemaining {
-  opacity: 1;
+.barMetaTagSuccess {
+  background: color-mix(in srgb, #fff 30%, transparent);
 }
 
 .barText {
@@ -446,21 +615,11 @@
   white-space: nowrap;
 }
 
-.barMeta {
-  flex-shrink: 0;
-  font-size: 0.68rem;
-  font-weight: 700;
-  opacity: 0.92;
-}
-
-.barIcon {
-  flex-shrink: 0;
-  opacity: 0.9;
-}
-
 .empty {
+  flex: 1;
+  min-height: 0;
   padding: 48px 20px;
-  color: var(--financee-muted);
+  color: var(--finansee-muted);
   text-align: center;
 }
 

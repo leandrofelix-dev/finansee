@@ -1,32 +1,55 @@
-import { Fragment, useCallback, useEffect, useMemo, useState } from "react";
-import { ChevronLeft, ChevronRight, CircleDot, List } from "lucide-react";
-import { Link } from "react-router-dom";
+import { Fragment, useCallback, useEffect, useMemo, useState, type CSSProperties } from "react";
+import {
+  Banknote,
+  CalendarClock,
+  CalendarDays,
+  CheckCircle2,
+  ChevronLeft,
+  ChevronRight,
+  CreditCard,
+  Layers,
+  List,
+  Search,
+  ShoppingBag,
+  Tag,
+  Wallet,
+} from "lucide-react";
+import { Link, useNavigate } from "react-router-dom";
 import { Button } from "@/components/atoms/Button";
 import { PageHeader } from "@/components/moleculas/PageHeader";
+import { CategoryMultiSelect } from "@/components/moleculas/CategoryMultiSelect";
+import { CardSelect } from "@/components/moleculas/forms/EntitySelects";
+import { CardTag, CategoryTag } from "@/components/moleculas/TableColumns";
 import { formatCurrency } from "@/lib/format";
 import { useApiDiscovery } from "@/context/ApiDiscoveryContext";
 import {
+  installmentMatchesTimelineFilters,
+  timelineFiltersAreActive,
+  type TimelineFilters,
+} from "@/lib/installment-timeline-filters";
+import {
   activeInstallmentsInYear,
-  formatMonthYearLong,
-  formatMonthYearShort,
+  formatTimelineRangeLabel,
   getInstallmentSpan,
-  getYearMonths,
-  installmentDueDay,
-  layoutInstallmentInYear,
-  monthlyCommitmentInYear,
+  getTimelineMonths,
+  getTimelineRange,
+  layoutInstallmentInTimeline,
   type InstallmentTimelineItem,
   type YearBarLayout,
 } from "@/lib/installment-timeline";
-import { COLLECTION_REL, fetchCollection } from "@/lib/hateoas-helpers";
+import { COLLECTION_REL, fetchCollection, fetchResource } from "@/lib/hateoas-helpers";
 import { paymentMethodLabel, type PaymentMethod } from "@/lib/payment-method";
+import { getCategoryIcon } from "@/lib/category-icons";
+import { installmentIsFinished, summarizeInstallments } from "@/lib/installment-progress";
 import { resolveColorGradient } from "@/lib/color-gradient";
+import { timelineBarColor } from "@/lib/timeline-bar-colors";
+import { buildGlobalSearchUrl } from "@/lib/global-search";
+import { tabToHref } from "@/lib/navigation";
+import { cn } from "@/lib/utils";
+import type { Advice, Cartao, Categoria } from "@/types/domain";
 import styles from "./InstallmentTimeline.module.css";
 
-type Card = {
-  id: string;
-  nome: string;
-  cor: string;
-};
+type Card = Cartao;
 
 function YearSelector({ year, onChange }: { year: number; onChange: (year: number) => void }) {
   return (
@@ -42,125 +65,175 @@ function YearSelector({ year, onChange }: { year: number; onChange: (year: numbe
   );
 }
 
-function TimelineDetailCard({ layout, installment }: { layout: YearBarLayout; installment: InstallmentTimelineItem }) {
-  const { span, progressLabel } = layout;
+const LABEL_COLUMN_WIDTH = 280;
+
+function ProgressTag({
+  finished,
+  progressLabel,
+  tone = "surface",
+}: {
+  finished: boolean;
+  progressLabel: string;
+  tone?: "surface" | "bar";
+}) {
+  const isBar = tone === "bar";
 
   return (
-    <article className={styles.detailCard}>
-      <div className={styles.detailHeader}>
-        <h3 className={styles.detailTitle}>{span.descricao}</h3>
-        <span className={styles.detailBadge}>{progressLabel}</span>
-      </div>
-      <div className={styles.detailGrid}>
-        <div>
-          <span className={styles.detailLabel}>Parcela atual</span>
-          <strong>
-            {span.parcelaInicial}/{span.quantidadeParcelas}
-          </strong>
-        </div>
-        <div>
-          <span className={styles.detailLabel}>Valor mensal</span>
-          <strong>{formatCurrency(span.valorParcela)}</strong>
-        </div>
-        <div>
-          <span className={styles.detailLabel}>Vencimento</span>
-          <strong>Dia {installmentDueDay(installment)}</strong>
-        </div>
-        <div>
-          <span className={styles.detailLabel}>Pagamento</span>
-          <strong>{span.cartao ? span.cartao.nome : paymentMethodLabel(span.formaPagamento)}</strong>
-        </div>
-      </div>
-      <div className={styles.detailRange}>
-        <span>{formatMonthYearShort(span.firstMonth)}</span>
-        <span aria-hidden>→</span>
-        <span>{formatMonthYearShort(span.lastMonth)}</span>
-      </div>
-      <div className={styles.detailMeta}>
-        <span className={styles.detailCategory} style={{ background: span.categoria.cor }}>
-          {span.categoria.nome}
-        </span>
-        <span className={styles.detailTotal}>Total {formatCurrency(span.valorTotal)}</span>
-      </div>
-    </article>
+    <span
+      className={`${isBar ? styles.barMetaTag : styles.metaTag} ${finished ? (isBar ? styles.barMetaTagSuccess : styles.metaTagSuccess) : ""}`}
+    >
+      {finished ? <CheckCircle2 aria-hidden size={11} /> : null}
+      {finished ? "Concluído" : progressLabel}
+    </span>
   );
 }
 
-function GanttBarSegments({
-  layout,
-  selected,
-  onSelect,
-}: {
-  layout: YearBarLayout;
-  selected: boolean;
-  onSelect: () => void;
-}) {
-  const { span, segments, progressLabel } = layout;
-  const isCash = span.formaPagamento === "DINHEIRO";
-  const baseColor = span.categoria.cor || span.cartao?.cor || undefined;
-  const barGradient = resolveColorGradient(baseColor);
+function PaymentTag({ layout }: { layout: YearBarLayout }) {
+  if (layout.span.cartao) {
+    return <CardTag color={layout.span.cartao.cor} name={layout.span.cartao.nome} />;
+  }
 
   return (
-    <>
-      {segments.map((segment, index) => (
-        <button
-          className={`${styles.bar} ${segment.kind === "paid" ? styles.barPaid : styles.barRemaining} ${isCash ? styles.barCash : ""} ${selected ? styles.barSelected : ""}`}
-          key={`${span.id}-${segment.kind}-${index}`}
-          onClick={onSelect}
-          style={{
-            gridColumn: `${segment.colStart} / ${segment.colEnd}`,
-            ...(isCash
-              ? { color: baseColor ?? "var(--financee-gradient-start)" }
-              : { backgroundImage: barGradient }),
-          }}
-          title={`${span.descricao} · ${formatCurrency(span.valorParcela)}/mês`}
-          type="button"
-        >
-          {segment.kind === "remaining" && segment.colEnd - segment.colStart >= 2 ? (
-            <>
-              <span className={styles.barText}>{span.descricao}</span>
-              <span className={styles.barMeta}>{progressLabel}</span>
-              <CircleDot className={styles.barIcon} size={14} />
-            </>
-          ) : null}
-        </button>
-      ))}
-    </>
+    <span className={styles.metaTag}>
+      <Banknote aria-hidden size={11} />
+      {paymentMethodLabel(layout.span.formaPagamento)}
+    </span>
+  );
+}
+
+function TimelineRowLabel({
+  installment,
+  layout,
+  onOpen,
+  gridRow,
+}: {
+  installment: InstallmentTimelineItem;
+  layout: YearBarLayout;
+  onOpen: () => void;
+  gridRow: number;
+}) {
+  const finished = installmentIsFinished(installment);
+  const CategoryIcon = getCategoryIcon(layout.span.categoria.icone);
+
+  return (
+    <button
+      className={styles.rowLabel}
+      onClick={onOpen}
+      style={{ gridColumn: 1, gridRow }}
+      title={`Abrir ${layout.span.descricao} na lista de parcelamentos`}
+      type="button"
+    >
+      <span className={styles.rowTitleRow}>
+        <ShoppingBag aria-hidden className={styles.rowTypeIcon} size={14} />
+        <span className={styles.rowTitle}>{layout.span.descricao}</span>
+      </span>
+      <span className={styles.rowMeta}>{formatCurrency(layout.span.valorParcela)}/mês</span>
+      <span className={styles.rowTags}>
+        <CategoryTag
+          color={layout.span.categoria.cor}
+          icon={CategoryIcon}
+          name={layout.span.categoria.nome}
+        />
+        <PaymentTag layout={layout} />
+        <ProgressTag finished={finished} progressLabel={layout.progressLabel} />
+      </span>
+    </button>
+  );
+}
+
+function GanttBar({
+  installment,
+  layout,
+  onOpen,
+  gridRow,
+}: {
+  installment: InstallmentTimelineItem;
+  layout: YearBarLayout;
+  onOpen: () => void;
+  gridRow: number;
+}) {
+  const { span, bar, progressLabel } = layout;
+  const finished = installmentIsFinished(installment);
+  const barGradient = resolveColorGradient(timelineBarColor(span.id));
+  const barWidth = bar.colEnd - bar.colStart;
+
+  return (
+    <button
+      className={styles.bar}
+      onClick={onOpen}
+      style={{
+        gridColumn: `${bar.colStart + 1} / ${bar.colEnd + 1}`,
+        gridRow,
+        backgroundImage: barGradient,
+      }}
+      title={`${span.descricao} · ${progressLabel} · Abrir na lista de parcelamentos`}
+      type="button"
+    >
+      <ShoppingBag aria-hidden className={styles.barIcon} size={12} />
+      <span className={styles.barText}>{span.descricao}</span>
+      {barWidth >= 2 ? (
+        <ProgressTag finished={finished} progressLabel={progressLabel} tone="bar" />
+      ) : null}
+    </button>
   );
 }
 
 export function InstallmentTimeline() {
+  const navigate = useNavigate();
   const { links } = useApiDiscovery();
   const [year, setYear] = useState(() => new Date().getFullYear());
   const [paymentMethodFilter, setPaymentMethodFilter] = useState<"" | PaymentMethod>("");
   const [cardFilter, setCardFilter] = useState("");
+  const [categoryFilter, setCategoryFilter] = useState("");
+  const [searchQuery, setSearchQuery] = useState("");
   const [installments, setInstallments] = useState<InstallmentTimelineItem[]>([]);
   const [cards, setCards] = useState<Card[]>([]);
+  const [categories, setCategories] = useState<Categoria[]>([]);
+  const [financialPeriod, setFinancialPeriod] = useState<Advice["periodo"] | null>(null);
+  const [showFinishedInstallments, setShowFinishedInstallments] = useState(false);
   const [loading, setLoading] = useState(true);
-  const [selectedId, setSelectedId] = useState<string | null>(null);
+
+  const openInstallmentInList = useCallback(
+    (layout: YearBarLayout) => {
+      navigate(buildGlobalSearchUrl(tabToHref.installments, layout.span.descricao, layout.span.id));
+    },
+    [navigate]
+  );
 
   const loadInstallments = useCallback(async () => {
     const installmentsLink = links?.[COLLECTION_REL.installments];
     const cardsLink = links?.[COLLECTION_REL.cards];
+    const categoriesLink = links?.[COLLECTION_REL.categories];
+    const dashboardLink = links?.dashboard;
 
     if (!installmentsLink?.href) {
       setInstallments([]);
       setCards([]);
+      setCategories([]);
+      setFinancialPeriod(null);
       setLoading(false);
       return;
     }
 
     setLoading(true);
     try {
-      const [installmentsResponse, cardsResponse] = await Promise.all([
+      const [installmentsResponse, cardsResponse, categoriesResponse, adviceResponse] = await Promise.all([
         fetchCollection<InstallmentTimelineItem>(installmentsLink),
         cardsLink?.href ? fetchCollection<Card>(cardsLink) : Promise.resolve({ data: [] as Card[], links: {} }),
+        categoriesLink?.href
+          ? fetchCollection<Categoria>(categoriesLink)
+          : Promise.resolve({ data: [] as Categoria[], links: {} }),
+        dashboardLink?.href ? fetchResource<Advice>(dashboardLink) : Promise.resolve(null),
       ]);
       setInstallments(installmentsResponse.data);
       setCards(cardsResponse.data);
+      setCategories(categoriesResponse.data);
+      setFinancialPeriod(adviceResponse?.data?.periodo ?? null);
     } catch {
       setInstallments([]);
       setCards([]);
+      setCategories([]);
+      setFinancialPeriod(null);
     } finally {
       setLoading(false);
     }
@@ -170,24 +243,54 @@ export function InstallmentTimeline() {
     void loadInstallments();
   }, [loadInstallments]);
 
-  const filteredInstallments = useMemo(() => {
-    return installments.filter((installment) => {
-      if (paymentMethodFilter && installment.formaPagamento !== paymentMethodFilter) {
-        return false;
-      }
-      if (cardFilter && installment.cartaoId !== cardFilter) {
-        return false;
-      }
-      return true;
-    });
-  }, [cardFilter, installments, paymentMethodFilter]);
+  const timelineFilters = useMemo<TimelineFilters>(
+    () => ({
+      showFinished: showFinishedInstallments,
+      paymentMethod: paymentMethodFilter,
+      cardId: cardFilter,
+      categoryIds: categoryFilter,
+      query: searchQuery,
+    }),
+    [cardFilter, categoryFilter, paymentMethodFilter, searchQuery, showFinishedInstallments]
+  );
 
-  const yearMonths = useMemo(() => getYearMonths(year), [year]);
+  const filteredInstallments = useMemo(() => {
+    return installments.filter((installment) => installmentMatchesTimelineFilters(installment, timelineFilters));
+  }, [installments, timelineFilters]);
+
+  const hasHiddenFinished = useMemo(() => {
+    if (showFinishedInstallments) {
+      return false;
+    }
+
+    return installments.some(
+      (installment) =>
+        installmentIsFinished(installment) &&
+        installmentMatchesTimelineFilters(installment, { ...timelineFilters, showFinished: true })
+    );
+  }, [installments, showFinishedInstallments, timelineFilters]);
+
+  const timelineRange = useMemo(
+    () => getTimelineRange(filteredInstallments, year),
+    [filteredInstallments, year]
+  );
+  const timelineMonths = useMemo(
+    () => getTimelineMonths(timelineRange.startMonth, timelineRange.endMonth),
+    [timelineRange]
+  );
+  const timelineRangeLabel = useMemo(
+    () => formatTimelineRangeLabel(timelineRange.startMonth, timelineRange.endMonth),
+    [timelineRange]
+  );
 
   const layouts = useMemo(() => {
     return filteredInstallments
       .map((installment) =>
-        layoutInstallmentInYear(getInstallmentSpan(installment), year, installment.parcelas ?? [])
+        layoutInstallmentInTimeline(
+          getInstallmentSpan(installment),
+          timelineMonths,
+          installment.parcelas ?? []
+        )
       )
       .filter((layout) => layout.visible)
       .sort(
@@ -195,27 +298,27 @@ export function InstallmentTimeline() {
           left.span.firstMonth.getTime() - right.span.firstMonth.getTime() ||
           left.span.descricao.localeCompare(right.span.descricao, "pt-BR")
       );
-  }, [filteredInstallments, year]);
+  }, [filteredInstallments, timelineMonths]);
 
-  useEffect(() => {
-    if (selectedId && !layouts.some((layout) => layout.span.id === selectedId)) {
-      setSelectedId(null);
-    }
-  }, [layouts, selectedId]);
-
-  const selectedLayout = layouts.find((layout) => layout.span.id === selectedId) ?? null;
-  const selectedInstallment = installments.find((item) => item.id === selectedId) ?? null;
   const activeCount = activeInstallmentsInYear(filteredInstallments, year);
   const cardCount = layouts.filter((layout) => layout.span.formaPagamento === "CARTAO").length;
   const cashCount = layouts.filter((layout) => layout.span.formaPagamento === "DINHEIRO").length;
-  const yearlyTotal = monthlyCommitmentInYear(filteredInstallments, year);
-  const hasActiveFilters = Boolean(paymentMethodFilter || cardFilter);
-  const currentMonth = new Date().getMonth();
-  const isCurrentYear = year === new Date().getFullYear();
+  const periodSummary = useMemo(
+    () => summarizeInstallments(filteredInstallments, financialPeriod),
+    [filteredInstallments, financialPeriod]
+  );
+  const hasActiveFilters = timelineFiltersAreActive(timelineFilters);
+  const currentMonthLine = useMemo(() => {
+    const index = timelineMonths.findIndex((month) => month.isCurrent);
+    return index >= 0 ? index + 0.5 : null;
+  }, [timelineMonths]);
+  const monthColumnCount = timelineMonths.length;
 
   function clearFilters() {
     setPaymentMethodFilter("");
     setCardFilter("");
+    setCategoryFilter("");
+    setSearchQuery("");
   }
 
   return (
@@ -230,56 +333,85 @@ export function InstallmentTimeline() {
             </Link>
           </div>
         }
-        description="Grade anual estilo Gantt — cada coluna é um mês; barras sólidas no cartão, listradas em dinheiro."
+        description="Cada parcelamento é uma barra contínua do primeiro ao último mês. A linha vertical marca o mês atual."
         eyebrow="Saídas"
         title="Timeline de parcelamentos"
       />
 
       <section className={styles.summary}>
         <article className={styles.metric}>
-          <div className={styles.metricLabel}>Ativos em {year}</div>
+          <div className={styles.metricLabel}>
+            <Layers aria-hidden size={14} />
+            Ativos em {year}
+          </div>
           <div className={styles.metricValue}>{activeCount}</div>
           <div className={styles.metricHint}>
-            {cardCount} no cartão · {cashCount} em dinheiro
+            <span className={styles.metricHintTag}>
+              <CreditCard aria-hidden size={12} />
+              {cardCount} no cartão
+            </span>
+            <span className={styles.metricHintTag}>
+              <Banknote aria-hidden size={12} />
+              {cashCount} em dinheiro
+            </span>
           </div>
         </article>
         <article className={styles.metric}>
-          <div className={styles.metricLabel}>Comprometimento no ano</div>
-          <div className={styles.metricValue}>{formatCurrency(yearlyTotal)}</div>
-          <div className={styles.metricHint}>soma das parcelas × meses ativos</div>
+          <div className={styles.metricLabel}>
+            <Wallet aria-hidden size={14} />
+            Total restante
+          </div>
+          <div className={styles.metricValue}>
+            {loading ? "—" : formatCurrency(periodSummary.remainingTotal)}
+          </div>
+          <div className={styles.metricHint}>soma de todas as parcelas ainda não pagas</div>
         </article>
         <article className={styles.metric}>
-          <div className={styles.metricLabel}>Mês atual</div>
-          <div className={styles.metricValue}>{formatMonthYearLong(year, isCurrentYear ? currentMonth : 0)}</div>
-          <div className={styles.metricHint}>
-            {isCurrentYear ? "destacado na grade" : "volte ao ano corrente"}
+          <div className={styles.metricLabel}>
+            <CalendarClock aria-hidden size={14} />
+            A pagar no período
           </div>
+          <div className={styles.metricValue}>
+            {loading ? "—" : formatCurrency(periodSummary.monthTotal)}
+          </div>
+          <div className={styles.metricHint}>{periodSummary.monthLabel}</div>
         </article>
       </section>
-
-      {selectedLayout && selectedInstallment ? (
-        <TimelineDetailCard installment={selectedInstallment} layout={selectedLayout} />
-      ) : null}
 
       <section className={styles.panel}>
         <div className={styles.panelHeader}>
           <div>
-            <h2 className={styles.panelTitle}>{year}</h2>
-            <div className={styles.panelMeta}>Linhas = parcelamentos · colunas = meses do ano</div>
+            <h2 className={styles.panelTitle}>{timelineRangeLabel}</h2>
+            <div className={styles.panelMeta}>
+              {monthColumnCount} meses · linhas = parcelamentos · linha vertical = mês atual
+            </div>
           </div>
         </div>
 
         <div className={styles.filters}>
+          <label className={`${styles.filterField} ${styles.filterFieldWide}`}>
+            <span className={styles.filterLabel}>
+              <Search aria-hidden size={13} />
+              Busca
+            </span>
+            <input
+              className={styles.filterInput}
+              onChange={(event) => setSearchQuery(event.target.value)}
+              placeholder="Descrição, categoria, cartão..."
+              type="search"
+              value={searchQuery}
+            />
+          </label>
           <label className={styles.filterField}>
-            <span className={styles.filterLabel}>Método</span>
+            <span className={styles.filterLabel}>
+              <Wallet aria-hidden size={13} />
+              Método
+            </span>
             <select
               className={styles.filterSelect}
               onChange={(event) => {
                 const value = event.target.value;
                 setPaymentMethodFilter(value === "DINHEIRO" || value === "CARTAO" ? value : "");
-                if (value !== "CARTAO") {
-                  setCardFilter("");
-                }
               }}
               value={paymentMethodFilter}
             >
@@ -288,47 +420,49 @@ export function InstallmentTimeline() {
               <option value="CARTAO">Cartão</option>
             </select>
           </label>
-          {paymentMethodFilter === "CARTAO" ? (
-            <label className={styles.filterField}>
-              <span className={styles.filterLabel}>Cartão</span>
-              <select
-                className={styles.filterSelect}
-                onChange={(event) => setCardFilter(event.target.value)}
-                value={cardFilter}
-              >
-                <option value="">Todos os cartões</option>
-                {cards.map((card) => (
-                  <option key={card.id} value={card.id}>
-                    {card.nome}
-                  </option>
-                ))}
-              </select>
-            </label>
-          ) : null}
+          <div className={styles.filterField}>
+            <span className={styles.filterLabel}>
+              <CreditCard aria-hidden size={13} />
+              Cartão
+            </span>
+            <CardSelect cards={cards} onChange={setCardFilter} value={cardFilter} />
+          </div>
+          <div className={`${styles.filterField} ${styles.filterFieldWide}`}>
+            <span className={styles.filterLabel}>
+              <Tag aria-hidden size={13} />
+              Categoria
+            </span>
+            <CategoryMultiSelect categories={categories} onChange={setCategoryFilter} value={categoryFilter} />
+          </div>
           {hasActiveFilters ? (
             <button className={styles.clearFilter} onClick={clearFilters} type="button">
               Limpar filtros
             </button>
           ) : null}
-        </div>
-
-        <div className={styles.legend}>
-          <span className={styles.legendItem}>
-            <span className={styles.legendSwatch} style={{ backgroundImage: "var(--financee-gradient)" }} />
-            Cartão
-          </span>
-          <span className={styles.legendItem}>
-            <span className={`${styles.legendSwatch} ${styles.barCash}`} style={{ color: "var(--financee-gradient-start)" }} />
-            Dinheiro
-          </span>
-          <span className={styles.legendItem}>
-            <span className={styles.legendSwatch} style={{ backgroundImage: "var(--financee-gradient)", opacity: 0.55 }} />
-            Parcelas pagas
-          </span>
-          <span className={styles.legendItem}>
-            <span className={styles.legendSwatch} style={{ backgroundImage: "var(--financee-gradient)" }} />
-            Parcelas restantes
-          </span>
+          <button
+            aria-checked={showFinishedInstallments}
+            aria-label="Mostrar finalizados"
+            className={styles.finishedSwitch}
+            onClick={() => setShowFinishedInstallments((current) => !current)}
+            role="switch"
+            type="button"
+          >
+            <span
+              aria-hidden
+              className={cn(
+                styles.finishedSwitchTrack,
+                showFinishedInstallments && styles.finishedSwitchTrackOn
+              )}
+            >
+              <span
+                className={cn(
+                  styles.finishedSwitchThumb,
+                  showFinishedInstallments && styles.finishedSwitchThumbOn
+                )}
+              />
+            </span>
+            <span className={styles.finishedSwitchLabel}>Mostrar finalizados</span>
+          </button>
         </div>
 
         {loading ? (
@@ -337,10 +471,20 @@ export function InstallmentTimeline() {
           <div className={styles.empty}>
             {hasActiveFilters
               ? "Nenhum parcelamento encontrado com os filtros selecionados. "
-              : `Nenhum parcelamento ativo em ${year}. `}
+              : hasHiddenFinished
+                ? "Nenhum parcelamento ativo na grade. "
+                : `Nenhum parcelamento ativo em ${year}. `}
             {hasActiveFilters ? (
               <button className={styles.clearFilter} onClick={clearFilters} type="button">
                 Limpar filtros
+              </button>
+            ) : hasHiddenFinished ? (
+              <button
+                className={styles.clearFilter}
+                onClick={() => setShowFinishedInstallments(true)}
+                type="button"
+              >
+                Mostrar finalizados
               </button>
             ) : (
               <>
@@ -351,65 +495,77 @@ export function InstallmentTimeline() {
         ) : (
           <div className={styles.scroll}>
             <div
-              className={styles.gantt}
-              style={{ gridTemplateColumns: `minmax(200px, 240px) repeat(12, minmax(52px, 1fr))` }}
+              className={styles.ganttWrapper}
+              style={
+                currentMonthLine !== null
+                  ? ({
+                      "--current-month-line": String(currentMonthLine),
+                      "--timeline-month-count": String(monthColumnCount),
+                    } as CSSProperties)
+                  : undefined
+              }
             >
-              <div className={styles.cornerCell}>
-                <span className={styles.cornerEyebrow}>Parcelamento</span>
-              </div>
-
-              {yearMonths.map((month) => (
-                <div
-                  className={`${styles.monthHead} ${month.isCurrent ? styles.monthHeadCurrent : ""}`}
-                  key={month.index}
-                >
-                  <span className={styles.monthShort}>{month.label}</span>
-                  <span className={styles.monthFull}>{month.fullName}</span>
+              {currentMonthLine !== null ? <div aria-hidden className={styles.currentMonthLine} /> : null}
+              <div
+                className={styles.gantt}
+                style={{
+                  gridTemplateColumns: `${LABEL_COLUMN_WIDTH}px repeat(${monthColumnCount}, minmax(52px, 1fr))`,
+                }}
+              >
+                <div className={styles.cornerCell} style={{ gridColumn: 1, gridRow: 1 }}>
+                  <CalendarDays aria-hidden className={styles.cornerIcon} size={16} />
+                  <span className={styles.cornerEyebrow}>Parcelamento</span>
+                  <span className={styles.cornerYear}>{timelineRangeLabel}</span>
                 </div>
-              ))}
 
-              {layouts.map((layout) => (
-                <Fragment key={layout.span.id}>
-                  <button
-                    className={`${styles.rowLabel} ${selectedId === layout.span.id ? styles.rowLabelSelected : ""}`}
-                    onClick={() => setSelectedId(layout.span.id)}
-                    type="button"
-                  >
-                    <span className={styles.rowTitle}>{layout.span.descricao}</span>
-                    <span className={styles.rowMeta}>
-                      {formatCurrency(layout.span.valorParcela)}/mês · {layout.progressLabel}
-                    </span>
-                    <span className={styles.rowPayment}>
-                      {layout.span.cartao ? (
-                        <>
-                          <span className={styles.tagDot} style={{ background: layout.span.cartao.cor }} />
-                          {layout.span.cartao.nome}
-                        </>
-                      ) : (
-                        paymentMethodLabel(layout.span.formaPagamento)
-                      )}
-                    </span>
-                  </button>
-
+                {timelineMonths.map((month) => (
                   <div
-                    className={styles.track}
-                    style={{ gridColumn: "2 / -1", gridTemplateColumns: "repeat(12, minmax(52px, 1fr))" }}
+                    className={`${styles.monthHead} ${month.index % 2 === 0 ? styles.monthColumnAlt : ""} ${month.isCurrent ? styles.monthHeadCurrent : ""}`}
+                    key={`${month.year}-${month.month}`}
+                    style={{ gridColumn: month.index + 2, gridRow: 1 }}
                   >
-                    {yearMonths.map((month) => (
-                      <div
-                        aria-hidden
-                        className={`${styles.monthCell} ${month.isCurrent ? styles.monthCellCurrent : ""}`}
-                        key={`${layout.span.id}-${month.index}`}
-                      />
-                    ))}
-                    <GanttBarSegments
-                      layout={layout}
-                      onSelect={() => setSelectedId(layout.span.id)}
-                      selected={selectedId === layout.span.id}
-                    />
+                    <span className={styles.monthIndex}>{String(month.month).padStart(2, "0")}</span>
+                    <span className={styles.monthFull}>{month.fullName}</span>
                   </div>
-                </Fragment>
-              ))}
+                ))}
+
+                {layouts.map((layout, index) => {
+                  const gridRow = index + 2;
+                  const installment =
+                    filteredInstallments.find((item) => item.id === layout.span.id) ?? null;
+
+                  return (
+                    <Fragment key={layout.span.id}>
+                      {installment ? (
+                        <TimelineRowLabel
+                          gridRow={gridRow}
+                          installment={installment}
+                          layout={layout}
+                          onOpen={() => openInstallmentInList(layout)}
+                        />
+                      ) : null}
+
+                      {timelineMonths.map((month) => (
+                        <div
+                          aria-hidden
+                          className={`${styles.monthBgCell} ${month.index % 2 === 0 ? styles.monthColumnAlt : ""}`}
+                          key={`${month.year}-${month.month}`}
+                          style={{ gridColumn: month.index + 2, gridRow }}
+                        />
+                      ))}
+
+                      {installment ? (
+                        <GanttBar
+                          gridRow={gridRow}
+                          installment={installment}
+                          layout={layout}
+                          onOpen={() => openInstallmentInList(layout)}
+                        />
+                      ) : null}
+                    </Fragment>
+                  );
+                })}
+              </div>
             </div>
           </div>
         )}

@@ -12,7 +12,6 @@ import { Button } from "@/components/atoms/Button";
 import { BalanceHero } from "@/components/organismos/dashboard/BalanceHero";
 import { computeFinanceScore } from "@/components/organismos/dashboard/FinanceScore";
 import { MetricCards } from "@/components/organismos/dashboard/MetricCards";
-import { PeriodWorkflowCard } from "@/components/organismos/dashboard/PeriodWorkflowCard";
 import { dismissToast, notify } from "@/components/organismos/AppToast";
 import { CrudPanel, type CrudPanelPagination } from "@/components/moleculas/CrudPanel";
 import { FormScreen } from "@/components/moleculas/FormScreen";
@@ -100,7 +99,6 @@ import type {
 } from "@/types/domain";
 import {
   installmentIsFinished,
-  summarizeInstallments,
 } from "@/lib/installment-progress";
 import { getCategoryIcon } from "@/lib/category-icons";
 import {
@@ -660,10 +658,21 @@ export function FinanceDashboard({ initialTab = "overview" }: { initialTab?: Tab
     () => filterForGlobalRecord(data.fixedExpenses, "fixed"),
     [data.fixedExpenses, filterForGlobalRecord]
   );
-  const installmentsSource = useMemo(
-    () => filterForGlobalRecord(visibleInstallments, "installments"),
-    [visibleInstallments, filterForGlobalRecord]
-  );
+  const installmentsSource = useMemo(() => {
+    const source =
+      globalSearchActive && globalRecordId && activeTab === "installments"
+        ? data.installments
+        : visibleInstallments;
+
+    return filterForGlobalRecord(source, "installments");
+  }, [
+    activeTab,
+    data.installments,
+    filterForGlobalRecord,
+    globalRecordId,
+    globalSearchActive,
+    visibleInstallments,
+  ]);
   const invoicesSource = useMemo(
     () => filterForGlobalRecord(timelineInvoices, "invoices"),
     [timelineInvoices, filterForGlobalRecord]
@@ -799,11 +808,6 @@ export function FinanceDashboard({ initialTab = "overview" }: { initialTab?: Tab
     [data.fixedExpenses]
   );
 
-  const installmentsSummary = useMemo(
-    () => summarizeInstallments(visibleInstallments, data.advice?.periodo ?? null),
-    [data.advice?.periodo, visibleInstallments]
-  );
-
   function renderForm(resource: CrudResource) {
     const formEditing = editing?.resource === resource ? editing.item : null;
     const onCancel = closeForm;
@@ -889,25 +893,9 @@ export function FinanceDashboard({ initialTab = "overview" }: { initialTab?: Tab
         </section>
       ) : null}
 
-      {activeTab === "overview" && data.advice?.passosFluxo?.length ? (
-        <PeriodWorkflowCard
-          availableForMisc={data.advice.totais.disponivelDiversos}
-          miscDailyAllowance={data.advice.totais.limiteDiarioDiversos}
-          periodLabel={data.advice.periodo?.rotulo}
-          steps={data.advice.passosFluxo}
-        />
-      ) : null}
-
       {activeTab === "overview" ? (
         <OverviewTab
           advice={data.advice}
-          collectionLinks={collectionLinks}
-          invoices={data.invoices}
-          installments={data.installments}
-          installmentPaymentAvailable={installmentPaymentAvailable}
-          onInstallmentParcelPayment={setInstallmentParcelPayment}
-          onInvoicePaymentChange={setInvoicePaymentById}
-          onInvoicePaymentStatus={setInvoicePaymentStatus}
           onEdit={(resource, item) => edit(resource, asRecord(item))}
           transactions={data.transactions}
         />
@@ -1216,7 +1204,6 @@ export function FinanceDashboard({ initialTab = "overview" }: { initialTab?: Tab
             onInvoicePaymentChange={setInvoicePaymentById}
             onEdit={(item) => edit("installments", asRecord(item))}
             onDelete={(id) => remove("installments", id)}
-            summary={installmentsSummary}
             sort={installmentsPagination.sort}
           />
         </CrudPanel>

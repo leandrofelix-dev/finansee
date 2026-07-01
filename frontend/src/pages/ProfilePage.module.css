@@ -1,9 +1,9 @@
 .hero {
   display: grid;
   gap: 20px;
-  border-radius: var(--financee-radius-lg);
-  background: var(--financee-gradient-card);
-  padding: var(--financee-space-card);
+  border-radius: var(--finansee-radius-lg);
+  background: var(--finansee-gradient-card);
+  padding: var(--finansee-space-card);
   position: relative;
   overflow: hidden;
 }
@@ -14,7 +14,7 @@
   inset: 0;
   background: radial-gradient(
     circle at 90% 10%,
-    color-mix(in srgb, var(--financee-gradient-start) 14%, transparent),
+    color-mix(in srgb, var(--finansee-gradient-start) 14%, transparent),
     transparent 55%
   );
   pointer-events: none;
@@ -42,7 +42,7 @@
   width: 88px;
   height: 88px;
   border-radius: 9999px;
-  border: 2px solid color-mix(in srgb, var(--financee-gradient-start) 40%, transparent);
+  border: 2px solid color-mix(in srgb, var(--finansee-gradient-start) 40%, transparent);
   object-fit: cover;
   flex-shrink: 0;
 }
@@ -53,11 +53,11 @@
   width: 88px;
   height: 88px;
   border-radius: 9999px;
-  border: 2px solid color-mix(in srgb, var(--financee-gradient-start) 30%, transparent);
-  background: var(--financee-surface-elevated);
+  border: 2px solid color-mix(in srgb, var(--finansee-gradient-start) 30%, transparent);
+  background: var(--finansee-surface-elevated);
   font-size: 2rem;
   font-weight: 800;
-  color: var(--financee-text);
+  color: var(--finansee-text);
   flex-shrink: 0;
 }
 
@@ -89,13 +89,13 @@
   font-size: clamp(1.35rem, 2.5vw, 1.75rem);
   font-weight: 800;
   letter-spacing: -0.03em;
-  color: var(--financee-text);
+  color: var(--finansee-text);
   box-shadow: none;
 }
 
 .heroNameInput:focus-visible {
   outline: none;
-  border-bottom: 1px solid color-mix(in srgb, var(--financee-gradient-start) 60%, transparent);
+  border-bottom: 1px solid color-mix(in srgb, var(--finansee-gradient-start) 60%, transparent);
 }
 
 .heroNameInput:disabled {
@@ -111,13 +111,13 @@
   font-size: clamp(1.35rem, 2.5vw, 1.75rem);
   font-weight: 800;
   letter-spacing: -0.03em;
-  color: var(--financee-text);
+  color: var(--finansee-text);
 }
 
 .heroEmail {
   margin: 4px 0 0;
   font-size: 0.9rem;
-  color: var(--financee-muted);
+  color: var(--finansee-muted);
   word-break: break-all;
 }
 
@@ -132,12 +132,12 @@
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  border-radius: var(--financee-radius-pill);
-  background: color-mix(in srgb, var(--financee-surface-elevated) 80%, transparent);
+  border-radius: var(--finansee-radius-pill);
+  background: color-mix(in srgb, var(--finansee-surface-elevated) 80%, transparent);
   padding: 4px 12px;
   font-size: 0.78rem;
   font-weight: 600;
-  color: var(--financee-muted-soft);
+  color: var(--finansee-muted-soft);
 }
 
 .metricsGrid {
@@ -153,16 +153,20 @@
 }
 
 .metricCard {
-  border-radius: var(--financee-radius-lg);
-  background: var(--financee-surface);
+  border-radius: var(--finansee-radius-lg);
+  background: var(--finansee-surface);
   padding: 18px 20px;
   min-width: 0;
+}
+
+:global(html.light) .metricCard {
+  border: 1px solid var(--finansee-border);
 }
 
 .metricLabel {
   font-size: 0.8rem;
   font-weight: 500;
-  color: var(--financee-muted);
+  color: var(--finansee-muted);
 }
 
 .metricValue {
@@ -170,13 +174,13 @@
   font-size: clamp(1.25rem, 2vw, 1.5rem);
   font-weight: 800;
   letter-spacing: -0.03em;
-  color: var(--financee-text);
+  color: var(--finansee-text);
 }
 
 .metricHint {
   margin-top: 6px;
   font-size: 0.75rem;
-  color: var(--financee-muted);
+  color: var(--finansee-muted);
 }
 
 .settingsGrid {
@@ -192,9 +196,9 @@
 }
 
 .sectionCard {
-  border-radius: var(--financee-radius-lg);
-  border: 1px solid var(--financee-border);
-  background: var(--financee-surface);
+  border-radius: var(--finansee-radius-lg);
+  border: 1px solid var(--finansee-border);
+  background: var(--finansee-surface);
   overflow: hidden;
 }
 
@@ -202,7 +206,7 @@
   display: flex;
   align-items: flex-start;
   gap: 12px;
-  border-bottom: 1px solid var(--financee-border);
+  border-bottom: 1px solid var(--finansee-border);
   padding: 18px 20px;
 }
 
@@ -212,8 +216,8 @@
   width: 36px;
   height: 36px;
   border-radius: 9999px;
-  background: var(--financee-surface-elevated);
-  color: var(--financee-gradient-start);
+  background: var(--finansee-surface-elevated);
+  color: var(--finansee-gradient-start);
   flex-shrink: 0;
 }
 
@@ -221,14 +225,14 @@
   margin: 0;
   font-size: 0.95rem;
   font-weight: 700;
-  color: var(--financee-text);
+  color: var(--finansee-text);
 }
 
 .sectionDescription {
   margin: 4px 0 0;
   font-size: 0.82rem;
   line-height: 1.45;
-  color: var(--financee-muted);
+  color: var(--finansee-muted);
 }
 
 .sectionBody {
@@ -273,8 +277,8 @@
 }
 
 .skeleton {
-  border-radius: var(--financee-radius-lg);
-  background: var(--financee-surface-elevated);
+  border-radius: var(--finansee-radius-lg);
+  background: var(--finansee-surface-elevated);
   animation: pulse 1.5s ease-in-out infinite;
 }
 

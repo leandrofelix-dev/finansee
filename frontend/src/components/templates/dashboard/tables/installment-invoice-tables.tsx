@@ -22,7 +22,6 @@ import {
   TextCell,
 } from "@/components/moleculas/TableColumns";
 import { formatDate, formatMonthYear } from "@/lib/format";
-import { moneyAmount } from "@/lib/money";
 import {
   canMarkInstallmentPayment,
   itemAllowsDelete,
@@ -240,38 +239,6 @@ function InstallmentParcelGroup({
   );
 }
 
-function InstallmentsTotalBar({
-  count,
-  monthLabel,
-  monthTotal,
-  remainingTotal,
-}: {
-  count: number;
-  monthLabel: string;
-  monthTotal: number;
-  remainingTotal: number;
-}) {
-  return (
-    <div className={styles.installmentsSummary}>
-      <span className={styles.installmentsSummaryMeta}>
-        {count} {count === 1 ? "parcelamento filtrado" : "parcelamentos filtrados"}
-      </span>
-      <div className={styles.installmentsSummaryGrid}>
-        <div className={styles.installmentsSummaryItem}>
-          <span className={styles.installmentsSummaryLabel}>Parcela · {monthLabel}</span>
-          <strong className={styles.installmentsSummaryValue}>{formatCurrency(monthTotal)}</strong>
-        </div>
-        <div className={styles.installmentsSummaryItem}>
-          <span className={styles.installmentsSummaryLabel}>Total restante</span>
-          <strong className={cn(styles.installmentsSummaryValue, "amount-negative")}>
-            {formatCurrency(remainingTotal)}
-          </strong>
-        </div>
-      </div>
-    </div>
-  );
-}
-
 export function InstallmentsTable({
   installments,
   collectionLinks,
@@ -282,7 +249,6 @@ export function InstallmentsTable({
   onDelete,
   onParcelPaymentChange,
   onInvoicePaymentChange,
-  summary,
   sort,
 }: {
   installments: Installment[];
@@ -294,44 +260,13 @@ export function InstallmentsTable({
   onDelete?: (id: string) => void;
   onParcelPaymentChange?: (installment: Installment, installmentNumber: number, isPaid: boolean) => void;
   onInvoicePaymentChange?: (invoiceId: string, isPaid: boolean) => void;
-  summary?: {
-    count: number;
-    monthLabel: string;
-    monthTotal: number;
-    remainingTotal: number;
-  };
   sort?: TableSortBinding;
 }) {
-  const count = summary?.count ?? installments.length;
-  const monthLabel =
-    summary?.monthLabel ??
-    new Intl.DateTimeFormat("pt-BR", { month: "short", year: "numeric" }).format(new Date());
-  const monthTotal =
-    summary?.monthTotal ??
-    installments.reduce((sum, installment) => sum + moneyAmount(installment.valorParcela), 0);
-  const remainingTotal =
-    summary?.remainingTotal ??
-    installments.reduce((sum, installment) => {
-      const { remaining } = getInstallmentProgress(installment);
-      return sum + remaining * moneyAmount(installment.valorParcela);
-    }, 0);
-
   if (!installments.length) {
-    return (
-      <>
-        <EmptyTableState message={emptyMessage} />
-        <InstallmentsTotalBar
-          count={count}
-          monthLabel={monthLabel}
-          monthTotal={monthTotal}
-          remainingTotal={remainingTotal}
-        />
-      </>
-    );
+    return <EmptyTableState message={emptyMessage} />;
   }
 
   return (
-    <>
     <Table>
       <TableHeader>
         <TableRow>
@@ -360,13 +295,6 @@ export function InstallmentsTable({
         ))}
       </TableBody>
     </Table>
-    <InstallmentsTotalBar
-      count={count}
-      monthLabel={monthLabel}
-      monthTotal={monthTotal}
-      remainingTotal={remainingTotal}
-    />
-    </>
   );
 }
 
@@ -464,7 +392,7 @@ export function InvoiceTimeline({
           {invoices.map((invoice) => (
             <div
               className={cn(
-                "relative rounded-xl border border-border bg-card p-4 shadow-sm",
+                "relative rounded-xl border border-border bg-card p-4",
                 highlightedInvoiceId === invoice.id && styles.invoiceTimelineHighlight
               )}
               id={`invoice-${invoice.id}`}

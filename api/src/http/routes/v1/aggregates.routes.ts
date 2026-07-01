@@ -121,7 +121,7 @@ aggregatesRouter.get(
           where: { descricao: contains, usuarioId: userId },
           take: 6,
           orderBy: { data: "desc" },
-          include: { categoria: true },
+          include: { categoria: true, cartao: true },
         }),
         prisma.categoria.findMany({ where: { nome: contains, usuarioId: userId }, take: 6, orderBy: { nome: "asc" } }),
         prisma.entrada.findMany({
@@ -140,7 +140,7 @@ aggregatesRouter.get(
           where: { descricao: contains, usuarioId: userId },
           take: 6,
           orderBy: { dataInicio: "desc" },
-          include: { cartao: true },
+          include: { cartao: true, categoria: true },
         }),
         prisma.faturaCartao.findMany({
           where: { cartao: { nome: contains }, usuarioId: userId },
@@ -156,36 +156,63 @@ aggregatesRouter.get(
         }),
       ]);
 
+    type SearchCategoryMeta = { name: string; color: string; icon: string };
+    type SearchCardMeta = { name: string; color: string };
+    type SearchResultMeta = {
+      category?: SearchCategoryMeta | null;
+      card?: SearchCardMeta | null;
+      invoiceMonth?: { month: number; year: number };
+      invoiceStatus?: "ABERTA" | "FECHADA" | "PAGA";
+      debtPaid?: boolean;
+      transactionType?: "ENTRADA" | "COMPRA";
+      paymentMethod?: string;
+    };
+
     type SearchItem = {
       id: string;
       label: string;
       sublabel?: string;
       resource: string;
       resourceId: string;
+      meta?: SearchResultMeta;
       _links: ReturnType<typeof searchResultLinks>;
     };
+
+    function mapCategory(categoria: { nome: string; cor: string; icone: string }): SearchCategoryMeta {
+      return { name: categoria.nome, color: categoria.cor, icon: categoria.icone };
+    }
+
+    function mapCard(cartao: { nome: string; cor: string }): SearchCardMeta {
+      return { name: cartao.nome, color: cartao.cor };
+    }
 
     const results: SearchItem[] = [
       ...transactions.map((t) => ({
         id: `tx-${t.id}`,
         label: t.descricao,
-        sublabel: t.categoria?.nome ?? (t.tipo === "ENTRADA" ? "Entrada" : "Compra"),
+        sublabel: t.tipo === "ENTRADA" ? "Entrada" : "Compra",
         resource: "transactions",
         resourceId: t.id,
+        meta: {
+          transactionType: t.tipo,
+          category: t.categoria ? mapCategory(t.categoria) : null,
+          card: t.cartao ? mapCard(t.cartao) : null,
+        },
         _links: searchResultLinks("transactions", t.id),
       })),
       ...categories.map((c) => ({
         id: `cat-${c.id}`,
         label: c.nome,
-        sublabel: "Categoria",
         resource: "categories",
         resourceId: c.id,
+        meta: {
+          category: mapCategory(c),
+        },
         _links: searchResultLinks("categories", c.id),
       })),
       ...incomes.map((i) => ({
         id: `income-${i.id}`,
         label: i.descricao,
-        sublabel: "Entrada",
         resource: "incomes",
         resourceId: i.id,
         _links: searchResultLinks("incomes", i.id),
@@ -193,41 +220,56 @@ aggregatesRouter.get(
       ...cards.map((c) => ({
         id: `card-${c.id}`,
         label: c.nome,
-        sublabel: "Cartão",
         resource: "cards",
         resourceId: c.id,
+        meta: {
+          card: mapCard(c),
+        },
         _links: searchResultLinks("cards", c.id),
       })),
       ...fixedExpenses.map((e) => ({
         id: `fixed-${e.id}`,
         label: e.descricao,
-        sublabel: e.categoria.nome,
         resource: "fixed",
         resourceId: e.id,
+        meta: {
+          category: mapCategory(e.categoria),
+        },
         _links: searchResultLinks("fixed", e.id),
       })),
       ...installments.map((i) => ({
         id: `installment-${i.id}`,
         label: i.descricao,
-        sublabel: installmentPaymentLabel(i),
         resource: "installments",
         resourceId: i.id,
+        meta: {
+          category: mapCategory(i.categoria),
+          card: i.cartao ? mapCard(i.cartao) : null,
+          paymentMethod: installmentPaymentLabel(i),
+        },
         _links: searchResultLinks("installments", i.id),
       })),
       ...invoices.map((inv) => ({
         id: `invoice-${inv.id}`,
-        label: `${inv.cartao.nome} ${String(inv.mes).padStart(2, "0")}/${inv.ano}`,
-        sublabel: inv.status,
+        label: inv.cartao.nome,
         resource: "invoices",
         resourceId: inv.id,
+        meta: {
+          card: mapCard(inv.cartao),
+          invoiceMonth: { month: inv.mes, year: inv.ano },
+          invoiceStatus: inv.status,
+        },
         _links: searchResultLinks("invoices", inv.id),
       })),
       ...debts.map((d) => ({
         id: `debt-${d.id}`,
         label: d.descricao,
-        sublabel: d.categoria?.nome ?? "Dívida",
         resource: "debts",
         resourceId: d.id,
+        meta: {
+          category: d.categoria ? mapCategory(d.categoria) : null,
+          debtPaid: d.pago,
+        },
         _links: searchResultLinks("debts", d.id),
       })),
     ].slice(0, 12);

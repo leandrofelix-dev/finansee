@@ -1,4 +1,4 @@
-# financee — Frontend
+# finansee — Frontend
 
 SPA **Vite + React** que consome a API HATEOAS em [`../api/`](../api/). Renderiza apenas o que o payload permitir (`_links`, `_actions`).
 

@@ -24,20 +24,17 @@
   gap: 16px;
 }
 
-.secondaryRow {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  min-width: 0;
-  gap: 16px;
-}
-
 .card {
   min-width: 0;
   overflow: hidden;
   border: none;
-  border-radius: var(--financee-radius-lg);
-  background: var(--financee-surface);
+  border-radius: var(--finansee-radius-lg);
+  background: var(--finansee-surface);
   box-shadow: none;
+}
+
+:global(html.light) .card {
+  border: 1px solid var(--finansee-border);
 }
 
 .cardHeader {
@@ -55,7 +52,7 @@
 }
 
 .cardMeta {
-  color: var(--financee-muted);
+  color: var(--finansee-muted);
   font-size: 0.8rem;
 }
 
@@ -68,10 +65,10 @@
   flex-direction: column;
   justify-content: space-between;
   min-height: 220px;
-  border-radius: var(--financee-radius-lg);
-  background: var(--financee-gradient-card);
-  color: var(--financee-text);
-  padding: var(--financee-space-card);
+  border-radius: var(--finansee-radius-lg);
+  background: var(--finansee-gradient-card);
+  color: var(--finansee-text);
+  padding: var(--finansee-space-card);
   box-shadow: none;
   position: relative;
   overflow: hidden;
@@ -81,7 +78,7 @@
   content: "";
   position: absolute;
   inset: 0;
-  background: radial-gradient(circle at 85% 15%, color-mix(in srgb, var(--financee-gradient-start) 12%, transparent), transparent 55%);
+  background: radial-gradient(circle at 85% 15%, color-mix(in srgb, var(--finansee-gradient-start) 12%, transparent), transparent 55%);
   pointer-events: none;
 }
 
@@ -90,7 +87,7 @@
   align-items: center;
   gap: 6px;
   font-size: 0.82rem;
-  color: var(--financee-muted);
+  color: var(--finansee-muted);
   font-weight: 500;
   position: relative;
   z-index: 1;
@@ -135,7 +132,7 @@
   width: 7px;
   height: 7px;
   border-radius: 50%;
-  background: var(--financee-muted);
+  background: var(--finansee-muted);
   opacity: 0.35;
   border: none;
   padding: 0;
@@ -145,7 +142,7 @@
 
 .balanceDotActive {
   opacity: 1;
-  background: var(--financee-gradient-start);
+  background: var(--finansee-gradient-start);
   transform: scale(1.15);
 }
 
@@ -154,7 +151,7 @@
   font-size: clamp(1.8rem, 3vw, 2.25rem);
   font-weight: 800;
   letter-spacing: -0.04em;
-  color: var(--financee-text);
+  color: var(--finansee-text);
   position: relative;
   z-index: 1;
 }
@@ -162,7 +159,7 @@
 .balanceHint {
   margin-top: 6px;
   font-size: 0.82rem;
-  color: var(--financee-success);
+  color: var(--finansee-success);
   font-weight: 500;
   position: relative;
   z-index: 1;
@@ -183,9 +180,9 @@
 
 .balanceActionPrimary {
   border: 0 !important;
-  background-image: var(--financee-gradient) !important;
+  background-image: var(--finansee-gradient) !important;
   color: #ffffff !important;
-  border-radius: var(--financee-radius-pill) !important;
+  border-radius: var(--finansee-radius-pill) !important;
 }
 
 .balanceActionPrimary:hover {
@@ -194,15 +191,15 @@
 }
 
 .balanceActionSecondary {
-  border: 1px solid color-mix(in srgb, var(--financee-text) 30%, transparent) !important;
+  border: 1px solid color-mix(in srgb, var(--finansee-text) 30%, transparent) !important;
   background: transparent !important;
-  color: var(--financee-text) !important;
-  border-radius: var(--financee-radius-pill) !important;
+  color: var(--finansee-text) !important;
+  border-radius: var(--finansee-radius-pill) !important;
 }
 
 .balanceActionSecondary:hover {
-  background: color-mix(in srgb, var(--financee-text) 8%, transparent) !important;
-  color: var(--financee-text) !important;
+  background: color-mix(in srgb, var(--finansee-text) 8%, transparent) !important;
+  color: var(--finansee-text) !important;
 }
 
 .balanceButton,
@@ -215,8 +212,8 @@
 }
 
 .balanceButton {
-  background: var(--financee-surface);
-  color: var(--financee-accent-dark);
+  background: var(--finansee-surface);
+  color: var(--finansee-accent-dark);
 }
 
 .balanceButtonOutline {
@@ -236,14 +233,14 @@
   flex-direction: column;
   justify-content: space-between;
   border: none;
-  border-radius: var(--financee-radius);
-  background: var(--financee-surface-elevated);
+  border-radius: var(--finansee-radius);
+  background: var(--finansee-surface-elevated);
   padding: 16px;
   box-shadow: none;
 }
 
 .metricLabel {
-  color: var(--financee-muted);
+  color: var(--finansee-muted);
   font-size: 0.8rem;
 }
 
@@ -256,7 +253,7 @@
 
 .metricTrend {
   margin-top: 6px;
-  color: var(--financee-accent-dark);
+  color: var(--finansee-accent-dark);
   font-size: 0.76rem;
   font-weight: 600;
 }
@@ -271,7 +268,7 @@
 }
 
 .scoreLabel {
-  color: var(--financee-muted);
+  color: var(--finansee-muted);
   font-size: 0.82rem;
 }
 
@@ -284,17 +281,17 @@
   overflow: hidden;
   height: 10px;
   border-radius: 999px;
-  background: var(--financee-hover);
+  background: var(--finansee-hover);
 }
 
 .scoreBarFill {
   height: 100%;
   border-radius: inherit;
-  background: var(--financee-gradient);
+  background: var(--finansee-gradient);
 }
 
 .scoreHint {
-  color: var(--financee-muted);
+  color: var(--finansee-muted);
   font-size: 0.78rem;
   line-height: 1.5;
 }
@@ -319,7 +316,7 @@
 
 .advisorText {
   margin: 0;
-  color: var(--financee-muted);
+  color: var(--finansee-muted);
   font-size: 0.86rem;
   line-height: 1.6;
 }
@@ -331,10 +328,10 @@
 }
 
 .advisorButton {
-  border: 1px solid var(--financee-border);
-  border-radius: var(--financee-radius-pill);
-  background: var(--financee-surface-elevated);
-  color: var(--financee-text);
+  border: 1px solid var(--finansee-border);
+  border-radius: var(--finansee-radius-pill);
+  background: var(--finansee-surface-elevated);
+  color: var(--finansee-text);
   font-size: 0.8rem;
   font-weight: 600;
   padding: 8px 14px;
@@ -342,13 +339,13 @@
 
 .advisorButton:hover {
   border-color: transparent;
-  background-image: var(--financee-gradient);
+  background-image: var(--finansee-gradient);
   color: #ffffff;
 }
 
 .advisorHighlight {
-  border-radius: var(--financee-radius);
-  background-image: var(--financee-gradient);
+  border-radius: var(--finansee-radius);
+  background-image: var(--finansee-gradient);
   color: #ffffff;
   font-size: 0.9rem;
   font-weight: 700;
@@ -378,7 +375,7 @@
   display: flex;
   align-items: center;
   gap: 8px;
-  color: var(--financee-muted);
+  color: var(--finansee-muted);
   font-size: 0.8rem;
 }
 
@@ -390,7 +387,7 @@
 }
 
 .fynixTable,
-.financeeTable {
+.finanseeTable {
   width: 100%;
   border-collapse: collapse;
   font-size: 0.88rem;
@@ -398,29 +395,29 @@
 
 .fynixTable th,
 .fynixTable td,
-.financeeTable th,
-.financeeTable td {
-  border-bottom: 1px solid var(--financee-border);
+.finanseeTable th,
+.finanseeTable td {
+  border-bottom: 1px solid var(--finansee-border);
   padding: 12px 0;
   text-align: left;
   vertical-align: middle;
 }
 
 .fynixTable th,
-.financeeTable th {
-  color: var(--financee-muted);
+.finanseeTable th {
+  color: var(--finansee-muted);
   font-size: 0.74rem;
   font-weight: 700;
   text-transform: uppercase;
 }
 
 .fynixTable tbody tr:hover,
-.financeeTable tbody tr:hover {
-  background: color-mix(in srgb, var(--financee-hover) 60%, transparent);
+.finanseeTable tbody tr:hover {
+  background: color-mix(in srgb, var(--finansee-hover) 60%, transparent);
 }
 
 .fynixTable tr:last-child td,
-.financeeTable tr:last-child td {
+.finanseeTable tr:last-child td {
   border-bottom: 0;
 }
 
@@ -431,79 +428,20 @@
 .txSub {
   display: block;
   margin-top: 2px;
-  color: var(--financee-muted);
+  color: var(--finansee-muted);
   font-size: 0.76rem;
 }
 
 .empty {
-  color: var(--financee-muted);
+  color: var(--finansee-muted);
   font-size: 0.86rem;
   padding: 8px 0;
-}
-
-.workflowList {
-  display: grid;
-  gap: 12px;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.workflowItem {
-  display: grid;
-  grid-template-columns: auto 1fr auto;
-  gap: 12px;
-  align-items: start;
-  padding: 12px 14px;
-  border: 1px solid var(--financee-border);
-  border-radius: var(--financee-radius-md);
-  background: color-mix(in srgb, var(--financee-surface) 92%, var(--financee-accent) 8%);
-}
-
-.workflowContent {
-  display: grid;
-  gap: 4px;
-  min-width: 0;
-}
-
-.workflowContent span {
-  color: var(--financee-muted);
-  font-size: 0.82rem;
-}
-
-.workflowAmount {
-  font-size: 0.88rem;
-  font-weight: 700;
-  white-space: nowrap;
-}
-
-.workflowIconDone {
-  color: var(--financee-accent);
-  flex-shrink: 0;
-}
-
-.workflowIconPending {
-  color: var(--financee-muted);
-  flex-shrink: 0;
-}
-
-.workflowAvailable {
-  display: grid;
-  gap: 2px;
-  text-align: right;
-}
-
-.workflowAvailableLabel,
-.workflowAvailableHint {
-  color: var(--financee-muted);
-  font-size: 0.76rem;
 }
 
 @media (max-width: 1180px) {
   .topRow,
   .middleRow,
-  .bottomRow,
-  .secondaryRow {
+  .bottomRow {
     grid-template-columns: 1fr;
   }
 

@@ -229,7 +229,7 @@ export function PatrimonyManager() {
       />
 
       {!canManage ? (
-        <div className="rounded-[var(--financee-radius-lg)] border border-border bg-card px-5 py-4 text-sm text-muted-foreground">
+        <div className="rounded-[var(--finansee-radius-lg)] border border-border bg-card px-5 py-4 text-sm text-muted-foreground">
           Não foi possível conectar à API de patrimônio. Reinicie a API (`npm run dev:api`) e recarregue a página.
         </div>
       ) : null}
@@ -259,7 +259,7 @@ export function PatrimonyManager() {
 
       <div className="grid gap-3 sm:grid-cols-2">
         <button
-          className="rounded-[var(--financee-radius-lg)] border border-border bg-card p-5 text-left transition-colors hover:bg-[var(--financee-surface-elevated)]"
+          className="rounded-[var(--finansee-radius-lg)] border border-border bg-card p-5 text-left transition-colors hover:bg-[var(--finansee-surface-elevated)]"
           onClick={() => openCreate({ tipo: "RESERVA_EMERGENCIA" })}
           type="button"
         >
@@ -273,7 +273,7 @@ export function PatrimonyManager() {
           <div className="mt-2 text-2xl font-bold tracking-tight">{formatCurrency(totals.reserva)}</div>
         </button>
         <button
-          className="rounded-[var(--financee-radius-lg)] border border-border bg-card p-5 text-left transition-colors hover:bg-[var(--financee-surface-elevated)]"
+          className="rounded-[var(--finansee-radius-lg)] border border-border bg-card p-5 text-left transition-colors hover:bg-[var(--finansee-surface-elevated)]"
           onClick={() => openCreate({ tipo: "OUTRO_INVESTIMENTO" })}
           type="button"
         >

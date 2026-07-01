@@ -8,22 +8,22 @@ const buttonVariants = cva(
   {
     variants: {
       variant: {
-        default: "bg-[image:var(--financee-gradient)] text-white hover:opacity-90",
+        default: "bg-[image:var(--finansee-gradient)] text-white hover:opacity-90",
         outline:
-          "border-[color-mix(in_srgb,var(--financee-text)_25%,transparent)] bg-transparent text-foreground hover:bg-[var(--financee-surface-elevated)]",
+          "border-[color-mix(in_srgb,var(--finansee-text)_25%,transparent)] bg-transparent text-foreground hover:bg-[var(--finansee-surface-elevated)]",
         secondary:
-          "bg-[var(--financee-surface-elevated)] text-foreground hover:bg-[color-mix(in_srgb,var(--financee-surface-elevated),var(--financee-text)_8%)]",
+          "bg-[var(--finansee-surface-elevated)] text-foreground hover:bg-[color-mix(in_srgb,var(--finansee-surface-elevated),var(--finansee-text)_8%)]",
         ghost:
-          "hover:bg-[var(--financee-surface-elevated)] hover:text-foreground",
+          "hover:bg-[var(--finansee-surface-elevated)] hover:text-foreground",
         destructive:
-          "border-[color-mix(in_srgb,var(--financee-danger-fg)_35%,transparent)] bg-[color-mix(in_srgb,var(--financee-danger-fg)_12%,transparent)] text-[var(--financee-danger-fg)] hover:bg-[color-mix(in_srgb,var(--financee-danger-fg)_20%,transparent)]",
+          "border-[color-mix(in_srgb,var(--finansee-danger-fg)_35%,transparent)] bg-[color-mix(in_srgb,var(--finansee-danger-fg)_12%,transparent)] text-[var(--finansee-danger-fg)] hover:bg-[color-mix(in_srgb,var(--finansee-danger-fg)_20%,transparent)]",
         alert:
-          "border-[color-mix(in_srgb,var(--financee-warning)_35%,transparent)] bg-[color-mix(in_srgb,var(--financee-warning)_12%,transparent)] text-[var(--financee-warning)] hover:bg-[color-mix(in_srgb,var(--financee-warning)_20%,transparent)]",
+          "border-[color-mix(in_srgb,var(--finansee-warning)_35%,transparent)] bg-[color-mix(in_srgb,var(--finansee-warning)_12%,transparent)] text-[var(--finansee-warning)] hover:bg-[color-mix(in_srgb,var(--finansee-warning)_20%,transparent)]",
         loading:
           "border-border bg-muted text-muted-foreground",
-        link: "rounded-none bg-[image:var(--financee-gradient)] bg-clip-text text-transparent underline-offset-4 hover:opacity-90 hover:underline",
+        link: "rounded-none bg-[image:var(--finansee-gradient)] bg-clip-text text-transparent underline-offset-4 hover:opacity-90 hover:underline",
         gradient:
-          "bg-[image:var(--financee-gradient)] text-white hover:opacity-90",
+          "bg-[image:var(--finansee-gradient)] text-white hover:opacity-90",
         white:
           "bg-white text-black hover:bg-white/90",
       },

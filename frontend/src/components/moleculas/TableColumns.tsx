@@ -100,11 +100,11 @@ export function ColumnHeader({
         align === "right" && "ml-auto"
       )}
     >
-      <Icon className="size-3.5 shrink-0 text-[var(--financee-gradient-start)]" strokeWidth={2.2} />
+      <Icon className="size-3.5 shrink-0 text-[var(--finansee-gradient-start)]" strokeWidth={2.2} />
       {text}
       {sortDirection !== undefined ? (
         <SortIcon
-          className={cn("size-3.5 shrink-0", sortDirection ? "text-[var(--financee-gradient-start)]" : "text-muted-foreground/50")}
+          className={cn("size-3.5 shrink-0", sortDirection ? "text-[var(--finansee-gradient-start)]" : "text-muted-foreground/50")}
           strokeWidth={2.2}
         />
       ) : null}
@@ -288,10 +288,10 @@ export function CategoryTag({
 
 export function CardTag({ color, name }: { color?: string | null; name: string }) {
   return (
-    <span className="inline-flex w-fit items-center gap-1.5 rounded-full bg-[var(--financee-surface-elevated)] px-2 py-0.5 text-xs font-semibold text-foreground">
+    <span className="inline-flex w-fit items-center gap-1.5 rounded-full bg-[var(--finansee-surface-elevated)] px-2 py-0.5 text-xs font-semibold text-foreground">
       <span
         className="size-2 shrink-0 rounded-full"
-        style={color ? colorGradientStyle(color) : { backgroundImage: "var(--financee-gradient)" }}
+        style={color ? colorGradientStyle(color) : { backgroundImage: "var(--finansee-gradient)" }}
       />
       {name}
     </span>
@@ -324,6 +324,12 @@ export function invoiceStatusTone(status: "ABERTA" | "FECHADA" | "PAGA"): Status
   if (status === "PAGA") return "success";
   if (status === "FECHADA") return "warning";
   return "muted";
+}
+
+export function invoiceStatusLabel(status: "ABERTA" | "FECHADA" | "PAGA") {
+  if (status === "PAGA") return "Paga";
+  if (status === "FECHADA") return "Fechada";
+  return "Aberta";
 }
 
 export function debtStatusTone(isPaid: boolean): StatusTone {

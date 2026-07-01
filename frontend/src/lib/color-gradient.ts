@@ -63,10 +63,10 @@ export function colorGradientStyle(color: string, angleDeg = 135): CSSProperties
 
 export function resolveColorGradient(color?: string | null): string {
   if (!color || color.startsWith("var(")) {
-    return "var(--financee-gradient)";
+    return "var(--finansee-gradient)";
   }
   return colorGradientCss(color);
 }
 
-export const brandGradientCss = "var(--financee-gradient)";
+export const brandGradientCss = "var(--finansee-gradient)";
 export const brandMutedGradientStops = { from: BRAND_MUTED_START, to: BRAND_MUTED_END };

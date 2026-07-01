@@ -80,14 +80,14 @@ export function UserAvatarButton({
         <DropdownMenuTrigger
           aria-label="Menu do usuário"
           className={cn(
-            "sidebar-profile-trigger grid shrink-0 overflow-hidden rounded-full bg-[var(--financee-surface-elevated)]",
-            "hover:bg-[color-mix(in_srgb,var(--financee-surface-elevated),var(--financee-text)_8%)]",
+            "sidebar-profile-trigger grid shrink-0 overflow-hidden rounded-full bg-[var(--finansee-surface-elevated)]",
+            "hover:bg-[color-mix(in_srgb,var(--finansee-surface-elevated),var(--finansee-text)_8%)]",
             "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
             expanded
               ? cn(
                   "w-full grid-cols-[2.25rem_minmax(0,1fr)] items-center gap-2 px-3 py-2 text-left",
                   isProfileActive
-                    ? "bg-[image:var(--financee-gradient)] text-white [&_.sidebar-nav-label]:text-white"
+                    ? "bg-[image:var(--finansee-gradient)] text-white [&_.sidebar-nav-label]:text-white"
                     : "text-muted-foreground hover:text-foreground"
                 )
               : "mx-auto size-10 place-items-center",
@@ -97,7 +97,7 @@ export function UserAvatarButton({
           <span
             className={cn(
               "grid size-9 shrink-0 overflow-hidden rounded-full",
-              expanded && !isProfileActive && "bg-[var(--financee-surface-elevated)]"
+              expanded && !isProfileActive && "bg-[var(--finansee-surface-elevated)]"
             )}
           >
             {avatarContent}
@@ -114,7 +114,7 @@ export function UserAvatarButton({
   }
 
   const avatarClass = cn(
-    "grid size-10 shrink-0 place-items-center overflow-hidden rounded-full bg-[var(--financee-surface-elevated)] text-sm font-semibold text-foreground transition-colors hover:bg-[color-mix(in_srgb,var(--financee-surface-elevated),var(--financee-text)_8%)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+    "grid size-10 shrink-0 place-items-center overflow-hidden rounded-full bg-[var(--finansee-surface-elevated)] text-sm font-semibold text-foreground transition-colors hover:bg-[color-mix(in_srgb,var(--finansee-surface-elevated),var(--finansee-text)_8%)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
     className
   );
 

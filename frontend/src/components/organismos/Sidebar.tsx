@@ -2,7 +2,7 @@ import { Link } from "react-router-dom";
 import { useEffect, useRef, useState, type ComponentType, type ReactNode } from "react";
 import { useLocation } from "react-router-dom";
 import { ChevronDown, Pin } from "lucide-react";
-import { FinanceeLogo } from "@/components/atoms/FinanceeLogo";
+import { FinanseeLogo } from "@/components/atoms/FinanseeLogo";
 import { Separator } from "@/components/atoms/separator";
 import { UserAvatarButton } from "@/components/organismos/UserAvatarButton";
 import {
@@ -15,7 +15,7 @@ import {
 } from "@/lib/navigation";
 import { cn } from "@/lib/utils";
 
-const SIDEBAR_PINNED_KEY = "financee-sidebar-pinned";
+const SIDEBAR_PINNED_KEY = "finansee-sidebar-pinned";
 const SIDEBAR_HOVER_DELAY_MS = 100;
 
 const navItemClassName =
@@ -31,8 +31,8 @@ function NavItemLabel({ expanded, children }: { expanded: boolean; children: Rea
 
 function navItemStateClassName(isActive: boolean) {
   return isActive
-    ? "bg-[image:var(--financee-gradient)] text-white [&_svg]:text-white"
-    : "text-muted-foreground hover:bg-[var(--financee-surface-elevated)] hover:text-foreground";
+    ? "bg-[image:var(--finansee-gradient)] text-white [&_svg]:text-white"
+    : "text-muted-foreground hover:bg-[var(--finansee-surface-elevated)] hover:text-foreground";
 }
 
 function NavLink({
@@ -115,7 +115,7 @@ function NavSection({
         />
       </button>
       {showChildren ? (
-        <div className="ml-3 grid gap-1 border-l border-[var(--financee-border)] pl-3">
+        <div className="ml-3 grid gap-1 border-l border-[var(--finansee-border)] pl-3">
           {links.map((link) => (
             <NavLink key={link.href} {...link} expanded={expanded} pathname={pathname} />
           ))}
@@ -195,10 +195,10 @@ export function Sidebar() {
           <div className="sidebar-inner">
             <div className="sidebar-logo px-1 pb-1">
               <div className="sidebar-logo__wordmark">
-                <FinanceeLogo size="md" />
+                <FinanseeLogo size="md" />
               </div>
               <div className="sidebar-logo__mark">
-                <FinanceeLogo showWordmark={false} size="sm" />
+                <FinanseeLogo showWordmark={false} size="sm" />
               </div>
             </div>
 
@@ -218,7 +218,7 @@ export function Sidebar() {
 
                 <NavLink {...timelineLink} expanded={expanded} pathname={pathname} />
 
-                <Separator className="sidebar-separator bg-[var(--financee-border)]" />
+                <Separator className="sidebar-separator bg-[var(--finansee-border)]" />
 
                 <NavLink {...incomeLinks[0]} expanded={expanded} pathname={pathname} />
 
@@ -246,7 +246,7 @@ export function Sidebar() {
               </div>
             </nav>
 
-            <div className="shrink-0 grid gap-2 border-t border-[var(--financee-border)] pt-3">
+            <div className="shrink-0 grid gap-2 border-t border-[var(--finansee-border)] pt-3">
               <UserAvatarButton expanded={expanded} variant="sidebar" />
               <button
                 aria-label={pinned ? "Desafixar menu lateral" : "Fixar menu lateral expandido"}
@@ -254,8 +254,8 @@ export function Sidebar() {
                 className={cn(
                   "sidebar-pin mx-auto flex size-7 shrink-0 items-center justify-center rounded-full border-0",
                   pinned
-                    ? "bg-[image:var(--financee-gradient)] text-white shadow-sm"
-                    : "bg-transparent text-muted-foreground/45 hover:bg-[var(--financee-surface-elevated)] hover:text-muted-foreground"
+                    ? "bg-[image:var(--finansee-gradient)] text-white shadow-sm"
+                    : "bg-transparent text-muted-foreground/45 hover:bg-[var(--finansee-surface-elevated)] hover:text-muted-foreground"
                 )}
                 onClick={togglePinned}
                 title={pinned ? "Menu fixado" : "Fixar menu expandido"}

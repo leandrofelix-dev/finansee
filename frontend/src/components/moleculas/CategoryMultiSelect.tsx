@@ -111,7 +111,7 @@ export function CategoryMultiSelect({
                 <Icon
                   className="shrink-0"
                   size={14}
-                  style={{ color: category.cor ?? "var(--financee-gradient-start)" }}
+                  style={{ color: category.cor ?? "var(--finansee-gradient-start)" }}
                 />
                 <span>{category.nome}</span>
               </button>

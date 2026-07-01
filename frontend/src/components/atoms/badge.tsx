@@ -9,16 +9,16 @@ const badgeVariants = cva(
   {
     variants: {
       variant: {
-        default: "bg-[image:var(--financee-gradient)] text-white [a]:hover:opacity-90",
+        default: "bg-[image:var(--finansee-gradient)] text-white [a]:hover:opacity-90",
         secondary:
           "bg-secondary text-secondary-foreground [a]:hover:bg-secondary/80",
         destructive:
-          "bg-[var(--financee-surface-elevated)] text-destructive shadow-[inset_0_0_0_1px_color-mix(in_srgb,var(--financee-danger-fg)_50%,transparent)] [a]:hover:opacity-90",
+          "bg-[var(--finansee-surface-elevated)] text-destructive shadow-[inset_0_0_0_1px_color-mix(in_srgb,var(--finansee-danger-fg)_50%,transparent)] [a]:hover:opacity-90",
         outline:
           "border-border text-foreground [a]:hover:bg-muted [a]:hover:text-muted-foreground",
         ghost:
           "hover:bg-muted hover:text-muted-foreground dark:hover:bg-muted/50",
-        link: "bg-[image:var(--financee-gradient)] bg-clip-text text-transparent underline-offset-4 hover:opacity-90 hover:underline",
+        link: "bg-[image:var(--finansee-gradient)] bg-clip-text text-transparent underline-offset-4 hover:opacity-90 hover:underline",
       },
     },
     defaultVariants: {

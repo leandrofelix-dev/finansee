@@ -8,15 +8,15 @@ type FinanceScoreProps = {
 
 export function FinanceScore({ score, label, hint }: FinanceScoreProps) {
   return (
-    <Card className="rounded-[var(--financee-radius-lg)]">
+    <Card className="rounded-[var(--finansee-radius-lg)]">
       <CardContent className="grid gap-3 p-5">
         <div>
           <div className="text-sm font-medium text-muted-foreground">Qualidade financeira</div>
-          <div className="financee-gradient-text text-2xl font-bold tracking-tight">{label}</div>
+          <div className="finansee-gradient-text text-2xl font-bold tracking-tight">{label}</div>
         </div>
-        <div className="h-2 overflow-hidden rounded-full bg-[var(--financee-surface-elevated)]">
+        <div className="h-2 overflow-hidden rounded-full bg-[var(--finansee-surface-elevated)]">
           <div
-            className="h-full rounded-full bg-[image:var(--financee-gradient)]"
+            className="h-full rounded-full bg-[image:var(--finansee-gradient)]"
             style={{ width: `${score}%` }}
           />
         </div>

@@ -1,6 +1,6 @@
-# Plano de redesign — financee
+# Plano de redesign — finansee
 
-Plano de implementação para reformular o frontend de finanças pessoais (hoje **Fynix** / “Finanças”) para a identidade **financee**, alinhada às referências visuais do Behance.
+Plano de implementação para reformular o frontend de finanças pessoais (hoje **Fynix** / “Finanças”) para a identidade **finansee**, alinhada às referências visuais do Behance.
 
 **Status:** implementado (Fases 0–6)  
 **Escopo:** apenas frontend (`finances-frontend`) — sem mudanças de API ou regras de negócio  
@@ -37,7 +37,7 @@ Documento de tokens atual (legado): [DESIGN-SYSTEM.md](./DESIGN-SYSTEM.md) — s
 
 | Tema | Decisão |
 |------|---------|
-| Modo padrão | **Dark** (`localStorage`: `financee-theme`) |
+| Modo padrão | **Dark** (`localStorage`: `finansee-theme`) |
 | Light mode | Fase 2+ (opcional); foco inicial só dark |
 | Fonte | **Poppins** 400/500/600/700/800 via Google Fonts |
 | Primary CTA | Azul sólido `#1E9BFF` (Receive, salvar, confirmar) |
@@ -46,7 +46,7 @@ Documento de tokens atual (legado): [DESIGN-SYSTEM.md](./DESIGN-SYSTEM.md) — s
 | Superfícies | Sem bordas visíveis; contraste `#000` → `#121212` → `#1C1C1E` |
 | Sombras | Mínimas; glow só no botão AI (`0 0 40px rgba(30,155,255,0.25)`) |
 | Ícones | Lucide (já no projeto), stroke fino, 16–18px |
-| Logo | Squircle azul + mark geométrico “F” + wordmark **financee** |
+| Logo | Squircle azul + mark geométrico “F” + wordmark **finansee** |
 | Desktop | Sidebar dark estreita; conteúdo max-width ~1200px com cards iguais ao mobile |
 | Mobile | Bottom dock flutuante pill + safe-area |
 
@@ -54,49 +54,49 @@ Documento de tokens atual (legado): [DESIGN-SYSTEM.md](./DESIGN-SYSTEM.md) — s
 
 ## 4. Tokens CSS (fonte da verdade futura)
 
-Implementar em `src/index.css` como `--financee-*`, com aliases shadcn (`--primary`, `--background`, etc.) apontando para os novos tokens.
+Implementar em `src/index.css` como `--finansee-*`, com aliases shadcn (`--primary`, `--background`, etc.) apontando para os novos tokens.
 
 ```css
 /* Superfícies */
---financee-bg: #000000;
---financee-bg-soft: #020202;
---financee-surface: #121212;
---financee-surface-elevated: #1C1C1E;
---financee-surface-muted: #15191C;
+--finansee-bg: #000000;
+--finansee-bg-soft: #020202;
+--finansee-surface: #121212;
+--finansee-surface-elevated: #1C1C1E;
+--finansee-surface-muted: #15191C;
 
 /* Texto */
---financee-text: #FFFFFF;
---financee-muted: #8E8E93;
---financee-muted-soft: #A0A0A0;
+--finansee-text: #FFFFFF;
+--finansee-muted: #8E8E93;
+--finansee-muted-soft: #A0A0A0;
 
 /* Marca */
---financee-primary: #1E9BFF;
---financee-primary-hover: #0085FF;
---financee-secondary-teal: #162A26;
---financee-border: #0C1E2C;
---financee-gradient: linear-gradient(135deg, #007AFF 0%, #FF8C66 100%);
---financee-gradient-card: linear-gradient(145deg, #162A26 0%, #000000 100%);
+--finansee-primary: #1E9BFF;
+--finansee-primary-hover: #0085FF;
+--finansee-secondary-teal: #162A26;
+--finansee-border: #0C1E2C;
+--finansee-gradient: linear-gradient(135deg, #007AFF 0%, #FF8C66 100%);
+--finansee-gradient-card: linear-gradient(145deg, #162A26 0%, #000000 100%);
 
 /* Semânticas */
---financee-success: #34C759;
---financee-danger: #FF453A;
---financee-expense: #FF4D4D;
+--finansee-success: #34C759;
+--finansee-danger: #FF453A;
+--finansee-expense: #FF4D4D;
 
 /* Layout */
---financee-grid-margin: 16px;
---financee-grid-gutter: 16px;
---financee-space-section: 24px;
---financee-space-card: 20px;
+--finansee-grid-margin: 16px;
+--finansee-grid-gutter: 16px;
+--finansee-space-section: 24px;
+--finansee-space-card: 20px;
 
 /* Raio */
---financee-radius-sm: 12px;
---financee-radius: 20px;
---financee-radius-lg: 24px;
---financee-radius-xl: 32px;
---financee-radius-pill: 9999px;
+--finansee-radius-sm: 12px;
+--finansee-radius: 20px;
+--finansee-radius-lg: 24px;
+--finansee-radius-xl: 32px;
+--finansee-radius-pill: 9999px;
 ```
 
-**Migração de tokens:** `--fynix-*` → `--financee-*` com aliases temporários `--fynix-*: var(--financee-*)` para não quebrar CSS Modules legados de uma vez.
+**Migração de tokens:** `--fynix-*` → `--finansee-*` com aliases temporários `--fynix-*: var(--finansee-*)` para não quebrar CSS Modules legados de uma vez.
 
 ---
 
@@ -110,7 +110,7 @@ Implementar em `src/index.css` como `--financee-*`, com aliases shadcn (`--prima
 |---|--------|----------|
 | 0.1 | Capturar screenshots do app atual (dashboard, login, mobile) | — |
 | 0.2 | Definir checklist visual de aceite (seção 8) | este doc |
-| 0.3 | Branch de trabalho `feat/financee-redesign` | git |
+| 0.3 | Branch de trabalho `feat/finansee-redesign` | git |
 
 **Critério de aceite:** referência visual “antes” salva; branch criada.
 
@@ -122,20 +122,20 @@ Implementar em `src/index.css` como `--financee-*`, com aliases shadcn (`--prima
 
 | # | Tarefa | Arquivos |
 |---|--------|----------|
-| 1.1 | Definir tokens `--financee-*` + mapeamento shadcn | `src/index.css` |
+| 1.1 | Definir tokens `--finansee-*` + mapeamento shadcn | `src/index.css` |
 | 1.2 | Importar Poppins (400–800) | `index.html` |
-| 1.3 | Trocar `fynix-theme` → `financee-theme` | `src/main.tsx`, `src/hooks/useTheme.ts` |
+| 1.3 | Trocar `fynix-theme` → `finansee-theme` | `src/main.tsx`, `src/hooks/useTheme.ts` |
 | 1.4 | Dark como default; remover dependência de light no primeiro paint | `src/main.tsx` |
 | 1.5 | Renomear título e meta | `index.html` |
 | 1.6 | Atualizar classes globais (badges, amounts, toast, shell padding) | `src/index.css` |
-| 1.7 | Renomear `.fynixToast*` → `.financeeToast*` | `index.css`, `AppToast.tsx` |
+| 1.7 | Renomear `.fynixToast*` → `.finanseeToast*` | `index.css`, `AppToast.tsx` |
 | 1.8 | Atualizar documentação de tokens | `docs/DESIGN-SYSTEM.md` |
 
 **Critério de aceite:**
 - App abre em dark com Poppins
 - Cores primárias azuis; fundo preto
 - Nenhuma regressão de build/lint
-- Wordmark “financee” no `<title>`
+- Wordmark “finansee” no `<title>`
 
 ---
 
@@ -165,17 +165,17 @@ Implementar em `src/index.css` como `--financee-*`, com aliases shadcn (`--prima
 
 | # | Tarefa | Arquivos |
 |---|--------|----------|
-| 3.1 | Logo financee (squircle azul + mark) | novo `atoms/FinanceeLogo.tsx` |
+| 3.1 | Logo finansee (squircle azul + mark) | novo `atoms/finanseeLogo.tsx` |
 | 3.2 | Sidebar dark: sem borda externa, nav pill ativo | `organismos/Sidebar.tsx` |
 | 3.3 | AppHeader: profile pill + busca pill + ícones circulares | `organismos/AppHeader.tsx`, `UserAvatarButton.tsx` |
 | 3.4 | BottomDock: barra flutuante pill, ativo = círculo branco | `organismos/BottomDock.tsx` |
 | 3.5 | Botão AI central (gradiente + glow) — link para advisor ou modal | `BottomDock.tsx` ou novo componente |
-| 3.6 | AuthShell dark + logo financee | `moleculas/AuthShell.tsx` |
+| 3.6 | AuthShell dark + logo finansee | `moleculas/AuthShell.tsx` |
 | 3.7 | Login/Register cards dark | `pages/LoginPage.tsx`, `RegisterPage.tsx` |
 | 3.8 | Layout padding 16px mobile / 24px desktop | `index.css`, `ProtectedLayout.tsx` |
 
 **Critério de aceite:**
-- Marca “financee” em auth e sidebar
+- Marca “finansee” em auth e sidebar
 - Mobile: dock flutuante com item ativo destacado
 - Desktop: sidebar coerente com tokens
 - Busca e perfil funcionais
@@ -215,14 +215,14 @@ Implementar em `src/index.css` como `--financee-*`, com aliases shadcn (`--prima
 | `/incomes`, `/fixed`, `/debts` | idem | FormScreen dark |
 | `/cards`, `/categories` | idem | ColorPicker compatível dark |
 | `/installments`, `/invoices` | tabelas + timeline | Barras/listas estilizadas |
-| `/installments/timeline` | `InstallmentTimeline` | CSS module → tokens financee |
+| `/installments/timeline` | `InstallmentTimeline` | CSS module → tokens finansee |
 | `/calendar` | `FinanceCalendar` | Células dark, accent azul |
 | `/projections` | `ProjectionPlanner` | Gráfico/barra gradiente |
 | `/profile` | `ProfilePage` | Card central dark |
 
 | # | Tarefa | Arquivos |
 |---|--------|----------|
-| 5.1 | Migrar `FinanceDashboard.module.css` para tokens financee | CSS module |
+| 5.1 | Migrar `FinanceDashboard.module.css` para tokens finansee | CSS module |
 | 5.2 | `CrudPanel`, `FormScreen`, `Modal` — header meta muted | moleculas |
 | 5.3 | `PaymentStatusSelect` cores semânticas neon | module CSS |
 | 5.4 | Paginação e filtros pill chips (ativo = branco) | `TablePagination`, filtros |
@@ -242,11 +242,11 @@ Implementar em `src/index.css` como `--financee-*`, com aliases shadcn (`--prima
 |---|--------|----------|
 | 6.1 | **AdvisorPanel** → layout chat (user bubble `#1C1C1E`, AI sem bubble) | `AdvisorPanel.tsx` |
 | 6.2 | Input pill com ícones (+, mic) na base do painel | novo subcomponente |
-| 6.3 | Toast financee: glass + radius 16px | `AppToast.tsx`, CSS |
+| 6.3 | Toast finansee: glass + radius 16px | `AppToast.tsx`, CSS |
 | 6.4 | NotFound / 404 dark | `NotFoundPage.tsx` |
 | 6.5 | ThemeToggle: manter ou esconder até light mode existir | `ThemeToggle.tsx` |
 | 6.6 | Remover aliases `--fynix-*` e `--notion-*` | `index.css` + grep codebase |
-| 6.7 | Atualizar `DESIGN-SYSTEM.md` completo para financee | docs |
+| 6.7 | Atualizar `DESIGN-SYSTEM.md` completo para finansee | docs |
 | 6.8 | Passada de contraste WCAG AA (texto, badges, botões) | manual + lint |
 
 **Critério de aceite:**
@@ -291,7 +291,7 @@ frontend/src/pages/*.tsx
 ```
 frontend/src/lib/pagination.ts          (storage key fynix-page-size)
 frontend/docs/DESIGN-SYSTEM.md
-frontend/docs/FINANCEE-REDESIGN-PLAN.md (marcar fases concluídas)
+frontend/docs/finansee-REDESIGN-PLAN.md (marcar fases concluídas)
 ```
 
 **Fora de escopo:** `api/`, `packages/shared-types/`, testes de negócio (salvo snapshots visuais se existirem).
@@ -315,7 +315,7 @@ flowchart LR
 - Fase 5 pode ser dividida por rota (1 dev por tab)
 
 **Entrega incremental sugerida:**
-1. **MVP visual:** Fases 1–3 → app navegável dark com marca financee
+1. **MVP visual:** Fases 1–3 → app navegável dark com marca finansee
 2. **Dashboard:** Fase 4 → home representativa da referência
 3. **Completo:** Fases 5–6 → paridade em todas as telas
 
@@ -378,16 +378,16 @@ Itens das referências Behance **não** mapeados 1:1 ao app atual:
 - Tela de investimentos / stock sparklines
 - Onboarding em slides dark
 - Light mode completo
-- App icon e splash “financee”
+- App icon e splash “finansee”
 
 ---
 
 ## 12. Próximo passo
 
-Iniciar **Fase 1** na branch `feat/financee-redesign`:
+Iniciar **Fase 1** na branch `feat/finansee-redesign`:
 
 1. Tokens em `index.css`
-2. Poppins + `financee-theme`
+2. Poppins + `finansee-theme`
 3. Rebrand mínimo (title, AuthShell, Sidebar)
 
 Após Fase 1, validar build e screenshot antes de seguir para atoms e shell.

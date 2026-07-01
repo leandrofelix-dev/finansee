@@ -1,5 +1,6 @@
 import { createContext, useCallback, useContext, useMemo, useRef, type ReactNode } from "react";
 import type { DashboardTab } from "@/lib/navigation";
+import type { SearchResultMeta } from "@/lib/search-types";
 
 export type SearchItem = {
   id: string;
@@ -8,6 +9,8 @@ export type SearchItem = {
   tab: DashboardTab;
   href: string;
   resourceId?: string;
+  resource?: string;
+  meta?: SearchResultMeta;
 };
 
 type DashboardNavigationContextValue = {

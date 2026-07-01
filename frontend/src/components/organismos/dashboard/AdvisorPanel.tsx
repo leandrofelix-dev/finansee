@@ -23,10 +23,10 @@ export function AdvisorPanel({
       <div className={styles.cardBody}>
         <div className={styles.advisor}>
           <div className="flex items-center gap-2">
-            <span className="financee-ai-glow grid size-9 place-items-center rounded-full bg-[image:var(--financee-gradient)] text-white">
+            <span className="finansee-ai-glow grid size-9 place-items-center rounded-full bg-[image:var(--finansee-gradient)] text-white">
               <Sparkles size={16} />
             </span>
-            <h3 className={styles.advisorTitle}>Assistente financee</h3>
+            <h3 className={styles.advisorTitle}>Assistente finansee</h3>
           </div>
           <p className={styles.advisorText}>
             Olá! Posso ajudar você a acompanhar o orçamento diário, revisar categorias e projetar seu

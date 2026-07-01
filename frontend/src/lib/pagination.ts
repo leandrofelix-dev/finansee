@@ -4,7 +4,7 @@ export const PAGE_SIZE_OPTIONS = [5, 10, 25, 50, 100] as const;
 
 export type PageSizeOption = (typeof PAGE_SIZE_OPTIONS)[number];
 
-const PAGE_SIZE_STORAGE_KEY = "financee-page-size";
+const PAGE_SIZE_STORAGE_KEY = "finansee-page-size";
 const LEGACY_PAGE_SIZE_KEY = "fynix-page-size";
 
 function isValidPageSize(value: unknown): value is PageSizeOption {

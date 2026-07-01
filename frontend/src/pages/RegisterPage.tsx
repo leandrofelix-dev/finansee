@@ -72,7 +72,7 @@ export function RegisterPage() {
 
   return (
     <AuthShell>
-      <Card className="w-full max-w-md border-0 bg-[var(--financee-surface)]">
+      <Card className="w-full max-w-md border-0 bg-[var(--finansee-surface)]">
         <CardHeader>
           <p className="text-[0.76rem] font-bold uppercase tracking-[0.1em] text-muted-foreground">Nova conta</p>
           <CardTitle className="text-[clamp(1.5rem,3vw,2rem)] font-extrabold tracking-[-0.03em]">Criar conta</CardTitle>

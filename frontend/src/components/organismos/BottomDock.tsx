@@ -53,7 +53,7 @@ export function BottomDock() {
           aria-label="Navegação principal"
           className="pointer-events-auto mx-auto flex max-w-md items-center justify-center gap-1 px-4"
         >
-          <div className="flex flex-1 items-center justify-around rounded-full bg-[var(--financee-surface-elevated)] px-2 py-1.5">
+          <div className="flex flex-1 items-center justify-around rounded-full bg-[var(--finansee-surface-elevated)] px-2 py-1.5">
             {dockPrimaryLinks.map((link) => (
               <DockLink
                 key={link.href}
@@ -91,11 +91,11 @@ export function BottomDock() {
 
       <Sheet onOpenChange={setMoreOpen} open={moreOpen}>
         <SheetContent
-          className="rounded-t-[var(--financee-radius-xl)] border-[var(--financee-border)] bg-[var(--financee-surface)] pb-[calc(1rem+env(safe-area-inset-bottom))] md:hidden"
+          className="rounded-t-[var(--finansee-radius-xl)] border-[var(--finansee-border)] bg-[var(--finansee-surface)] pb-[calc(1rem+env(safe-area-inset-bottom))] md:hidden"
           side="bottom"
           showCloseButton
         >
-          <SheetHeader className="border-b border-[var(--financee-border)] pb-4">
+          <SheetHeader className="border-b border-[var(--finansee-border)] pb-4">
             <SheetTitle>Mais opções</SheetTitle>
           </SheetHeader>
           <div className="grid gap-1 py-4">
@@ -110,8 +110,8 @@ export function BottomDock() {
                   className={cn(
                     "flex items-center gap-3 rounded-full px-4 py-3 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
                     active
-                      ? "bg-[var(--financee-surface-elevated)] text-primary"
-                      : "text-foreground hover:bg-[var(--financee-surface-elevated)]"
+                      ? "bg-[var(--finansee-surface-elevated)] text-primary"
+                      : "text-foreground hover:bg-[var(--finansee-surface-elevated)]"
                   )}
                   to={link.href}
                   onClick={() => setMoreOpen(false)}

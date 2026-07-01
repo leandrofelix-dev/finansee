@@ -1,7 +1,7 @@
 import { useTheme } from "@/hooks/useTheme";
 import { cn } from "@/lib/utils";
 
-type FinanceeLogoProps = {
+type FinanseeLogoProps = {
   size?: "sm" | "md" | "lg" | "xl";
   showWordmark?: boolean;
   className?: string;
@@ -21,7 +21,7 @@ const iconSizes = {
   xl: 52,
 } as const;
 
-export function FinanceeLogo({ size = "md", showWordmark = true, className }: FinanceeLogoProps) {
+export function FinanseeLogo({ size = "md", showWordmark = true, className }: FinanseeLogoProps) {
   const { theme } = useTheme();
 
   if (!showWordmark) {
@@ -30,7 +30,7 @@ export function FinanceeLogo({ size = "md", showWordmark = true, className }: Fi
     return (
       <div className={cn("shrink-0", className)}>
         <img
-          alt="financee"
+          alt="finansee"
           className="block object-contain"
           height={icon}
           src="/iso.png"
@@ -45,7 +45,7 @@ export function FinanceeLogo({ size = "md", showWordmark = true, className }: Fi
   return (
     <div className={cn("shrink-0", className)}>
       <img
-        alt="financee"
+        alt="finansee"
         className={cn("block w-auto max-w-full object-contain object-left", fullHeights[size])}
         key={fullLogoSrc}
         src={fullLogoSrc}

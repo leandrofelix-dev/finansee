@@ -8,9 +8,9 @@
 .hero,
 .panel,
 .metric {
-  border: 1px solid var(--financee-border);
-  border-radius: var(--financee-radius-lg);
-  background: var(--financee-surface);
+  border: 1px solid var(--finansee-border);
+  border-radius: var(--finansee-radius-lg);
+  background: var(--finansee-surface);
   box-shadow: var(--shadow-card);
 }
 
@@ -23,7 +23,7 @@
 }
 
 .eyebrow {
-  color: var(--financee-muted);
+  color: var(--finansee-muted);
   font-size: 0.76rem;
   font-weight: 700;
   letter-spacing: 0.1em;
@@ -41,7 +41,7 @@
 .subtitle {
   max-width: 720px;
   margin: 0;
-  color: var(--financee-muted);
+  color: var(--finansee-muted);
   line-height: 1.7;
 }
 
@@ -52,30 +52,30 @@
 }
 
 .input {
-  border: 1px solid var(--financee-border);
+  border: 1px solid var(--finansee-border);
   border-radius: 10px;
-  background: var(--financee-surface);
-  color: var(--financee-text);
+  background: var(--finansee-surface);
+  color: var(--finansee-text);
   padding: 10px 12px;
 }
 
 .input:focus {
-  border-color: var(--financee-accent);
-  outline: 2px solid color-mix(in srgb, var(--financee-accent) 25%, transparent);
+  border-color: var(--finansee-accent);
+  outline: 2px solid color-mix(in srgb, var(--finansee-accent) 25%, transparent);
   outline-offset: 0;
 }
 
 .button {
   border: 0;
   border-radius: 10px;
-  background: var(--financee-accent);
+  background: var(--finansee-accent);
   color: var(--primary-foreground);
   font-weight: 700;
   padding: 10px 14px;
 }
 
 .button:hover {
-  background: var(--financee-accent-dark);
+  background: var(--finansee-accent-dark);
 }
 
 .summary {
@@ -89,7 +89,7 @@
 }
 
 .metricLabel {
-  color: var(--financee-muted);
+  color: var(--finansee-muted);
   font-size: 0.82rem;
 }
 
@@ -108,7 +108,7 @@
   display: flex;
   justify-content: space-between;
   gap: 12px;
-  border-bottom: 1px solid var(--financee-border);
+  border-bottom: 1px solid var(--finansee-border);
   padding: 16px 20px;
 }
 
@@ -119,7 +119,7 @@
 }
 
 .panelMeta {
-  color: var(--financee-muted);
+  color: var(--finansee-muted);
   font-size: 0.84rem;
 }
 
@@ -137,7 +137,7 @@
   flex: 1 0 3px;
   min-width: 3px;
   border-radius: 999px 999px 0 0;
-  background: linear-gradient(180deg, var(--financee-accent), color-mix(in srgb, var(--financee-accent) 45%, var(--financee-surface)));
+  background: linear-gradient(180deg, var(--finansee-accent), color-mix(in srgb, var(--finansee-accent) 45%, var(--finansee-surface)));
 }
 
 .lists {
@@ -155,15 +155,15 @@
 
 .event,
 .ending {
-  border: 1px solid var(--financee-border);
-  border-radius: var(--financee-radius);
-  background: var(--financee-bg);
+  border: 1px solid var(--finansee-border);
+  border-radius: var(--finansee-radius);
+  background: var(--finansee-bg);
   padding: 12px;
 }
 
 .eventDate,
 .endingDate {
-  color: var(--financee-muted);
+  color: var(--finansee-muted);
   font-size: 0.78rem;
 }
 
@@ -173,7 +173,7 @@
 }
 
 .empty {
-  color: var(--financee-muted);
+  color: var(--finansee-muted);
   padding: 18px 20px 20px;
 }
 

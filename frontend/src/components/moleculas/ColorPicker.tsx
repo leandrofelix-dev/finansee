@@ -34,9 +34,9 @@ export function ColorPicker({
     <Field fullWidth label={label}>
       <input name={name} type="hidden" value={selectedColor} />
       <div className="grid gap-2.5">
-        <label className="relative flex cursor-pointer items-center gap-2.5 overflow-hidden rounded-xl border border-[var(--financee-border)] bg-[var(--financee-surface-elevated)] px-2.5 py-2 text-[0.86rem] font-bold text-foreground transition-colors hover:border-transparent hover:financee-gradient-border">
+        <label className="relative flex cursor-pointer items-center gap-2.5 overflow-hidden rounded-xl border border-[var(--finansee-border)] bg-[var(--finansee-surface-elevated)] px-2.5 py-2 text-[0.86rem] font-bold text-foreground transition-colors hover:border-transparent hover:finansee-gradient-border">
           <span
-            className="h-7 w-7 flex-none rounded-[9px] border-2 border-white shadow-[0_0_0_1px_var(--financee-border)]"
+            className="h-7 w-7 flex-none rounded-[9px] border-2 border-white shadow-[0_0_0_1px_var(--finansee-border)]"
             style={colorGradientStyle(selectedColor)}
           />
           <span>{selectedColor.toUpperCase()}</span>
@@ -54,8 +54,8 @@ export function ColorPicker({
               className={cn(
                 "h-8 rounded-[10px] border-2 border-white transition-transform hover:-translate-y-px",
                 selectedColor === color
-                  ? "shadow-[0_0_0_2px_var(--financee-gradient-start)]"
-                  : "shadow-[0_0_0_1px_var(--financee-border)]"
+                  ? "shadow-[0_0_0_2px_var(--finansee-gradient-start)]"
+                  : "shadow-[0_0_0_1px_var(--finansee-border)]"
               )}
               key={color}
               aria-label={`Usar cor ${color}`}

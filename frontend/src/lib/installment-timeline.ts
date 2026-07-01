@@ -1,5 +1,7 @@
 import type { InstallmentParcel } from "@/lib/installment-progress";
+import { parseLocalDate } from "@/lib/form-dates";
 import type { PaymentMethod } from "@/lib/payment-method";
+import { chargeDateForInstallmentNumber, invoiceMonthYearForChargeDate } from "@finances/shared-types";
 
 export type InstallmentTimelineItem = {
   id: string;
@@ -12,8 +14,9 @@ export type InstallmentTimelineItem = {
   formaPagamento: PaymentMethod;
   descricaoFormaPagamento?: string | null;
   cartaoId?: string | null;
-  cartao?: { nome: string; cor: string; diaVencimento?: number } | null;
-  categoria: { nome: string; cor: string };
+  cartao?: { nome: string; cor: string; diaVencimento?: number; diaFechamento?: number } | null;
+  categoriaId?: string;
+  categoria: { id?: string; nome: string; cor: string; icone?: string | null };
   parcelas?: InstallmentParcel[];
 };
 
@@ -22,8 +25,8 @@ export type InstallmentSpan = {
   descricao: string;
   formaPagamento: PaymentMethod;
   descricaoFormaPagamento?: string | null;
-  cartao?: { nome: string; cor: string; diaVencimento?: number } | null;
-  categoria: { nome: string; cor: string };
+  cartao?: { nome: string; cor: string; diaVencimento?: number; diaFechamento?: number } | null;
+  categoria: { nome: string; cor: string; icone?: string | null };
   valorTotal: number;
   valorParcela: number;
   parcelaInicial: number;
@@ -33,21 +36,22 @@ export type InstallmentSpan = {
   remainingStart: Date;
 };
 
-export type YearBarSegment = {
+export type YearBarRange = {
   colStart: number;
   colEnd: number;
-  kind: "paid" | "remaining";
 };
 
 export type YearBarLayout = {
   span: InstallmentSpan;
   visible: boolean;
-  segments: YearBarSegment[];
+  bar: YearBarRange;
   progressLabel: string;
 };
 
 export type TimelineMonthColumn = {
   index: number;
+  month: number;
+  year: number;
   label: string;
   fullName: string;
   isCurrent: boolean;
@@ -94,8 +98,58 @@ export function installmentDueDay(installment: InstallmentTimelineItem) {
   return new Date(installment.dataInicio).getDate();
 }
 
-export function getInstallmentSpan(installment: InstallmentTimelineItem): InstallmentSpan {
-  const remainingStart = new Date(installment.dataInicio);
+function monthDate(mes: number, ano: number) {
+  return new Date(ano, mes - 1, 1);
+}
+
+function sortParcels(parcels: InstallmentParcel[]) {
+  return [...parcels].sort((left, right) => left.numero - right.numero);
+}
+
+function synthesizeParcelMonths(installment: InstallmentTimelineItem) {
+  const anchor = parseLocalDate(installment.dataInicio);
+  if (!anchor) return [];
+
+  return Array.from({ length: installment.quantidadeParcelas }, (_, index) => {
+    const numero = index + 1;
+    const chargeDate = chargeDateForInstallmentNumber(anchor, installment.parcelaInicial, numero);
+
+    if (installment.formaPagamento === "CARTAO") {
+      const closingDay = installment.cartao?.diaFechamento ?? 1;
+      const billing = invoiceMonthYearForChargeDate(chargeDate, closingDay);
+      return { mes: billing.month, ano: billing.year };
+    }
+
+    return { mes: chargeDate.getMonth() + 1, ano: chargeDate.getFullYear() };
+  });
+}
+
+function resolveSpanMonths(installment: InstallmentTimelineItem) {
+  const parcels = installment.parcelas ?? [];
+
+  if (parcels.length > 0) {
+    const sorted = sortParcels(parcels);
+    return {
+      firstMonth: monthDate(sorted[0].mes, sorted[0].ano),
+      lastMonth: monthDate(sorted[sorted.length - 1].mes, sorted[sorted.length - 1].ano),
+      remainingStart: (() => {
+        const firstUnpaid = sorted.find((parcel) => !parcel.pago);
+        const target = firstUnpaid ?? sorted[sorted.length - 1];
+        return monthDate(target.mes, target.ano);
+      })(),
+    };
+  }
+
+  const synthesized = synthesizeParcelMonths(installment);
+  if (synthesized.length > 0) {
+    return {
+      firstMonth: monthDate(synthesized[0].mes, synthesized[0].ano),
+      lastMonth: monthDate(synthesized[synthesized.length - 1].mes, synthesized[synthesized.length - 1].ano),
+      remainingStart: monthDate(synthesized[0].mes, synthesized[0].ano),
+    };
+  }
+
+  const remainingStart = parseLocalDate(installment.dataInicio) ?? new Date(installment.dataInicio);
   const firstMonth = new Date(remainingStart);
   firstMonth.setMonth(firstMonth.getMonth() - (installment.parcelaInicial - 1));
   firstMonth.setDate(1);
@@ -103,6 +157,16 @@ export function getInstallmentSpan(installment: InstallmentTimelineItem): Instal
   const lastMonth = new Date(remainingStart);
   lastMonth.setMonth(lastMonth.getMonth() + (installment.quantidadeParcelas - installment.parcelaInicial));
   lastMonth.setDate(1);
+
+  return {
+    firstMonth,
+    lastMonth,
+    remainingStart: new Date(remainingStart.getFullYear(), remainingStart.getMonth(), 1),
+  };
+}
+
+export function getInstallmentSpan(installment: InstallmentTimelineItem): InstallmentSpan {
+  const { firstMonth, lastMonth, remainingStart } = resolveSpanMonths(installment);
 
   return {
     id: installment.id,
@@ -117,72 +181,122 @@ export function getInstallmentSpan(installment: InstallmentTimelineItem): Instal
     quantidadeParcelas: installment.quantidadeParcelas,
     firstMonth,
     lastMonth,
-    remainingStart: new Date(remainingStart.getFullYear(), remainingStart.getMonth(), 1),
+    remainingStart,
   };
 }
 
-function clampMonthToYear(date: Date, year: number) {
-  const index = monthIndex(date);
-  const yearStart = monthIndex(new Date(year, 0, 1));
-  const yearEnd = monthIndex(new Date(year, 11, 1));
-  return Math.min(yearEnd, Math.max(yearStart, index));
+export function getTimelineRange(installments: InstallmentTimelineItem[], anchorYear: number) {
+  if (installments.length === 0) {
+    return {
+      startMonth: new Date(anchorYear, 0, 1),
+      endMonth: new Date(anchorYear, 11, 1),
+    };
+  }
+
+  let startIndex = Number.POSITIVE_INFINITY;
+  let endIndex = Number.NEGATIVE_INFINITY;
+
+  for (const installment of installments) {
+    const span = getInstallmentSpan(installment);
+    startIndex = Math.min(startIndex, monthIndex(span.firstMonth));
+    endIndex = Math.max(endIndex, monthIndex(span.lastMonth));
+  }
+
+  return {
+    startMonth: new Date(Math.floor(startIndex / 12), startIndex % 12, 1),
+    endMonth: new Date(Math.floor(endIndex / 12), endIndex % 12, 1),
+  };
 }
 
-export function getYearMonths(year: number): TimelineMonthColumn[] {
+/** @deprecated Use getTimelineRange */
+export function getTimelineEndMonth(installments: InstallmentTimelineItem[], startYear: number) {
+  return getTimelineRange(installments, startYear).endMonth;
+}
+
+export function getTimelineMonths(startMonth: Date, endMonth: Date): TimelineMonthColumn[] {
+  const start = new Date(startMonth.getFullYear(), startMonth.getMonth(), 1);
+  const end = new Date(endMonth.getFullYear(), endMonth.getMonth(), 1);
   const now = new Date();
-  return MONTH_LABELS.map((label, index) => ({
-    index,
-    label,
-    fullName: MONTH_NAMES[index],
-    isCurrent: year === now.getFullYear() && index === now.getMonth(),
-  }));
-}
+  const spansMultipleYears = start.getFullYear() !== end.getFullYear();
+  const showYearLabels = spansMultipleYears || start.getMonth() !== 0 || end.getMonth() !== 11;
+  const months: TimelineMonthColumn[] = [];
+  const cursor = new Date(start);
 
-function parcelMonthIndex(parcel: InstallmentParcel) {
-  return parcel.ano * 12 + (parcel.mes - 1);
-}
+  while (cursor <= end) {
+    const year = cursor.getFullYear();
+    const calendarMonth = cursor.getMonth();
+    const index = months.length;
 
-function findParcelForMonthIndex(parcels: InstallmentParcel[], index: number) {
-  return parcels.find((parcel) => parcelMonthIndex(parcel) === index);
-}
-
-function buildSegmentsFromParcels(
-  parcels: InstallmentParcel[],
-  visibleStart: number,
-  visibleEnd: number,
-  year: number
-) {
-  const yearStart = monthIndex(new Date(year, 0, 1));
-  const segments: YearBarSegment[] = [];
-  let currentKind: YearBarSegment["kind"] | null = null;
-  let segmentStart = visibleStart;
-
-  for (let index = visibleStart; index <= visibleEnd; index += 1) {
-    const parcel = findParcelForMonthIndex(parcels, index);
-    const kind: YearBarSegment["kind"] = parcel?.pago ? "paid" : "remaining";
-
-    if (currentKind !== kind) {
-      if (currentKind !== null && segmentStart <= index - 1) {
-        segments.push({
-          colStart: segmentStart - yearStart + 1,
-          colEnd: index - yearStart + 1,
-          kind: currentKind,
-        });
-      }
-      currentKind = kind;
-      segmentStart = index;
-    }
-  }
-
-  if (currentKind !== null && segmentStart <= visibleEnd) {
-    segments.push({
-      colStart: segmentStart - yearStart + 1,
-      colEnd: visibleEnd - yearStart + 2,
-      kind: currentKind,
+    months.push({
+      index,
+      month: calendarMonth + 1,
+      year,
+      label: showYearLabels
+        ? `${MONTH_LABELS[calendarMonth]}/${String(year).slice(-2)}`
+        : MONTH_LABELS[calendarMonth],
+      fullName: showYearLabels
+        ? `${MONTH_NAMES[calendarMonth]} ${year}`
+        : MONTH_NAMES[calendarMonth],
+      isCurrent: year === now.getFullYear() && calendarMonth === now.getMonth(),
     });
+
+    cursor.setMonth(cursor.getMonth() + 1);
   }
 
-  return segments;
+  return months;
+}
+
+/** @deprecated Use getTimelineMonths(startMonth, endMonth) */
+export function getYearMonths(year: number): TimelineMonthColumn[] {
+  return getTimelineMonths(new Date(year, 0, 1), new Date(year, 11, 1));
+}
+
+function countPaidParcels(parcels: InstallmentParcel[]) {
+  return parcels.filter((parcel) => parcel.pago).length;
+}
+
+export function layoutInstallmentInTimeline(
+  span: InstallmentSpan,
+  months: TimelineMonthColumn[],
+  parcels: InstallmentParcel[] = []
+): YearBarLayout {
+  if (months.length === 0) {
+    return {
+      span,
+      visible: false,
+      bar: { colStart: 1, colEnd: 1 },
+      progressLabel: `${span.parcelaInicial}/${span.quantidadeParcelas}`,
+    };
+  }
+
+  const rangeStart = monthIndex(new Date(months[0].year, months[0].month - 1, 1));
+  const rangeEnd = monthIndex(new Date(months[months.length - 1].year, months[months.length - 1].month - 1, 1));
+  const firstIndex = monthIndex(span.firstMonth);
+  const lastIndex = monthIndex(span.lastMonth);
+
+  if (lastIndex < rangeStart || firstIndex > rangeEnd) {
+    return {
+      span,
+      visible: false,
+      bar: { colStart: 1, colEnd: 1 },
+      progressLabel: `${span.parcelaInicial}/${span.quantidadeParcelas}`,
+    };
+  }
+
+  const visibleStart = Math.max(rangeStart, firstIndex);
+  const visibleEnd = Math.min(rangeEnd, lastIndex);
+  const paidCount =
+    parcels.length > 0 ? countPaidParcels(parcels) : Math.max(0, span.parcelaInicial - 1);
+
+  return {
+    span,
+    visible: true,
+    bar: {
+      colStart: visibleStart - rangeStart + 1,
+      colEnd: visibleEnd - rangeStart + 2,
+    },
+    progressLabel: `${paidCount}/${span.quantidadeParcelas} pagas`,
+  };
 }
 
 export function layoutInstallmentInYear(
@@ -190,65 +304,11 @@ export function layoutInstallmentInYear(
   year: number,
   parcels: InstallmentParcel[] = []
 ): YearBarLayout {
-  const yearStart = monthIndex(new Date(year, 0, 1));
-  const yearEnd = monthIndex(new Date(year, 11, 1));
-  const firstIndex = monthIndex(span.firstMonth);
-  const lastIndex = monthIndex(span.lastMonth);
-  const remainingIndex = monthIndex(span.remainingStart);
-
-  if (lastIndex < yearStart || firstIndex > yearEnd) {
-    return {
-      span,
-      visible: false,
-      segments: [],
-      progressLabel: `${span.parcelaInicial}/${span.quantidadeParcelas}`,
-    };
-  }
-
-  const visibleStart = clampMonthToYear(span.firstMonth, year);
-  const visibleEnd = clampMonthToYear(span.lastMonth, year);
-
-  if (parcels.length > 0) {
-    const paidCount = parcels.filter((parcel) => parcel.pago).length;
-    const remainingCount = parcels.length - paidCount;
-
-    return {
-      span,
-      visible: true,
-      segments: buildSegmentsFromParcels(parcels, visibleStart, visibleEnd, year),
-      progressLabel: `${paidCount} pagas · ${remainingCount} restantes`,
-    };
-  }
-
-  const paidEnd = Math.min(visibleEnd, remainingIndex - 1);
-  const segments: YearBarSegment[] = [];
-
-  if (paidEnd >= visibleStart) {
-    segments.push({
-      colStart: visibleStart - yearStart + 1,
-      colEnd: paidEnd - yearStart + 2,
-      kind: "paid",
-    });
-  }
-
-  const remainingStart = Math.max(visibleStart, remainingIndex);
-  if (remainingStart <= visibleEnd) {
-    segments.push({
-      colStart: remainingStart - yearStart + 1,
-      colEnd: visibleEnd - yearStart + 2,
-      kind: "remaining",
-    });
-  }
-
-  const paidCount = Math.max(0, span.parcelaInicial - 1);
-  const remainingCount = span.quantidadeParcelas - paidCount;
-
-  return {
+  return layoutInstallmentInTimeline(
     span,
-    visible: true,
-    segments,
-    progressLabel: `${paidCount} pagas · ${remainingCount} restantes`,
-  };
+    getTimelineMonths(new Date(year, 0, 1), new Date(year, 11, 1)),
+    parcels
+  );
 }
 
 export function monthlyCommitmentInYear(installments: InstallmentTimelineItem[], year: number) {
@@ -271,10 +331,35 @@ export function monthlyCommitmentInYear(installments: InstallmentTimelineItem[],
   return total;
 }
 
-export function activeInstallmentsInYear(installments: InstallmentTimelineItem[], year: number) {
+export function activeInstallmentsInTimeline(
+  installments: InstallmentTimelineItem[],
+  startMonth: Date,
+  endMonth: Date
+) {
+  const months = getTimelineMonths(startMonth, endMonth);
+
   return installments.filter(
     (installment) =>
-      layoutInstallmentInYear(getInstallmentSpan(installment), year, installment.parcelas ?? []).visible
+      layoutInstallmentInTimeline(getInstallmentSpan(installment), months, installment.parcelas ?? []).visible
+  ).length;
+}
+
+/** @deprecated Use activeInstallmentsInTimeline with start/end months */
+export function activeInstallmentsInTimelineForYear(
+  installments: InstallmentTimelineItem[],
+  startYear: number,
+  endMonth: Date
+) {
+  return activeInstallmentsInTimeline(installments, new Date(startYear, 0, 1), endMonth);
+}
+
+/** @deprecated Use activeInstallmentsInTimeline */
+export function activeInstallmentsInYear(installments: InstallmentTimelineItem[], year: number) {
+  const months = getTimelineMonths(new Date(year, 0, 1), new Date(year, 11, 1));
+
+  return installments.filter(
+    (installment) =>
+      layoutInstallmentInTimeline(getInstallmentSpan(installment), months, installment.parcelas ?? []).visible
   ).length;
 }
 
@@ -282,6 +367,21 @@ export function formatMonthYearShort(date: Date) {
   return `${MONTH_LABELS[date.getMonth()]} ${date.getFullYear()}`;
 }
 
-export function formatMonthYearLong(year: number, month: number) {
-  return `${MONTH_NAMES[month]} ${year}`;
+export function formatTimelineRangeLabel(startMonth: Date, endMonth: Date) {
+  const startYear = startMonth.getFullYear();
+  const endYear = endMonth.getFullYear();
+
+  if (
+    startYear === endYear &&
+    startMonth.getMonth() === 0 &&
+    endMonth.getMonth() === 11
+  ) {
+    return String(startYear);
+  }
+
+  if (startYear === endYear) {
+    return `${MONTH_NAMES[startMonth.getMonth()]} – ${MONTH_NAMES[endMonth.getMonth()]} ${startYear}`;
+  }
+
+  return `${MONTH_NAMES[startMonth.getMonth()]} ${startYear} – ${MONTH_NAMES[endMonth.getMonth()]} ${endYear}`;
 }

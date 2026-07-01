@@ -32,7 +32,7 @@ describe("color-gradient", () => {
   });
 
   it("falls back to brand gradient when color is missing", () => {
-    expect(resolveColorGradient(null)).toBe("var(--financee-gradient)");
-    expect(resolveColorGradient(undefined)).toBe("var(--financee-gradient)");
+    expect(resolveColorGradient(null)).toBe("var(--finansee-gradient)");
+    expect(resolveColorGradient(undefined)).toBe("var(--finansee-gradient)");
   });
 });

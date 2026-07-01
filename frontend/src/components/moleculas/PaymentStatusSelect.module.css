@@ -25,23 +25,23 @@
 }
 
 .triggerPending {
-  border-color: color-mix(in srgb, var(--financee-warning) 55%, transparent);
-  background: var(--financee-surface-elevated);
-  color: var(--financee-warning);
+  border-color: color-mix(in srgb, var(--finansee-warning) 55%, transparent);
+  background: var(--finansee-surface-elevated);
+  color: var(--finansee-warning);
 }
 
 .triggerPaid {
-  border-color: color-mix(in srgb, var(--financee-success) 55%, transparent);
-  background: var(--financee-surface-elevated);
-  color: var(--financee-success);
+  border-color: color-mix(in srgb, var(--finansee-success) 55%, transparent);
+  background: var(--finansee-surface-elevated);
+  color: var(--finansee-success);
 }
 
 .triggerIconPending {
-  color: var(--financee-warning);
+  color: var(--finansee-warning);
 }
 
 .triggerIconPaid {
-  color: var(--financee-success);
+  color: var(--finansee-success);
 }
 
 .chevron {
@@ -49,9 +49,9 @@
 }
 
 .optionIconPending {
-  color: var(--financee-warning);
+  color: var(--finansee-warning);
 }
 
 .optionIconPaid {
-  color: var(--financee-success);
+  color: var(--finansee-success);
 }

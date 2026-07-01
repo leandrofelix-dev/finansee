@@ -844,7 +844,7 @@ export type CalendarDayItem = {
   type: "income" | "fixed_expense" | "installment" | "invoice" | "misc_expense";
   label: string;
   amount: number;
-  category?: { name: string; color: string } | null;
+  category?: { name: string; color: string; icon: string } | null;
   card?: { name: string; color: string } | null;
   source: "income" | "fixed_expense" | "installment" | "invoice" | "transaction";
 };
@@ -1012,7 +1012,11 @@ function buildCalendarDaySummary(
       type: "fixed_expense",
       label: expense.descricao,
       amount: fixedExpenseAmount(expense),
-      category: { name: expense.categoria.nome, color: expense.categoria.cor },
+      category: {
+        name: expense.categoria.nome,
+        color: expense.categoria.cor,
+        icon: expense.categoria.icone,
+      },
       source: "fixed_expense",
     });
   }
@@ -1042,7 +1046,11 @@ function buildCalendarDaySummary(
         type: "installment",
         label: `${installment.descricao} (${installmentNumber}/${installment.quantidadeParcelas})`,
         amount: moneyAmount(installment.valorParcela),
-        category: { name: installment.categoria.nome, color: installment.categoria.cor },
+        category: {
+          name: installment.categoria.nome,
+          color: installment.categoria.cor,
+          icon: installment.categoria.icone,
+        },
         source: "installment",
       });
     }
@@ -1078,7 +1086,11 @@ function buildCalendarDaySummary(
       label: transaction.descricao,
       amount: moneyAmount(transaction.valor),
       category: transaction.categoria
-        ? { name: transaction.categoria.nome, color: transaction.categoria.cor }
+        ? {
+            name: transaction.categoria.nome,
+            color: transaction.categoria.cor,
+            icon: transaction.categoria.icone,
+          }
         : null,
       card: transaction.cartao ? { name: transaction.cartao.nome, color: transaction.cartao.cor } : null,
       source: "transaction",

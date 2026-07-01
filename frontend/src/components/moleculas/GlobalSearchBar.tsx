@@ -11,16 +11,40 @@ import {
   tabToHref,
   timelineLink,
   type DashboardTab,
+  type NavLinkItem,
 } from "@/lib/navigation";
+import type { SearchResultMeta } from "@/lib/search-types";
 import {
   applyGlobalSearchQuery,
   buildGlobalSearchUrl,
   clearGlobalSearchParams,
   readGlobalSearchParams,
 } from "@/lib/global-search";
+import { getCategoryIcon } from "@/lib/category-icons";
+import { formatMonthYear } from "@/lib/format";
 import { cn } from "@/lib/utils";
-import { Loader2, Search } from "lucide-react";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import {
+  CardTag,
+  CategoryTag,
+  debtStatusTone,
+  invoiceStatusLabel,
+  invoiceStatusTone,
+} from "@/components/moleculas/TableColumns";
+import {
+  AlertCircle,
+  ArrowDownLeft,
+  BadgeDollarSign,
+  CreditCard,
+  LayoutDashboard,
+  Loader2,
+  Receipt,
+  Search,
+  ShoppingBag,
+  Tag,
+  WalletCards,
+  type LucideIcon,
+} from "lucide-react";
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 
 type ApiSearchItem = {
@@ -29,6 +53,7 @@ type ApiSearchItem = {
   sublabel?: string;
   resource: string;
   resourceId: string;
+  meta?: SearchResultMeta;
   _links: { self: { href: string } };
 };
 
@@ -43,50 +68,29 @@ const resourceToTab: Record<string, DashboardTab> = {
   debts: "debts",
 };
 
-const staticSearchItems: SearchItem[] = [
-  ...mainLinks.map((item) => ({
-    id: `page-${item.href}`,
-    label: item.label,
-    sublabel: "Página",
-    tab: hrefToTab(item.href),
-    href: item.href,
-  })),
-  {
-    id: `page-${timelineLink.href}`,
-    label: timelineLink.label,
-    sublabel: "Página",
-    tab: "installments" as DashboardTab,
-    href: timelineLink.href,
-  },
-  ...incomeLinks.map((item) => ({
-    id: `page-${item.href}`,
-    label: item.label,
-    sublabel: "Página",
-    tab: hrefToTab(item.href),
-    href: item.href,
-  })),
-  ...navSections.outcome.links.map((item) => ({
-    id: `page-${item.href}`,
-    label: item.label,
-    sublabel: "Página",
-    tab: hrefToTab(item.href),
-    href: item.href,
-  })),
-  ...navSections.creditCards.links.map((item) => ({
-    id: `page-${item.href}`,
-    label: item.label,
-    sublabel: "Página",
-    tab: hrefToTab(item.href),
-    href: item.href,
-  })),
-  ...managementLinks.map((item) => ({
-    id: `page-${item.href}`,
-    label: item.label,
-    sublabel: "Página",
-    tab: hrefToTab(item.href),
-    href: item.href,
-  })),
-];
+const RESOURCE_TYPE_LABELS: Record<string, string> = {
+  transactions: "Gasto avulso",
+  categories: "Categoria",
+  incomes: "Entrada",
+  cards: "Cartão",
+  fixed: "Gasto fixo",
+  installments: "Parcelamento",
+  invoices: "Fatura",
+  debts: "Dívida",
+  page: "Página",
+};
+
+const RESOURCE_ICONS: Record<string, LucideIcon> = {
+  transactions: Receipt,
+  categories: Tag,
+  incomes: BadgeDollarSign,
+  cards: CreditCard,
+  fixed: WalletCards,
+  installments: ShoppingBag,
+  invoices: CreditCard,
+  debts: AlertCircle,
+  page: LayoutDashboard,
+};
 
 function hrefToTab(href: string): DashboardTab {
   const entry = Object.entries(tabToHref).find(([, path]) => path === href);
@@ -103,6 +107,25 @@ function hrefToTab(href: string): DashboardTab {
   return "transactions";
 }
 
+function mapNavLink(item: NavLinkItem): SearchItem {
+  return {
+    id: `page-${item.href}`,
+    label: item.label,
+    resource: "page",
+    tab: hrefToTab(item.href),
+    href: item.href,
+  };
+}
+
+const staticSearchItems: SearchItem[] = [
+  ...mainLinks.map(mapNavLink),
+  mapNavLink(timelineLink),
+  ...incomeLinks.map(mapNavLink),
+  ...navSections.outcome.links.map(mapNavLink),
+  ...navSections.creditCards.links.map(mapNavLink),
+  ...managementLinks.map(mapNavLink),
+];
+
 function mapSearchItem(item: ApiSearchItem): SearchItem {
   const tab = resourceToTab[item.resource] ?? "transactions";
 
@@ -113,6 +136,8 @@ function mapSearchItem(item: ApiSearchItem): SearchItem {
     tab,
     href: hrefForTab(tab),
     resourceId: item.resourceId,
+    resource: item.resource,
+    meta: item.meta,
   };
 }
 
@@ -135,6 +160,110 @@ function mergeResults(apiResults: SearchItem[], staticResults: SearchItem[]) {
   }
 
   return merged.slice(0, 12);
+}
+
+function resolveSearchIcon(item: SearchItem): LucideIcon {
+  if (item.resource === "transactions" && item.meta?.transactionType === "ENTRADA") {
+    return ArrowDownLeft;
+  }
+
+  if (item.resource) {
+    return RESOURCE_ICONS[item.resource] ?? Search;
+  }
+
+  return Search;
+}
+
+function resolveTypeLabel(item: SearchItem) {
+  if (item.resource === "transactions" && item.meta?.transactionType === "ENTRADA") {
+    return "Entrada";
+  }
+
+  if (item.resource) {
+    return RESOURCE_TYPE_LABELS[item.resource] ?? item.sublabel ?? "Resultado";
+  }
+
+  return item.sublabel ?? "Resultado";
+}
+
+function MetaBadge({
+  children,
+  tone = "muted",
+}: {
+  children: ReactNode;
+  tone?: "success" | "warning" | "muted" | "danger";
+}) {
+  const toneClass =
+    tone === "success"
+      ? "badge-success"
+      : tone === "warning"
+        ? "badge-warning"
+        : tone === "danger"
+          ? "badge-danger"
+          : "";
+
+  return <span className={cn("badge", toneClass)}>{children}</span>;
+}
+
+function SearchResultOption({ item }: { item: SearchItem }) {
+  const Icon = resolveSearchIcon(item);
+  const typeLabel = resolveTypeLabel(item);
+  const showCategoryTag =
+    item.meta?.category &&
+    item.resource !== "categories" &&
+    item.resource !== "cards";
+
+  return (
+    <>
+      <span className="mt-0.5 flex size-8 shrink-0 items-center justify-center rounded-lg bg-[var(--finansee-surface)] text-muted-foreground">
+        <Icon aria-hidden size={16} />
+      </span>
+      <span className="grid min-w-0 flex-1 gap-1.5">
+        <span className="truncate font-medium">{item.label}</span>
+        <span className="flex flex-wrap items-center gap-1.5">
+          <MetaBadge>{typeLabel}</MetaBadge>
+
+          {item.resource === "categories" && item.meta?.category ? (
+            <CategoryTag
+              color={item.meta.category.color}
+              icon={getCategoryIcon(item.meta.category.icon)}
+              name={item.meta.category.name}
+            />
+          ) : null}
+
+          {showCategoryTag ? (
+            <CategoryTag
+              color={item.meta?.category?.color}
+              icon={getCategoryIcon(item.meta?.category?.icon)}
+              name={item.meta?.category?.name ?? ""}
+            />
+          ) : null}
+
+          {item.meta?.card ? (
+            <CardTag color={item.meta.card.color} name={item.meta.card.name} />
+          ) : item.meta?.paymentMethod ? (
+            <MetaBadge>{item.meta.paymentMethod}</MetaBadge>
+          ) : null}
+
+          {item.meta?.invoiceMonth ? (
+            <MetaBadge>{formatMonthYear(item.meta.invoiceMonth.month, item.meta.invoiceMonth.year)}</MetaBadge>
+          ) : null}
+
+          {item.meta?.invoiceStatus ? (
+            <MetaBadge tone={invoiceStatusTone(item.meta.invoiceStatus)}>
+              {invoiceStatusLabel(item.meta.invoiceStatus)}
+            </MetaBadge>
+          ) : null}
+
+          {item.meta?.debtPaid !== undefined ? (
+            <MetaBadge tone={debtStatusTone(item.meta.debtPaid)}>
+              {item.meta.debtPaid ? "Paga" : "Pendente"}
+            </MetaBadge>
+          ) : null}
+        </span>
+      </span>
+    </>
+  );
 }
 
 export function GlobalSearchBar() {
@@ -286,7 +415,7 @@ export function GlobalSearchBar() {
         aria-expanded={showPanel}
         autoComplete="off"
         className={cn(
-          "flex h-11 w-full min-w-0 cursor-text rounded-full border-0 bg-[var(--financee-surface-elevated)] py-2 pl-11 pr-14 text-sm outline-none",
+          "flex h-11 w-full min-w-0 cursor-text rounded-full border-0 bg-[var(--finansee-surface-elevated)] py-2 pl-11 pr-14 text-sm outline-none",
           "placeholder:font-normal placeholder:text-muted-foreground",
           "focus-visible:ring-2 focus-visible:ring-primary/30"
         )}
@@ -324,13 +453,13 @@ export function GlobalSearchBar() {
           }
         }}
       />
-      <kbd className="pointer-events-none absolute right-4 hidden rounded-md border border-[var(--financee-border)] bg-[var(--financee-surface)] px-1.5 py-0.5 text-[0.65rem] font-medium text-muted-foreground md:inline">
+      <kbd className="pointer-events-none absolute right-4 hidden rounded-md border border-[var(--finansee-border)] bg-[var(--finansee-surface)] px-1.5 py-0.5 text-[0.65rem] font-medium text-muted-foreground md:inline">
         Ctrl K
       </kbd>
 
       {showPanel ? (
         <div
-          className="absolute top-[calc(100%+8px)] z-50 max-h-80 w-full overflow-hidden rounded-xl border border-[var(--financee-border)] bg-popover shadow-lg"
+          className="absolute top-[calc(100%+8px)] z-50 max-h-80 w-full overflow-hidden rounded-xl border border-[var(--finansee-border)] bg-popover shadow-lg"
           id="global-search-results"
           role="listbox"
         >
@@ -352,22 +481,17 @@ export function GlobalSearchBar() {
                     key={item.id}
                     aria-selected={index === activeIndex}
                     className={cn(
-                      "flex w-full items-start gap-2 rounded-lg px-3 py-2.5 text-left text-sm transition-colors",
+                      "flex w-full items-start gap-3 rounded-lg px-3 py-2.5 text-left text-sm transition-colors",
                       index === activeIndex
-                        ? "bg-[var(--financee-surface-elevated)] text-foreground"
-                        : "text-foreground hover:bg-[var(--financee-surface-elevated)]"
+                        ? "bg-[var(--finansee-surface-elevated)] text-foreground"
+                        : "text-foreground hover:bg-[var(--finansee-surface-elevated)]"
                     )}
                     role="option"
                     type="button"
                     onMouseEnter={() => setActiveIndex(index)}
                     onClick={() => selectResult(item)}
                   >
-                    <span className="grid min-w-0 flex-1 gap-0.5">
-                      <span className="truncate font-medium">{item.label}</span>
-                      {item.sublabel ? (
-                        <span className="truncate text-xs text-muted-foreground">{item.sublabel}</span>
-                      ) : null}
-                    </span>
+                    <SearchResultOption item={item} />
                   </button>
                 ))
               : null}

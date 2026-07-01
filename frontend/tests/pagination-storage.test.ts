@@ -4,7 +4,7 @@ import { readStoredPageSize, writeStoredPageSize } from "@/lib/pagination";
 
 describe("pagination storage", () => {
   afterEach(() => {
-    window.localStorage.removeItem("financee-page-size");
+    window.localStorage.removeItem("finansee-page-size");
     window.localStorage.removeItem("fynix-page-size");
   });
 
@@ -18,7 +18,7 @@ describe("pagination storage", () => {
   });
 
   it("ignores invalid stored values", () => {
-    window.localStorage.setItem("financee-page-size", JSON.stringify({ installments: 999 }));
+    window.localStorage.setItem("finansee-page-size", JSON.stringify({ installments: 999 }));
 
     expect(readStoredPageSize("installments", 25)).toBe(25);
   });

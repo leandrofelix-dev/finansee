@@ -11,7 +11,7 @@ import {
 
 type Theme = "light" | "dark";
 
-const STORAGE_KEY = "financee-theme";
+const STORAGE_KEY = "finansee-theme";
 const LEGACY_KEY = "fynix-theme";
 
 const ThemeContext = createContext<{

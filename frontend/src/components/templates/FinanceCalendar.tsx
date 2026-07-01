@@ -1,19 +1,37 @@
 import { fetchResource, linkWithQuery } from "@/lib/hateoas-helpers";
 import { useApiDiscovery } from "@/context/ApiDiscoveryContext";
-import { useCallback, useEffect, useMemo, useState } from "react";
-import { ChevronLeft, ChevronRight, CircleDollarSign } from "lucide-react";
-import { Button } from "@/components/atoms/Button";
-import { CardTag } from "@/components/moleculas/TableColumns";
+import { useCallback, useEffect, useMemo, useState, type ComponentType } from "react";
 import {
-  Sheet,
-  SheetContent,
-  SheetDescription,
-  SheetHeader,
-  SheetTitle,
-} from "@/components/atoms/sheet";
+  ArrowDownLeft,
+  BadgeDollarSign,
+  BrushCleaning,
+  CalendarRange,
+  ChevronLeft,
+  ChevronRight,
+  CreditCard,
+  Receipt,
+  ShoppingBag,
+  WalletCards,
+} from "lucide-react";
+import { Button, IconButton } from "@/components/atoms/Button";
+import { CardTag, CategoryTag } from "@/components/moleculas/TableColumns";
+import { getCategoryIcon } from "@/lib/category-icons";
+import {
+  Dialog,
+  DialogBody,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/atoms/dialog";
 import { formatCurrency } from "@/lib/format";
 import type { CalendarDaySummary, CalendarDayItem, CalendarMonthData } from "@/lib/calendar-types";
-import { isDateInFinancialPeriod, toDateKey } from "@/lib/calendar-types";
+import {
+  isDateInFinancialPeriod,
+  isFinancialPeriodEndCell,
+  isFinancialPeriodStartCell,
+  toDateKey,
+} from "@/lib/calendar-types";
 import { cn } from "@/lib/utils";
 import { PageHeader } from "@/components/moleculas/PageHeader";
 import styles from "./FinanceCalendar.module.css";
@@ -38,15 +56,24 @@ function truncateLabel(label: string, max = 16) {
 
 const MAX_CELL_ITEMS = 3;
 
-const CALENDAR_FILTERS = [
-  { id: "income", label: "Entradas" },
-  { id: "fixed_expense", label: "Gastos fixos" },
-  { id: "invoice", label: "Faturas" },
-  { id: "installment", label: "Parcelamentos" },
-  { id: "misc_expense", label: "Gastos avulsos" },
-] as const;
+type CalendarFilterId =
+  | "income"
+  | "fixed_expense"
+  | "invoice"
+  | "installment"
+  | "misc_expense";
 
-type CalendarFilterId = (typeof CALENDAR_FILTERS)[number]["id"];
+const CALENDAR_FILTERS: Array<{
+  id: CalendarFilterId;
+  label: string;
+  icon: ComponentType<{ size?: number; className?: string }>;
+}> = [
+  { id: "income", label: "Entradas", icon: BadgeDollarSign },
+  { id: "fixed_expense", label: "Gastos fixos", icon: WalletCards },
+  { id: "invoice", label: "Faturas", icon: CreditCard },
+  { id: "installment", label: "Parcelamentos", icon: ShoppingBag },
+  { id: "misc_expense", label: "Gastos avulsos", icon: Receipt },
+];
 
 function isExpenseType(type: CalendarDayItem["type"]) {
   return type !== "income";
@@ -166,6 +193,17 @@ function buildMonthGrid(
   return cells;
 }
 
+const ITEM_TYPE_ICONS: Record<
+  CalendarDayItem["type"],
+  ComponentType<{ size?: number; className?: string }>
+> = {
+  income: ArrowDownLeft,
+  fixed_expense: WalletCards,
+  invoice: CreditCard,
+  installment: ShoppingBag,
+  misc_expense: Receipt,
+};
+
 function itemTypeLabel(type: CalendarDayItem["type"]) {
   if (type === "income") return "Entrada";
   if (type === "fixed_expense") return "Gasto fixo";
@@ -175,10 +213,20 @@ function itemTypeLabel(type: CalendarDayItem["type"]) {
   return "Gasto";
 }
 
-function ItemLabel({ label, compact = false }: { label: string; compact?: boolean }) {
+function ItemLabel({
+  label,
+  compact = false,
+  type,
+}: {
+  label: string;
+  compact?: boolean;
+  type: CalendarDayItem["type"];
+}) {
+  const Icon = ITEM_TYPE_ICONS[type];
+
   return (
     <span className={styles.itemLabel}>
-      <CircleDollarSign aria-hidden className={styles.amountIcon} size={compact ? 10 : 14} />
+      <Icon aria-hidden className={styles.itemTypeIcon} size={compact ? 11 : 14} />
       <span className={styles.cellItemLabel}>{compact ? truncateLabel(label) : label}</span>
     </span>
   );
@@ -213,7 +261,7 @@ export function FinanceCalendar() {
   const [data, setData] = useState<CalendarMonthData | null>(null);
   const [loading, setLoading] = useState(true);
   const [selectedDayKey, setSelectedDayKey] = useState<string | null>(null);
-  const [sheetOpen, setSheetOpen] = useState(false);
+  const [detailOpen, setDetailOpen] = useState(false);
   const [activeFilters, setActiveFilters] = useState<Set<CalendarFilterId>>(() => new Set());
 
   const loadMonth = useCallback(async (nextYear: number, nextMonth: number) => {
@@ -264,7 +312,7 @@ export function FinanceCalendar() {
 
   useEffect(() => {
     if (selectedDayKey && !daysByDate.has(selectedDayKey)) {
-      setSheetOpen(false);
+      setDetailOpen(false);
       setSelectedDayKey(null);
     }
   }, [daysByDate, selectedDayKey]);
@@ -311,7 +359,7 @@ export function FinanceCalendar() {
 
   function openDay(dateKey: string) {
     setSelectedDayKey(dateKey);
-    setSheetOpen(true);
+    setDetailOpen(true);
   }
 
   return (
@@ -337,7 +385,10 @@ export function FinanceCalendar() {
       {filteredData ? (
         <section className={styles.summary}>
           <p className={styles.summaryPeriod}>
-            Período financeiro atual: <strong>{filteredData.financialPeriod.label}</strong>
+            <CalendarRange aria-hidden className={styles.summaryPeriodIcon} size={14} />
+            <span>
+              Período financeiro atual: <strong>{filteredData.financialPeriod.label}</strong>
+            </span>
           </p>
           <div className={styles.summaryCards}>
             <div className={styles.summaryCard}>
@@ -347,7 +398,7 @@ export function FinanceCalendar() {
               </div>
             </div>
             <div className={styles.summaryCard}>
-              <div className={styles.summaryLabel}>Gastos</div>
+              <div className={styles.summaryLabel}>Saídas</div>
               <div className={cn(styles.summaryValue, "amount-negative")}>
                 {formatCurrency(filteredData.periodTotals.expense)}
               </div>
@@ -361,27 +412,35 @@ export function FinanceCalendar() {
         <div className={styles.filterList}>
           {CALENDAR_FILTERS.map((filter) => {
             const isActive = activeFilters.has(filter.id);
+            const Icon = filter.icon;
             return (
               <Button
                 key={filter.id}
                 aria-pressed={isActive}
                 className={cn(
-                  "h-8 rounded-full px-3 text-[0.78rem] font-semibold",
-                  isActive && "bg-accent text-accent-foreground hover:bg-accent/90"
+                  "h-8 gap-1.5 rounded-full px-3 text-[0.78rem] font-semibold",
+                  isActive && styles.filterChipActive
                 )}
                 onClick={() => toggleFilter(filter.id)}
                 size="sm"
                 type="button"
                 variant="secondary"
               >
+                <Icon aria-hidden className="shrink-0" size={14} />
                 {filter.label}
               </Button>
             );
           })}
           {activeFilters.size > 0 ? (
-            <Button className="h-8 px-2 text-[0.78rem] font-semibold underline" onClick={clearFilters} type="button" variant="secondary">
-              Limpar
-            </Button>
+            <IconButton
+              aria-label="Limpar filtros"
+              label="Limpar filtros"
+              onClick={clearFilters}
+              type="button"
+              variant="secondary"
+            >
+              <BrushCleaning size={15} />
+            </IconButton>
           ) : null}
         </div>
       </section>
@@ -403,7 +462,15 @@ export function FinanceCalendar() {
               {monthCells.map((cell) => {
                 const summary = daysByDate.get(cell.dateKey);
                 const hasActivity = Boolean(summary);
-                const isSelected = selectedDayKey === cell.dateKey && sheetOpen;
+                const isSelected = selectedDayKey === cell.dateKey && detailOpen;
+
+                const financialPeriod = data?.financialPeriod;
+                const isPeriodStart = financialPeriod
+                  ? isFinancialPeriodStartCell(cell.dateKey, financialPeriod)
+                  : false;
+                const isPeriodEnd = financialPeriod
+                  ? isFinancialPeriodEndCell(cell.dateKey, financialPeriod)
+                  : false;
 
                 return (
                   <button
@@ -411,9 +478,12 @@ export function FinanceCalendar() {
                     className={cn(
                       styles.cell,
                       !cell.inMonth && styles.cellOutside,
-                      filteredData?.financialPeriod &&
+                      financialPeriod &&
+                        cell.inFinancialPeriod &&
+                        styles.cellInFinancialPeriod,
+                      financialPeriod &&
                         !cell.inFinancialPeriod &&
-                        styles.cellOutOfPeriod,
+                        styles.cellOutsideFinancialPeriod,
                       cell.isToday && styles.cellToday,
                       hasActivity && styles.cellActive,
                       isSelected && styles.cellSelected
@@ -422,7 +492,19 @@ export function FinanceCalendar() {
                     onClick={() => openDay(cell.dateKey)}
                     type="button"
                   >
-                    <span className={styles.cellDay}>{cell.day}</span>
+                    <div className={styles.cellHeader}>
+                      <span className={styles.cellDay}>{cell.day}</span>
+                      {isPeriodStart || isPeriodEnd ? (
+                        <span className={styles.periodTags}>
+                          {isPeriodStart ? (
+                            <span className={styles.periodTag}>Início</span>
+                          ) : null}
+                          {isPeriodEnd ? (
+                            <span className={cn(styles.periodTag, styles.periodTagEnd)}>Fim</span>
+                          ) : null}
+                        </span>
+                      ) : null}
+                    </div>
                     {summary ? (
                       <ul className={styles.cellItems}>
                         {summary.items.slice(0, MAX_CELL_ITEMS).map((item) => (
@@ -435,7 +517,7 @@ export function FinanceCalendar() {
                             )}
                             key={item.id}
                           >
-                            <ItemLabel compact label={item.label} />
+                            <ItemLabel compact label={item.label} type={item.type} />
                             <ItemAmount amount={item.amount} compact expense={isExpenseType(item.type)} />
                           </li>
                         ))}
@@ -454,73 +536,75 @@ export function FinanceCalendar() {
         )}
       </section>
 
-      <Sheet
+      <Dialog
         onOpenChange={(open) => {
-          setSheetOpen(open);
+          setDetailOpen(open);
           if (!open) setSelectedDayKey(null);
         }}
-        open={sheetOpen}
+        open={detailOpen}
       >
-        <SheetContent className="w-full sm:max-w-md" side="right">
+        <DialogContent className="flex max-h-[min(90vh,44rem)] w-full flex-col gap-0 overflow-hidden p-0 sm:max-w-md">
           {selectedDay ? (
             <>
-              <SheetHeader>
-                <SheetTitle className="capitalize">
+              <DialogHeader className="pr-14" variant="section">
+                <DialogTitle className="capitalize">
                   {dayFormatter.format(new Date(`${selectedDay.date}T12:00:00`))}
-                </SheetTitle>
-                <SheetDescription>Detalhes das movimentações do dia.</SheetDescription>
-              </SheetHeader>
+                </DialogTitle>
+                <DialogDescription>Detalhes das movimentações do dia.</DialogDescription>
+              </DialogHeader>
 
-              <div className={styles.detailTotals}>
-                <div className={styles.detailTotalRow}>
-                  <span>Entradas</span>
-                  <span className="amount-positive">{formatCurrency(selectedDay.income)}</span>
+              <DialogBody>
+                <div className={styles.detailTotals}>
+                  <div className={styles.detailTotalRow}>
+                    <span>Entradas</span>
+                    <span className="amount-positive">{formatCurrency(selectedDay.income)}</span>
+                  </div>
+                  <div className={styles.detailTotalRow}>
+                    <span>Saídas</span>
+                    <span className="amount-negative">{formatCurrency(selectedDay.expense)}</span>
+                  </div>
                 </div>
-                <div className={styles.detailTotalRow}>
-                  <span>Gastos</span>
-                  <span className="amount-negative">{formatCurrency(selectedDay.expense)}</span>
-                </div>
-              </div>
 
-              <div className={styles.detailList}>
-                {selectedDay.items.map((item) => (
-                  <article
-                    className={cn(
-                      styles.detailItem,
-                      isExpenseType(item.type) ? styles.detailItemExpense : styles.detailItemIncome
-                    )}
-                    key={item.id}
-                  >
-                    <div className={styles.detailMain}>
-                      <div className={styles.detailTitle}>
-                        <ItemLabel label={item.label} />
-                      </div>
-                      <div className={styles.detailMeta}>
-                        {itemTypeLabel(item.type)}
-                        {item.category ? ` · ${item.category.name}` : ""}
-                        {item.card ? (
-                          <>
-                            {" · "}
-                            <CardTag color={item.card.color} name={item.card.name} />
-                          </>
-                        ) : null}
-                      </div>
-                    </div>
-                    <ItemAmount
-                      amount={item.amount}
+                <div className={styles.detailList}>
+                  {selectedDay.items.map((item) => (
+                    <article
                       className={cn(
-                        styles.detailAmount,
-                        isExpenseType(item.type) ? "amount-negative" : "amount-positive"
+                        styles.detailItem,
+                        isExpenseType(item.type) ? styles.detailItemExpense : styles.detailItemIncome
                       )}
-                      expense={isExpenseType(item.type)}
-                    />
-                  </article>
-                ))}
-              </div>
+                      key={item.id}
+                    >
+                      <div className={styles.detailMain}>
+                        <div className={styles.detailTitle}>
+                          <ItemLabel label={item.label} type={item.type} />
+                        </div>
+                        <div className={styles.detailMeta}>
+                          <span>{itemTypeLabel(item.type)}</span>
+                          {item.category ? (
+                            <CategoryTag
+                              color={item.category.color}
+                              icon={getCategoryIcon(item.category.icon)}
+                              name={item.category.name}
+                            />
+                          ) : null}
+                          {item.card ? (
+                            <CardTag color={item.card.color} name={item.card.name} />
+                          ) : null}
+                        </div>
+                      </div>
+                      <ItemAmount
+                        amount={item.amount}
+                        className={styles.detailAmount}
+                        expense={isExpenseType(item.type)}
+                      />
+                    </article>
+                  ))}
+                </div>
+              </DialogBody>
             </>
           ) : null}
-        </SheetContent>
-      </Sheet>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }
