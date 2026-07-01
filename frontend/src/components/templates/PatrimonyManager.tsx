@@ -8,6 +8,7 @@ import { Card } from "@/components/atoms/card";
 import { CrudPanel, type CrudPanelPagination } from "@/components/moleculas/CrudPanel";
 import { PatrimonyForm } from "@/components/moleculas/forms/PatrimonyForm";
 import { PageHeader } from "@/components/moleculas/PageHeader";
+import { PatrimonyPageSkeleton } from "@/components/moleculas/PageSkeletons";
 import {
   ActionsCell,
   DescriptionCell,
@@ -211,6 +212,11 @@ export function PatrimonyManager() {
   }
 
   const formEditing = editing?.item ?? (creating ? { tipo: createPreset.tipo ?? "RESERVA_EMERGENCIA" } : null);
+  const isInitialLoad = loading && positions.length === 0;
+
+  if (isInitialLoad && !showForm) {
+    return <PatrimonyPageSkeleton />;
+  }
 
   return (
     <div className="grid gap-5">

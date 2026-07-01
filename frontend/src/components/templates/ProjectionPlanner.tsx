@@ -6,6 +6,7 @@ import { Button } from "@/components/atoms/Button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/atoms/card";
 import { DateInput } from "@/components/moleculas/FormControls";
 import { PageHeader } from "@/components/moleculas/PageHeader";
+import { ProjectionPageSkeleton } from "@/components/moleculas/PageSkeletons";
 import { formatCurrency } from "@/lib/format";
 import { toDateInputValue } from "@/lib/form-dates";
 import styles from "./ProjectionPlanner.module.css";
@@ -59,15 +60,18 @@ export function ProjectionPlanner() {
   const [targetDate, setTargetDate] = useState(defaultTargetDate);
   const [projection, setProjection] = useState<Projection | null>(null);
   const [message, setMessage] = useState("Calculando projeção...");
+  const [loading, setLoading] = useState(true);
 
   const loadProjection = useCallback(async (date: string) => {
     const projectionsLink = links?.projections;
     if (!projectionsLink?.href) {
       setMessage("Não foi possível calcular a projeção para essa data.");
       setProjection(null);
+      setLoading(false);
       return;
     }
 
+    setLoading(true);
     setMessage("Calculando projeção...");
     try {
       const response = await fetchResource<Projection>(
@@ -78,6 +82,8 @@ export function ProjectionPlanner() {
     } catch {
       setMessage("Não foi possível calcular a projeção para essa data.");
       setProjection(null);
+    } finally {
+      setLoading(false);
     }
   }, [links]);
 
@@ -96,6 +102,14 @@ export function ProjectionPlanner() {
   const min = Math.min(0, ...balances);
   const max = Math.max(1, ...balances);
   const range = max - min || 1;
+
+  if (loading && !projection) {
+    return (
+      <div className={styles.page}>
+        <ProjectionPageSkeleton />
+      </div>
+    );
+  }
 
   return (
     <div className={styles.page}>

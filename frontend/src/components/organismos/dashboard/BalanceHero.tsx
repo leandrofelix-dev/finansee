@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { ArrowDownCircle, PiggyBank, Settings2, ShoppingCart, Wallet } from "lucide-react";
 import { Button } from "@/components/atoms/Button";
@@ -21,6 +21,12 @@ const slides: Array<{ id: BalanceSlide; label: string }> = [
   { id: "balance", label: "Saldo atual" },
 ];
 
+const SWIPE_THRESHOLD_PX = 48;
+
+function slideIndex(slide: BalanceSlide) {
+  return slide === "reserve" ? 0 : 1;
+}
+
 export function BalanceHero({
   balance,
   projectedMonthEnd,
@@ -30,20 +36,96 @@ export function BalanceHero({
   onSend,
 }: BalanceHeroProps) {
   const navigate = useNavigate();
+  const touchStartRef = useRef<{ x: number; y: number; locked: boolean } | null>(null);
   const [activeSlide, setActiveSlide] = useState<BalanceSlide>("reserve");
+  const [dragOffset, setDragOffset] = useState(0);
+  const [isDragging, setIsDragging] = useState(false);
+
+  const activeIndex = slideIndex(activeSlide);
 
   const reserveHint =
     otherInvestmentsAmount > 0
       ? `Outros investimentos: ${formatCurrency(otherInvestmentsAmount)}`
       : "Seu patrimônio seguro é o seu futuro!";
 
+  function clampDragOffset(offset: number) {
+    if (activeIndex === 0 && offset > 0) {
+      return offset * 0.3;
+    }
+
+    if (activeIndex === slides.length - 1 && offset < 0) {
+      return offset * 0.3;
+    }
+
+    return offset;
+  }
+
+  function handleTouchStart(event: React.TouchEvent<HTMLDivElement>) {
+    const touch = event.touches[0];
+    touchStartRef.current = { x: touch.clientX, y: touch.clientY, locked: false };
+    setIsDragging(true);
+  }
+
+  function handleTouchMove(event: React.TouchEvent<HTMLDivElement>) {
+    const start = touchStartRef.current;
+    if (!start) return;
+
+    const touch = event.touches[0];
+    const deltaX = touch.clientX - start.x;
+    const deltaY = touch.clientY - start.y;
+
+    if (!start.locked) {
+      if (Math.abs(deltaX) < 8 && Math.abs(deltaY) < 8) {
+        return;
+      }
+
+      start.locked = Math.abs(deltaX) > Math.abs(deltaY);
+      if (!start.locked) {
+        return;
+      }
+    }
+
+    setDragOffset(clampDragOffset(deltaX));
+  }
+
+  function finishSwipe() {
+    if (dragOffset <= -SWIPE_THRESHOLD_PX && activeIndex < slides.length - 1) {
+      setActiveSlide(slides[activeIndex + 1].id);
+    } else if (dragOffset >= SWIPE_THRESHOLD_PX && activeIndex > 0) {
+      setActiveSlide(slides[activeIndex - 1].id);
+    }
+
+    setDragOffset(0);
+    setIsDragging(false);
+    touchStartRef.current = null;
+  }
+
+  function handleTouchEnd() {
+    finishSwipe();
+  }
+
+  function handleTouchCancel() {
+    setDragOffset(0);
+    setIsDragging(false);
+    touchStartRef.current = null;
+  }
+
   return (
     <article className={styles.balanceHero}>
       <div className={styles.balanceCarousel}>
-        <div className={styles.balanceSlideViewport}>
+        <div
+          className={styles.balanceSlideViewport}
+          onTouchCancel={handleTouchCancel}
+          onTouchEnd={handleTouchEnd}
+          onTouchMove={handleTouchMove}
+          onTouchStart={handleTouchStart}
+        >
           <div
             className={styles.balanceSlideTrack}
-            style={{ transform: `translateX(-${activeSlide === "reserve" ? 0 : 100}%)` }}
+            style={{
+              transform: `translateX(calc(-${activeIndex * 100}% + ${dragOffset}px))`,
+              transition: isDragging ? "none" : undefined,
+            }}
           >
           <div className={styles.balanceSlide}>
             <div className={styles.balanceLabel}>

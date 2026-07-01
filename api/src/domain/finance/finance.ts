@@ -19,7 +19,7 @@ import {
   fixedExpenseOccursOnDayInPeriod,
   fixedExpenseAmount as fixedExpenseEffectiveAmount,
 } from "./finance-period-helpers.js";
-import { getFinancialPeriodRange, getMonthRange, getPeriodPaymentKey, isInRange, startOfDay } from "./financial-period.js";
+import { getFinancialPeriodRange, getMonthRange, getPeriodPaymentKey, isInRange, startOfDay, type DateRange } from "./financial-period.js";
 import { buildWorkflowSteps } from "./workflow.js";
 
 export { startOfDay, getMonthRange, getFinancialPeriodRange } from "./financial-period.js";
@@ -130,6 +130,15 @@ function installmentPaidToDate(transactions: TransactionRecord[], today: Date) {
     .reduce((sum, transaction) => sum + moneyAmount(transaction.valor), 0);
 }
 
+type CashInstallmentRecord = {
+  id: string;
+  formaPagamento: string;
+  dataInicio: Date;
+  parcelaInicial: number;
+  valorParcela: Parameters<typeof moneyAmount>[0];
+  pagamentos?: Array<{ numeroParcela: number; pago: boolean }>;
+};
+
 function nonInstallmentOutflowToDate(transactions: TransactionRecord[], today: Date) {
   return transactions
     .filter(
@@ -139,6 +148,77 @@ function nonInstallmentOutflowToDate(transactions: TransactionRecord[], today: D
         transaction.data <= today
     )
     .reduce((sum, transaction) => sum + moneyAmount(transaction.valor), 0);
+}
+
+export function cashInstallmentPaidViaPagamentoToDate(
+  installments: CashInstallmentRecord[],
+  transactions: TransactionRecord[],
+  period: DateRange,
+  today: Date
+) {
+  const installmentIdsWithMovimentacao = new Set(
+    transactions
+      .filter(
+        (transaction) =>
+          transaction.tipo === "SAIDA" &&
+          transaction.compraParceladaId &&
+          transaction.data <= today
+      )
+      .map((transaction) => transaction.compraParceladaId as string)
+  );
+
+  return installments.reduce((total, installment) => {
+    if (installment.formaPagamento !== "DINHEIRO") {
+      return total;
+    }
+
+    return (
+      total +
+      (installment.pagamentos ?? []).reduce((sum, payment) => {
+        if (!payment.pago) {
+          return sum;
+        }
+
+        const chargeDate = chargeDateForInstallmentNumber(
+          installment.dataInicio,
+          installment.parcelaInicial,
+          payment.numeroParcela
+        );
+        if (chargeDate > today || chargeDate < period.start || chargeDate > period.end) {
+          return sum;
+        }
+
+        if (
+          installmentIdsWithMovimentacao.has(installment.id) &&
+          payment.numeroParcela === installment.parcelaInicial
+        ) {
+          return sum;
+        }
+
+        return sum + moneyAmount(installment.valorParcela);
+      }, 0)
+    );
+  }, 0);
+}
+
+export function computeOutflowsToDate(params: {
+  outflowToDate: number;
+  fixedPaid: number;
+  installments: CashInstallmentRecord[];
+  transactions: TransactionRecord[];
+  period: DateRange;
+  today: Date;
+}) {
+  return (
+    params.outflowToDate +
+    params.fixedPaid +
+    cashInstallmentPaidViaPagamentoToDate(
+      params.installments,
+      params.transactions,
+      params.period,
+      params.today
+    )
+  );
 }
 
 function invoiceRemainingForMonth(
@@ -324,7 +404,7 @@ export async function getFinancialSnapshot(userId: string, referenceDate = new D
       }),
       prisma.compraParcelada.findMany({
         where: { usuarioId: userId },
-        include: { cartao: true, categoria: true },
+        include: { cartao: true, categoria: true, pagamentos: true },
         orderBy: { dataInicio: "asc" },
       }),
       prisma.movimentacao.findMany({
@@ -409,6 +489,14 @@ export async function getFinancialSnapshot(userId: string, referenceDate = new D
   const outflowToDate = transactions
     .filter((transaction) => transaction.tipo === "SAIDA" && transaction.data <= today)
     .reduce((sum, transaction) => sum + moneyAmount(transaction.valor), 0);
+  const outflowsToDate = computeOutflowsToDate({
+    outflowToDate,
+    fixedPaid,
+    installments,
+    transactions,
+    period,
+    today,
+  });
   const inflowTransactions = transactions
     .filter((transaction) => transaction.tipo === "ENTRADA")
     .reduce((sum, transaction) => sum + moneyAmount(transaction.valor), 0);
@@ -514,6 +602,7 @@ export async function getFinancialSnapshot(userId: string, referenceDate = new D
     debtProjected,
     invoiceProjected,
     outflowToDate,
+    outflowsToDate,
     healthyDailySpend,
     availableForMisc,
     miscDailyAllowance,

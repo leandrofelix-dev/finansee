@@ -770,4 +770,10 @@
   .searchFields {
     grid-template-columns: 1fr;
   }
+
+  .overviewStack {
+    width: 100%;
+    max-width: 100%;
+    overflow-x: clip;
+  }
 }

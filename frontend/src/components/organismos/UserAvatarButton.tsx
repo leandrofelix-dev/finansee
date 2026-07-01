@@ -1,3 +1,4 @@
+import { type ReactNode } from "react";
 import { useNavigate, useLocation } from "react-router-dom";
 import { Loader2, LogOut, User } from "lucide-react";
 import { authClient } from "@/lib/auth-client";
@@ -24,7 +25,7 @@ import { Separator } from "@/components/atoms/separator";
 type UserAvatarButtonProps = {
   className?: string;
   expanded?: boolean;
-  variant?: "header" | "sidebar";
+  variant?: "header" | "sidebar" | "dock";
 };
 
 export function UserAvatarButton({
@@ -74,6 +75,36 @@ export function UserAvatarButton({
     </>
   );
 
+  const mobileMenuDialog = (triggerClassName: string, triggerContent: ReactNode, triggerLabel = "Menu do usuário") => (
+    <Dialog>
+      <DialogTrigger aria-label={triggerLabel} className={triggerClassName}>
+        {triggerContent}
+      </DialogTrigger>
+      <DialogContent showCloseButton>
+        <DialogHeader>
+          <DialogTitle>Menu</DialogTitle>
+        </DialogHeader>
+        <div className="flex flex-col gap-1 pt-2">
+          <DialogClose
+            className="flex w-full items-center gap-3 rounded-md px-3 py-2.5 text-sm hover:bg-accent"
+            onClick={() => navigate("/profile")}
+          >
+            <User size={18} />
+            Meu Perfil
+          </DialogClose>
+          <Separator />
+          <DialogClose
+            className="flex w-full items-center gap-3 rounded-md px-3 py-2.5 text-sm text-destructive-foreground hover:bg-destructive/15"
+            onClick={handleLogout}
+          >
+            <LogOut size={18} />
+            Sair
+          </DialogClose>
+        </div>
+      </DialogContent>
+    </Dialog>
+  );
+
   if (variant === "sidebar") {
     return (
       <DropdownMenu>
@@ -113,38 +144,34 @@ export function UserAvatarButton({
     );
   }
 
+  if (variant === "dock") {
+    return mobileMenuDialog(
+      cn(
+        "flex min-w-0 flex-1 items-center justify-center px-0.5 py-1.5 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+        isProfileActive ? "text-foreground" : "text-muted-foreground",
+        className
+      ),
+      (
+        <span
+          aria-hidden
+          className={cn(
+            "grid size-9 shrink-0 overflow-hidden rounded-full border border-[color-mix(in_srgb,var(--finansee-border)_80%,transparent)] transition-colors",
+            isProfileActive
+              ? "border-white/90 bg-white"
+              : "bg-[var(--finansee-surface-elevated)]"
+          )}
+        >
+          {avatarContent}
+        </span>
+      ),
+      "Perfil"
+    );
+  }
+
   const avatarClass = cn(
     "grid size-10 shrink-0 place-items-center overflow-hidden rounded-full bg-[var(--finansee-surface-elevated)] text-sm font-semibold text-foreground transition-colors hover:bg-[color-mix(in_srgb,var(--finansee-surface-elevated),var(--finansee-text)_8%)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
     className
   );
 
-  return (
-    <Dialog>
-      <DialogTrigger className={avatarClass} aria-label="Menu do usuário">
-        {avatarContent}
-      </DialogTrigger>
-      <DialogContent showCloseButton>
-        <DialogHeader>
-          <DialogTitle>Menu</DialogTitle>
-        </DialogHeader>
-        <div className="flex flex-col gap-1 pt-2">
-          <DialogClose
-            className="flex w-full items-center gap-3 rounded-md px-3 py-2.5 text-sm hover:bg-accent"
-            onClick={() => navigate("/profile")}
-          >
-            <User size={18} />
-            Meu Perfil
-          </DialogClose>
-          <Separator />
-          <DialogClose
-            className="flex w-full items-center gap-3 rounded-md px-3 py-2.5 text-sm text-destructive-foreground hover:bg-destructive/15"
-            onClick={handleLogout}
-          >
-            <LogOut size={18} />
-            Sair
-          </DialogClose>
-        </div>
-      </DialogContent>
-    </Dialog>
-  );
+  return mobileMenuDialog(avatarClass, avatarContent);
 }

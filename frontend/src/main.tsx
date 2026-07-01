@@ -2,6 +2,7 @@ import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import { AppRouter } from "@/routes/AppRouter";
 import { applyTheme, getPreferredTheme, ThemeProvider } from "@/hooks/useTheme";
+import { scheduleSplashDismiss } from "@/lib/splash-screen";
 import "@/index.css";
 
 const LEGACY_THEME_KEY = "fynix-theme";
@@ -21,3 +22,5 @@ createRoot(document.getElementById("root")!).render(
     </ThemeProvider>
   </StrictMode>
 );
+
+scheduleSplashDismiss();

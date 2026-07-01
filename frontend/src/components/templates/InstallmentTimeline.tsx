@@ -4,6 +4,7 @@ import {
   CalendarClock,
   CalendarDays,
   CheckCircle2,
+  ChevronDown,
   ChevronLeft,
   ChevronRight,
   CreditCard,
@@ -17,7 +18,9 @@ import {
 import { Link, useNavigate } from "react-router-dom";
 import { Button } from "@/components/atoms/Button";
 import { PageHeader } from "@/components/moleculas/PageHeader";
+import { TimelinePageSkeleton } from "@/components/moleculas/PageSkeletons";
 import { CategoryMultiSelect } from "@/components/moleculas/CategoryMultiSelect";
+import { StyledInput, StyledSelect } from "@/components/moleculas/FormControls";
 import { CardSelect } from "@/components/moleculas/forms/EntitySelects";
 import { CardTag, CategoryTag } from "@/components/moleculas/TableColumns";
 import { formatCurrency } from "@/lib/format";
@@ -66,6 +69,7 @@ function YearSelector({ year, onChange }: { year: number; onChange: (year: numbe
 }
 
 const LABEL_COLUMN_WIDTH = 280;
+const MONTH_COLUMN_WIDTH = 140;
 
 function ProgressTag({
   finished,
@@ -191,6 +195,7 @@ export function InstallmentTimeline() {
   const [categories, setCategories] = useState<Categoria[]>([]);
   const [financialPeriod, setFinancialPeriod] = useState<Advice["periodo"] | null>(null);
   const [showFinishedInstallments, setShowFinishedInstallments] = useState(false);
+  const [summaryExpanded, setSummaryExpanded] = useState(false);
   const [loading, setLoading] = useState(true);
 
   const openInstallmentInList = useCallback(
@@ -321,6 +326,14 @@ export function InstallmentTimeline() {
     setSearchQuery("");
   }
 
+  if (loading) {
+    return (
+      <div className={styles.page}>
+        <TimelinePageSkeleton />
+      </div>
+    );
+  }
+
   return (
     <div className={styles.page}>
       <PageHeader
@@ -338,45 +351,65 @@ export function InstallmentTimeline() {
         title="Timeline de parcelamentos"
       />
 
-      <section className={styles.summary}>
-        <article className={styles.metric}>
-          <div className={styles.metricLabel}>
+      <div className={styles.summarySection}>
+        <button
+          aria-expanded={summaryExpanded}
+          className={styles.summaryToggle}
+          onClick={() => setSummaryExpanded((current) => !current)}
+          type="button"
+        >
+          <span className={styles.summaryToggleLabel}>
             <Layers aria-hidden size={14} />
-            Ativos em {year}
-          </div>
-          <div className={styles.metricValue}>{activeCount}</div>
-          <div className={styles.metricHint}>
-            <span className={styles.metricHintTag}>
-              <CreditCard aria-hidden size={12} />
-              {cardCount} no cartão
+            Resumo do período
+          </span>
+          {!summaryExpanded ? (
+            <span className={styles.summaryTeaser}>
+              {activeCount} ativos · {formatCurrency(periodSummary.remainingTotal)} restante
             </span>
-            <span className={styles.metricHintTag}>
-              <Banknote aria-hidden size={12} />
-              {cashCount} em dinheiro
-            </span>
-          </div>
-        </article>
-        <article className={styles.metric}>
-          <div className={styles.metricLabel}>
-            <Wallet aria-hidden size={14} />
-            Total restante
-          </div>
-          <div className={styles.metricValue}>
-            {loading ? "—" : formatCurrency(periodSummary.remainingTotal)}
-          </div>
-          <div className={styles.metricHint}>soma de todas as parcelas ainda não pagas</div>
-        </article>
-        <article className={styles.metric}>
-          <div className={styles.metricLabel}>
-            <CalendarClock aria-hidden size={14} />
-            A pagar no período
-          </div>
-          <div className={styles.metricValue}>
-            {loading ? "—" : formatCurrency(periodSummary.monthTotal)}
-          </div>
-          <div className={styles.metricHint}>{periodSummary.monthLabel}</div>
-        </article>
-      </section>
+          ) : null}
+          <ChevronDown
+            aria-hidden
+            className={cn(styles.summaryChevron, summaryExpanded && styles.summaryChevronOpen)}
+            size={16}
+          />
+        </button>
+
+        <section className={cn(styles.summary, !summaryExpanded && styles.summaryCollapsed)}>
+          <article className={styles.metric}>
+            <div className={styles.metricLabel}>
+              <Layers aria-hidden size={14} />
+              Ativos em {year}
+            </div>
+            <div className={styles.metricValue}>{activeCount}</div>
+            <div className={styles.metricHint}>
+              <span className={styles.metricHintTag}>
+                <CreditCard aria-hidden size={12} />
+                {cardCount} no cartão
+              </span>
+              <span className={styles.metricHintTag}>
+                <Banknote aria-hidden size={12} />
+                {cashCount} em dinheiro
+              </span>
+            </div>
+          </article>
+          <article className={styles.metric}>
+            <div className={styles.metricLabel}>
+              <Wallet aria-hidden size={14} />
+              Total restante
+            </div>
+            <div className={styles.metricValue}>{formatCurrency(periodSummary.remainingTotal)}</div>
+            <div className={styles.metricHint}>soma de todas as parcelas ainda não pagas</div>
+          </article>
+          <article className={styles.metric}>
+            <div className={styles.metricLabel}>
+              <CalendarClock aria-hidden size={14} />
+              A pagar no período
+            </div>
+            <div className={styles.metricValue}>{formatCurrency(periodSummary.monthTotal)}</div>
+            <div className={styles.metricHint}>{periodSummary.monthLabel}</div>
+          </article>
+        </section>
+      </div>
 
       <section className={styles.panel}>
         <div className={styles.panelHeader}>
@@ -389,26 +422,24 @@ export function InstallmentTimeline() {
         </div>
 
         <div className={styles.filters}>
-          <label className={`${styles.filterField} ${styles.filterFieldWide}`}>
+          <div className={`${styles.filterField} ${styles.filterFieldWide}`}>
             <span className={styles.filterLabel}>
               <Search aria-hidden size={13} />
               Busca
             </span>
-            <input
-              className={styles.filterInput}
+            <StyledInput
               onChange={(event) => setSearchQuery(event.target.value)}
               placeholder="Descrição, categoria, cartão..."
               type="search"
               value={searchQuery}
             />
-          </label>
-          <label className={styles.filterField}>
+          </div>
+          <div className={styles.filterField}>
             <span className={styles.filterLabel}>
               <Wallet aria-hidden size={13} />
               Método
             </span>
-            <select
-              className={styles.filterSelect}
+            <StyledSelect
               onChange={(event) => {
                 const value = event.target.value;
                 setPaymentMethodFilter(value === "DINHEIRO" || value === "CARTAO" ? value : "");
@@ -418,8 +449,8 @@ export function InstallmentTimeline() {
               <option value="">Todos</option>
               <option value="DINHEIRO">Dinheiro</option>
               <option value="CARTAO">Cartão</option>
-            </select>
-          </label>
+            </StyledSelect>
+          </div>
           <div className={styles.filterField}>
             <span className={styles.filterLabel}>
               <CreditCard aria-hidden size={13} />
@@ -435,9 +466,9 @@ export function InstallmentTimeline() {
             <CategoryMultiSelect categories={categories} onChange={setCategoryFilter} value={categoryFilter} />
           </div>
           {hasActiveFilters ? (
-            <button className={styles.clearFilter} onClick={clearFilters} type="button">
+            <Button onClick={clearFilters} type="button" variant="ghost">
               Limpar filtros
-            </button>
+            </Button>
           ) : null}
           <button
             aria-checked={showFinishedInstallments}
@@ -465,9 +496,7 @@ export function InstallmentTimeline() {
           </button>
         </div>
 
-        {loading ? (
-          <div className={styles.empty}>Carregando parcelamentos...</div>
-        ) : layouts.length === 0 ? (
+        {layouts.length === 0 ? (
           <div className={styles.empty}>
             {hasActiveFilters
               ? "Nenhum parcelamento encontrado com os filtros selecionados. "
@@ -475,17 +504,23 @@ export function InstallmentTimeline() {
                 ? "Nenhum parcelamento ativo na grade. "
                 : `Nenhum parcelamento ativo em ${year}. `}
             {hasActiveFilters ? (
-              <button className={styles.clearFilter} onClick={clearFilters} type="button">
+              <Button
+                className="h-auto px-0 py-0 font-semibold text-primary underline"
+                onClick={clearFilters}
+                type="button"
+                variant="ghost"
+              >
                 Limpar filtros
-              </button>
+              </Button>
             ) : hasHiddenFinished ? (
-              <button
-                className={styles.clearFilter}
+              <Button
+                className="h-auto px-0 py-0 font-semibold text-primary underline"
                 onClick={() => setShowFinishedInstallments(true)}
                 type="button"
+                variant="ghost"
               >
                 Mostrar finalizados
-              </button>
+              </Button>
             ) : (
               <>
                 <Link to="/installments">Cadastre parcelamentos</Link> ou mude o ano.
@@ -497,19 +532,20 @@ export function InstallmentTimeline() {
             <div
               className={styles.ganttWrapper}
               style={
-                currentMonthLine !== null
-                  ? ({
-                      "--current-month-line": String(currentMonthLine),
-                      "--timeline-month-count": String(monthColumnCount),
-                    } as CSSProperties)
-                  : undefined
+                {
+                  "--label-column-width": `${LABEL_COLUMN_WIDTH}px`,
+                  "--month-column-width": `${MONTH_COLUMN_WIDTH}px`,
+                  ...(currentMonthLine !== null
+                    ? { "--current-month-line": String(currentMonthLine) }
+                    : {}),
+                } as CSSProperties
               }
             >
               {currentMonthLine !== null ? <div aria-hidden className={styles.currentMonthLine} /> : null}
               <div
                 className={styles.gantt}
                 style={{
-                  gridTemplateColumns: `${LABEL_COLUMN_WIDTH}px repeat(${monthColumnCount}, minmax(52px, 1fr))`,
+                  gridTemplateColumns: `${LABEL_COLUMN_WIDTH}px repeat(${monthColumnCount}, ${MONTH_COLUMN_WIDTH}px)`,
                 }}
               >
                 <div className={styles.cornerCell} style={{ gridColumn: 1, gridRow: 1 }}>

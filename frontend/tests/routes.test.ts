@@ -18,5 +18,7 @@ describe("navigation", () => {
     expect(isLinkActive("/", "/")).toBe(true);
     expect(isLinkActive("/cards", "/")).toBe(false);
     expect(isLinkActive("/cards/edit", "/cards")).toBe(true);
+    expect(isLinkActive("/installments/timeline", "/installments", true)).toBe(false);
+    expect(isLinkActive("/installments", "/installments", true)).toBe(true);
   });
 });

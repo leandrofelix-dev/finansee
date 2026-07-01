@@ -59,8 +59,8 @@ export function CashflowChart({ data }: CashflowChartProps) {
             }}
           />
           <Legend />
-          <Bar dataKey="entrada" fill="url(#finanseeIncomeGradient)" name="Entradas" radius={[999, 999, 0, 0]} />
-          <Bar dataKey="saida" fill="url(#finanseeExpenseGradient)" name="Saídas" radius={[999, 999, 0, 0]} />
+          <Bar dataKey="entrada" fill="url(#finanseeIncomeGradient)" name="Entradas" radius={[4, 4, 0, 0]} />
+          <Bar dataKey="saida" fill="url(#finanseeExpenseGradient)" name="Saídas" radius={[4, 4, 0, 0]} />
         </BarChart>
       </ResponsiveContainer>
     </div>

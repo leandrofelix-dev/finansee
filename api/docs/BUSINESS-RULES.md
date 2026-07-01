@@ -21,6 +21,7 @@ Documento **fonte da verdade** para LLMs. Cada regra tem ID único. Implementaç
 |----|-------|
 | RN-020 | `spendableIncome` = soma das ocorrências de entrada no mês |
 | RN-021 | `balanceNow` = `incomeToDate + inflowTransactionsToDate - outflowToDate - fixedPaid` |
+| RN-021a | `saidasAteHoje` (`outflowsToDate`) = `outflowToDate + fixedPaid + parcelas DINHEIRO pagas via PagamentoParcela` (sem duplicar movimentação da parcela inicial) |
 | RN-022 | `healthyDailySpend` = `(spendableIncome - fixedRemaining - remainingInstallment - debtProjected - invoiceProjected - nonInstallmentOutflow + inflowTransactions) / daysRemaining` |
 | RN-023 | `daysRemaining` = dias até fim do mês, mínimo 1 |
 | RN-024 | Alocação: `target = limiteMaximo ?? (percentualAlocacao * spendableIncome / 100)` |

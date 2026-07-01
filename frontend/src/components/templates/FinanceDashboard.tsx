@@ -14,6 +14,10 @@ import { computeFinanceScore } from "@/components/organismos/dashboard/FinanceSc
 import { MetricCards } from "@/components/organismos/dashboard/MetricCards";
 import { dismissToast, notify } from "@/components/organismos/AppToast";
 import { CrudPanel, type CrudPanelPagination } from "@/components/moleculas/CrudPanel";
+import {
+  CrudPageSkeleton,
+  DashboardOverviewSkeleton,
+} from "@/components/moleculas/PageSkeletons";
 import { FormScreen } from "@/components/moleculas/FormScreen";
 import { Modal } from "@/components/moleculas/Modal";
 import {
@@ -182,6 +186,7 @@ export function FinanceDashboard({ initialTab = "overview" }: { initialTab?: Tab
     filteringResource,
     loadData,
     loadResource,
+    loading,
   } = useDashboardData(meLinks);
   const [activeTab, setActiveTab] = useState<Tab>(() => visibleTabFor(initialTab));
   const [editing, setEditing] = useState<Editing>(null);
@@ -869,6 +874,14 @@ export function FinanceDashboard({ initialTab = "overview" }: { initialTab?: Tab
     setHighlightedInvoiceId(null);
     setSearchParams({});
     setInvoiceMonth((current) => new Date(current.getFullYear(), current.getMonth() + months, 1));
+  }
+
+  if (loading && !shouldShowFormScreen) {
+    return (
+      <div className={styles.page}>
+        {activeTab === "overview" ? <DashboardOverviewSkeleton /> : <CrudPageSkeleton />}
+      </div>
+    );
   }
 
   return (

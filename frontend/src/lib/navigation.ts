@@ -108,20 +108,18 @@ export const managementLinks: NavLinkItem[] = [
 
 export const dockPrimaryLinks: NavLinkItem[] = [
   { href: "/", label: "Início", icon: LayoutDashboard },
-  { href: "/transactions", label: "Gastos avulsos", icon: ShoppingBag },
-  { href: "/cards", label: "Cartões", icon: CreditCard },
-  { href: "/projections", label: "Projeções", icon: BarChart3 },
-  { href: "/profile", label: "Perfil", icon: User },
+  { href: "/transactions", label: "Gastos", icon: ShoppingBag },
+  { href: "/calendar", label: "Calendário", icon: CalendarDays },
+  timelineLink,
 ];
 
 export const dockMoreLinks: NavLinkItem[] = [
-  { href: "/calendar", label: "Calendário", icon: CalendarDays },
-  timelineLink,
   ...incomeLinks,
   ...outcomeLinks.filter((link) => link.href !== "/transactions"),
-  ...creditCardLinks.filter((link) => link.href !== "/cards"),
-  { href: "/categories", label: "Categorias", icon: Settings2 },
+  ...creditCardLinks,
+  { href: "/projections", label: "Projeções", icon: BarChart3 },
   { href: "/patrimony", label: "Reserva & investimentos", icon: PiggyBank },
+  { href: "/categories", label: "Categorias", icon: Settings2 },
   { href: "/debts", label: "Dívidas", icon: AlertCircle },
 ];
 

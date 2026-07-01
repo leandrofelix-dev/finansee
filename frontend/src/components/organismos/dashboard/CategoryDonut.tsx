@@ -1,4 +1,5 @@
 import { Cell, Pie, PieChart, ResponsiveContainer, Tooltip } from "recharts";
+import { colorGradientStops, colorGradientStyle } from "@/lib/color-gradient";
 import { formatCurrency } from "@/lib/format";
 import styles from "./dashboard.module.css";
 
@@ -13,6 +14,10 @@ type CategoryDonutProps = {
   categories: CategorySlice[];
 };
 
+function donutGradientId(index: number) {
+  return `category-donut-gradient-${index}`;
+}
+
 export function CategoryDonut({ categories }: CategoryDonutProps) {
   const slices = categories.filter((category) => category.gasto > 0);
 
@@ -25,8 +30,27 @@ export function CategoryDonut({ categories }: CategoryDonutProps) {
   return (
     <div className={styles.donutWrap}>
       <div className={styles.donutChart}>
-        <ResponsiveContainer height="100%" width="100%">
+        <ResponsiveContainer height={220} width="100%">
           <PieChart>
+            <defs>
+              {slices.map((slice, index) => {
+                const { from, to } = colorGradientStops(slice.cor);
+
+                return (
+                  <linearGradient
+                    id={donutGradientId(index)}
+                    key={slice.id}
+                    x1="0%"
+                    x2="100%"
+                    y1="0%"
+                    y2="100%"
+                  >
+                    <stop offset="0%" stopColor={from} />
+                    <stop offset="100%" stopColor={to} />
+                  </linearGradient>
+                );
+              })}
+            </defs>
             <Pie
               cx="50%"
               cy="50%"
@@ -36,9 +60,10 @@ export function CategoryDonut({ categories }: CategoryDonutProps) {
               nameKey="nome"
               outerRadius={88}
               paddingAngle={2}
+              stroke="none"
             >
-              {slices.map((slice) => (
-                <Cell fill={slice.cor} key={slice.id} />
+              {slices.map((slice, index) => (
+                <Cell fill={`url(#${donutGradientId(index)})`} key={slice.id} stroke="none" />
               ))}
             </Pie>
             <Tooltip formatter={(value) => formatCurrency(Number(value ?? 0))} />
@@ -48,7 +73,7 @@ export function CategoryDonut({ categories }: CategoryDonutProps) {
       <div className={styles.legend}>
         {slices.map((slice) => (
           <div className={styles.legendItem} key={slice.id}>
-            <span className={styles.legendDot} style={{ background: slice.cor }} />
+            <span className={styles.legendDot} style={colorGradientStyle(slice.cor)} />
             <span>
               {slice.nome} ({Math.round((slice.gasto / total) * 100)}%)
             </span>

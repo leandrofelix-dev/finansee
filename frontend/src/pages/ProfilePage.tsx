@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { CalendarRange, Camera, Loader2, LogOut } from "lucide-react";
+import { CalendarRange, Camera, LogOut } from "lucide-react";
 import { authClient } from "@/lib/auth-client";
 import { apiUpload } from "@/lib/api-client";
 import { useApiDiscovery } from "@/context/ApiDiscoveryContext";
@@ -7,7 +7,9 @@ import { notify } from "@/components/organismos/AppToast";
 import { computeFinanceScore } from "@/components/organismos/dashboard/FinanceScore";
 import { Button, IconButton } from "@/components/atoms/Button";
 import { Input } from "@/components/atoms/input";
+import { Skeleton } from "@/components/atoms/Skeleton";
 import { PageHeader } from "@/components/moleculas/PageHeader";
+import { ProfilePageSkeleton } from "@/components/moleculas/PageSkeletons";
 import { fetchResource } from "@/lib/hateoas-helpers";
 import { formatCurrency } from "@/lib/format";
 import { cn } from "@/lib/utils";
@@ -29,7 +31,7 @@ function MetricTile({
   value: string;
 }) {
   if (loading) {
-    return <div className={cn(styles.metricCard, styles.skeleton)} style={{ minHeight: 108 }} />;
+    return <Skeleton className="min-h-[108px] rounded-[var(--finansee-radius-lg)]" />;
   }
 
   return (
@@ -272,11 +274,7 @@ export function ProfilePage() {
   }, [links]);
 
   if (isPending) {
-    return (
-      <div className="flex min-h-[50vh] items-center justify-center">
-        <Loader2 className="size-8 animate-spin text-primary" />
-      </div>
-    );
+    return <ProfilePageSkeleton />;
   }
 
   if (!session?.user) return null;

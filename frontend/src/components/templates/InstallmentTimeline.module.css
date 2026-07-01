@@ -14,6 +14,43 @@
   gap: 14px;
 }
 
+.summarySection {
+  display: contents;
+}
+
+.summaryToggle {
+  display: none;
+}
+
+.summaryToggleLabel {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.82rem;
+  font-weight: 650;
+}
+
+.summaryTeaser {
+  overflow: hidden;
+  flex: 1;
+  min-width: 0;
+  color: var(--finansee-muted);
+  font-size: 0.78rem;
+  text-align: right;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.summaryChevron {
+  flex-shrink: 0;
+  color: var(--finansee-muted);
+  transition: transform 0.2s ease;
+}
+
+.summaryChevronOpen {
+  transform: rotate(180deg);
+}
+
 .metric {
   border: 1px solid var(--finansee-border);
   border-radius: var(--finansee-radius-lg);
@@ -231,25 +268,6 @@
   max-width: 320px;
 }
 
-.filterInput {
-  border: 1px solid var(--finansee-border);
-  border-radius: 10px;
-  background: var(--finansee-surface);
-  color: var(--finansee-text);
-  padding: 8px 10px;
-  font-size: 0.88rem;
-}
-
-.filterInput:focus {
-  border-color: var(--finansee-accent);
-  outline: 2px solid color-mix(in srgb, var(--finansee-accent) 25%, transparent);
-  outline-offset: 0;
-}
-
-.filterInput::placeholder {
-  color: var(--finansee-muted);
-}
-
 .filterLabel {
   display: inline-flex;
   align-items: center;
@@ -257,37 +275,6 @@
   color: var(--finansee-muted);
   font-size: 0.78rem;
   font-weight: 650;
-}
-
-.filterSelect {
-  border: 1px solid var(--finansee-border);
-  border-radius: 10px;
-  background: var(--finansee-surface);
-  color: var(--finansee-text);
-  padding: 8px 10px;
-  font-size: 0.88rem;
-}
-
-.filterSelect:focus {
-  border-color: var(--finansee-accent);
-  outline: 2px solid color-mix(in srgb, var(--finansee-accent) 25%, transparent);
-  outline-offset: 0;
-}
-
-.clearFilter {
-  border: 0;
-  border-radius: 8px;
-  background: transparent;
-  color: var(--finansee-muted);
-  font-size: 0.82rem;
-  font-weight: 600;
-  padding: 8px 10px;
-  cursor: pointer;
-}
-
-.clearFilter:hover {
-  color: var(--finansee-text);
-  background: color-mix(in srgb, var(--finansee-muted) 10%, transparent);
 }
 
 .finishedSwitch {
@@ -341,14 +328,16 @@
 .scroll {
   flex: 1;
   min-height: 0;
-  overflow: auto;
+  overflow-x: auto;
+  overflow-y: auto;
   padding: 0 20px 20px;
   scrollbar-gutter: stable;
 }
 
 .ganttWrapper {
   position: relative;
-  min-width: 720px;
+  width: max-content;
+  min-width: 100%;
 }
 
 .currentMonthLine {
@@ -356,7 +345,7 @@
   top: 0;
   bottom: 0;
   left: calc(
-    280px + (var(--current-month-line) / var(--timeline-month-count)) * (100% - 280px)
+    var(--label-column-width, 280px) + var(--current-month-line) * var(--month-column-width, 140px)
   );
   z-index: 5;
   width: 2px;
@@ -369,6 +358,8 @@
 
 .gantt {
   display: grid;
+  width: max-content;
+  min-width: 100%;
   align-items: stretch;
   gap: 0;
   isolation: isolate;
@@ -382,7 +373,6 @@
 .cornerCell {
   position: sticky;
   top: 0;
-  left: 0;
   z-index: 6;
   display: grid;
   gap: 2px;
@@ -421,7 +411,10 @@
   display: grid;
   gap: 2px;
   justify-items: center;
-  padding: 10px 6px;
+  width: var(--month-column-width, 140px);
+  min-width: var(--month-column-width, 140px);
+  max-width: var(--month-column-width, 140px);
+  padding: 10px 4px;
   border-bottom: 1px solid var(--finansee-border);
   border-left: 1px solid color-mix(in srgb, var(--finansee-border) 70%, transparent);
   background: var(--finansee-surface);
@@ -441,8 +434,14 @@
 }
 
 .monthFull {
-  font-size: 0.78rem;
+  font-size: 0.72rem;
   font-weight: 700;
+  line-height: 1.15;
+  text-align: center;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  max-width: 100%;
 }
 
 .monthHeadCurrent {
@@ -469,6 +468,9 @@
 
 .monthBgCell {
   align-self: stretch;
+  width: var(--month-column-width, 140px);
+  min-width: var(--month-column-width, 140px);
+  max-width: var(--month-column-width, 140px);
   min-height: 64px;
   border-left: 1px solid color-mix(in srgb, var(--finansee-border) 70%, transparent);
   border-bottom: 1px solid var(--finansee-border);
@@ -480,9 +482,8 @@
 }
 
 .rowLabel {
-  position: sticky;
-  left: 0;
-  z-index: 2;
+  position: relative;
+  z-index: 4;
   display: grid;
   gap: 3px;
   align-content: center;
@@ -627,5 +628,62 @@
   .summary,
   .detailGrid {
     grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 767px) {
+  .page {
+    flex: none;
+    width: 100%;
+    max-width: 100%;
+    overflow-x: clip;
+  }
+
+  .summarySection {
+    display: flex;
+    flex-direction: column;
+    flex-shrink: 0;
+    gap: 10px;
+    width: 100%;
+    min-width: 0;
+  }
+
+  .summaryToggle {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    width: 100%;
+    border: 1px solid var(--finansee-border);
+    border-radius: var(--finansee-radius-lg);
+    background: var(--finansee-surface);
+    box-shadow: var(--shadow-card);
+    padding: 12px 14px;
+    cursor: pointer;
+    text-align: left;
+  }
+
+  .summaryCollapsed {
+    display: none;
+  }
+
+  .panel {
+    flex: none;
+    width: 100%;
+    min-width: 0;
+    overflow: hidden;
+  }
+
+  .scroll {
+    flex: none;
+    width: 100%;
+    min-width: 0;
+    overflow-x: auto;
+    overflow-y: visible;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  .empty {
+    flex: none;
+    min-height: 12rem;
   }
 }

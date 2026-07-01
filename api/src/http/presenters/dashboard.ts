@@ -17,6 +17,7 @@ type FinancialSnapshot = {
   debtProjected: number;
   invoiceProjected: number;
   outflowToDate: number;
+  outflowsToDate: number;
   balanceNow: number;
   projectedMonthEnd: number;
   availableForMisc: number;
@@ -91,7 +92,7 @@ export function presentDashboard(
       parcelamentoRestante: snapshot.remainingInstallment,
       dividasProjetadas: snapshot.debtProjected,
       faturasProjetadas: snapshot.invoiceProjected,
-      saidasAteHoje: snapshot.outflowToDate,
+      saidasAteHoje: snapshot.outflowsToDate,
       saldoAtual: snapshot.balanceNow,
       saldoFimMes: snapshot.projectedMonthEnd,
       disponivelDiversos: snapshot.availableForMisc,

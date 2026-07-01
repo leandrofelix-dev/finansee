@@ -2,6 +2,7 @@ import { Link, useLocation } from "react-router-dom";
 import { useState } from "react";
 import { MoreHorizontal } from "lucide-react";
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/atoms/sheet";
+import { UserAvatarButton } from "@/components/organismos/UserAvatarButton";
 import { dockMoreLinks, dockPrimaryLinks, isLinkActive } from "@/lib/navigation";
 import { cn } from "@/lib/utils";
 
@@ -21,8 +22,9 @@ function DockLink({
   return (
     <Link
       aria-current={isActive ? "page" : undefined}
+      aria-label={label}
       className={cn(
-        "flex min-w-0 flex-1 flex-col items-center justify-center gap-1 px-1 py-1.5 text-[0.68rem] font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+        "flex min-w-0 flex-1 items-center justify-center px-0.5 py-1.5 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
         isActive ? "text-foreground" : "text-muted-foreground"
       )}
       to={href}
@@ -36,7 +38,6 @@ function DockLink({
       >
         <Icon className="shrink-0" size={17} />
       </span>
-      <span className="max-w-full truncate">{label}</span>
     </Link>
   );
 }
@@ -44,14 +45,14 @@ function DockLink({
 export function BottomDock() {
   const { pathname } = useLocation();
   const [moreOpen, setMoreOpen] = useState(false);
-  const isMoreActive = dockMoreLinks.some((link) => isLinkActive(pathname, link.href));
+  const isMoreActive = dockMoreLinks.some((link) => isLinkActive(pathname, link.href, link.exact));
 
   return (
     <>
-      <div className="pointer-events-none fixed inset-x-0 bottom-0 z-50 pb-[calc(0.75rem+env(safe-area-inset-bottom))] md:hidden">
+      <div className="bottom-dock pointer-events-none md:hidden">
         <nav
           aria-label="Navegação principal"
-          className="pointer-events-auto mx-auto flex max-w-md items-center justify-center gap-1 px-4"
+          className="pointer-events-auto mx-auto flex max-w-md items-center justify-center gap-1"
         >
           <div className="flex flex-1 items-center justify-around rounded-full bg-[var(--finansee-surface-elevated)] px-2 py-1.5">
             {dockPrimaryLinks.map((link) => (
@@ -59,7 +60,7 @@ export function BottomDock() {
                 key={link.href}
                 href={link.href}
                 icon={link.icon}
-                isActive={isLinkActive(pathname, link.href)}
+                isActive={isLinkActive(pathname, link.href, link.exact)}
                 label={link.label}
               />
             ))}
@@ -68,8 +69,9 @@ export function BottomDock() {
               aria-current={isMoreActive ? "page" : undefined}
               aria-expanded={moreOpen}
               aria-haspopup="dialog"
+              aria-label="Mais opções"
               className={cn(
-                "flex min-w-0 flex-1 flex-col items-center justify-center gap-1 px-1 py-1.5 text-[0.68rem] font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+                "flex min-w-0 flex-1 items-center justify-center px-0.5 py-1.5 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
                 isMoreActive || moreOpen ? "text-foreground" : "text-muted-foreground"
               )}
               onClick={() => setMoreOpen(true)}
@@ -83,8 +85,9 @@ export function BottomDock() {
               >
                 <MoreHorizontal size={17} />
               </span>
-              <span className="max-w-full truncate">Mais</span>
             </button>
+
+            <UserAvatarButton variant="dock" />
           </div>
         </nav>
       </div>
@@ -100,7 +103,7 @@ export function BottomDock() {
           </SheetHeader>
           <div className="grid gap-1 py-4">
             {dockMoreLinks.map((link) => {
-              const active = isLinkActive(pathname, link.href);
+              const active = isLinkActive(pathname, link.href, link.exact);
               const Icon = link.icon;
 
               return (

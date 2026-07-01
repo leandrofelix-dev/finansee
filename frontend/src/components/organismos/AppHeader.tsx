@@ -1,5 +1,4 @@
 import { GlobalSearchBar } from "@/components/moleculas/GlobalSearchBar";
-import { UserAvatarButton } from "@/components/organismos/UserAvatarButton";
 import { FinancialPeriodSettingsPopover } from "@/components/moleculas/FinancialPeriodSettingsPopover";
 import { ThemeToggle } from "@/components/moleculas/ThemeToggle";
 
@@ -11,7 +10,6 @@ export function AppHeader() {
       <div className="flex items-center gap-2">
         <FinancialPeriodSettingsPopover />
         <ThemeToggle />
-        <UserAvatarButton className="md:hidden" />
       </div>
     </header>
   );

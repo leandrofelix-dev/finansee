@@ -665,12 +665,103 @@ button {
   }
 }
 
+.app-splash {
+  position: fixed;
+  inset: 0;
+  z-index: 9999;
+  display: grid;
+  place-items: center;
+  background: #000000;
+  transition: opacity 0.45s ease, visibility 0.45s ease;
+}
+
+.app-splash--hide {
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+}
+
+.app-splash__content {
+  display: grid;
+  gap: 1rem;
+  justify-items: center;
+}
+
+.app-splash__logo {
+  animation: splashPulse 1.2s ease-in-out infinite;
+}
+
+.app-splash__wordmark {
+  color: #ffffff;
+  font-size: 1.1rem;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+
+.app-loading-screen {
+  display: grid;
+  min-height: 50vh;
+  place-items: center;
+}
+
+.app-loading-screen__logo {
+  width: 64px;
+  height: 64px;
+  animation: splashPulse 1.2s ease-in-out infinite;
+}
+
+@keyframes splashPulse {
+  0%,
+  100% {
+    transform: scale(1);
+    opacity: 1;
+  }
+
+  50% {
+    transform: scale(1.06);
+    opacity: 0.82;
+  }
+}
+
 @media (max-width: 767px) {
   .app-shell {
     flex-direction: column;
+    height: 100vh;
+    height: 100dvh;
+    max-height: 100vh;
+    max-height: 100dvh;
+    min-height: 100vh;
+    min-height: 100dvh;
+    overflow: hidden;
+  }
+
+  .app-main {
+    flex: 1;
+    min-height: 0;
+    overflow: hidden;
   }
 
   .app-content {
-    padding: var(--finansee-grid-margin) var(--finansee-grid-margin) calc(5.5rem + env(safe-area-inset-bottom));
+    flex: 1;
+    min-height: 0;
+    overflow-x: hidden;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    -webkit-overflow-scrolling: touch;
+    padding: var(--finansee-grid-margin);
+    padding-bottom: calc(var(--finansee-grid-margin) + 0.5rem);
+  }
+
+  .bottom-dock {
+    position: relative;
+    z-index: 50;
+    flex-shrink: 0;
+    width: 100%;
+    padding: 0.5rem 1rem calc(0.75rem + env(safe-area-inset-bottom));
+    background: linear-gradient(
+      to top,
+      var(--finansee-bg) 72%,
+      color-mix(in srgb, var(--finansee-bg) 88%, transparent) 100%
+    );
   }
 }

@@ -1,10 +1,93 @@
 import { describe, expect, it } from "vitest";
 import {
+  cashInstallmentPaidViaPagamentoToDate,
+  computeOutflowsToDate,
+} from "../../src/domain/finance/finance.js";
+import {
   formatPeriodLabel,
   getFinancialPeriodRange,
   getPeriodPaymentKey,
 } from "../../src/domain/finance/financial-period.js";
 import { computeInvoiceExpectedAmount, invoiceEffectiveAmount } from "../../src/domain/invoice/index.js";
+
+describe("computeOutflowsToDate", () => {
+  const period = getFinancialPeriodRange(1, new Date(2026, 5, 15));
+  const today = new Date(2026, 5, 15);
+
+  it("includes fixed expenses paid in the period", () => {
+    expect(
+      computeOutflowsToDate({
+        outflowToDate: 0,
+        fixedPaid: 350,
+        installments: [],
+        transactions: [],
+        period,
+        today,
+      })
+    ).toBe(350);
+  });
+
+  it("includes cash installment parcel payments marked as paid in the period", () => {
+    const installments = [
+      {
+        id: "inst-1",
+        formaPagamento: "DINHEIRO",
+        dataInicio: new Date(2026, 5, 5),
+        parcelaInicial: 1,
+        valorParcela: 120,
+        pagamentos: [{ numeroParcela: 1, pago: true }],
+      },
+    ];
+
+    expect(
+      computeOutflowsToDate({
+        outflowToDate: 0,
+        fixedPaid: 0,
+        installments,
+        transactions: [],
+        period,
+        today,
+      })
+    ).toBe(120);
+  });
+
+  it("avoids double counting when a cash installment already has a linked transaction", () => {
+    const installments = [
+      {
+        id: "inst-1",
+        formaPagamento: "DINHEIRO",
+        dataInicio: new Date(2026, 4, 10),
+        parcelaInicial: 1,
+        valorParcela: 120,
+        pagamentos: [{ numeroParcela: 1, pago: true }],
+      },
+    ];
+    const transactions = [
+      {
+        valor: 120,
+        tipo: "SAIDA",
+        data: new Date(2026, 4, 10),
+        cartaoId: null,
+        compraParceladaId: "inst-1",
+        categoriaId: "cat-1",
+      },
+    ];
+
+    expect(
+      computeOutflowsToDate({
+        outflowToDate: 120,
+        fixedPaid: 0,
+        installments,
+        transactions,
+        period,
+        today,
+      })
+    ).toBe(120);
+    expect(
+      cashInstallmentPaidViaPagamentoToDate(installments, transactions, period, today)
+    ).toBe(0);
+  });
+});
 
 describe("getFinancialPeriodRange", () => {
   it("uses start day crossing months", () => {

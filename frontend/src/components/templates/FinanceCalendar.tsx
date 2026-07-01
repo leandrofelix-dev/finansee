@@ -14,6 +14,7 @@ import {
   WalletCards,
 } from "lucide-react";
 import { Button, IconButton } from "@/components/atoms/Button";
+import { CalendarPageSkeleton } from "@/components/moleculas/PageSkeletons";
 import { CardTag, CategoryTag } from "@/components/moleculas/TableColumns";
 import { getCategoryIcon } from "@/lib/category-icons";
 import {
@@ -362,6 +363,14 @@ export function FinanceCalendar() {
     setDetailOpen(true);
   }
 
+  if (loading) {
+    return (
+      <div className={styles.page}>
+        <CalendarPageSkeleton />
+      </div>
+    );
+  }
+
   return (
     <div className={styles.page}>
       <PageHeader
@@ -446,20 +455,16 @@ export function FinanceCalendar() {
       </section>
 
       <section className={styles.calendarCard}>
-        {loading ? (
-          <div className={styles.loading}>Carregando calendário...</div>
-        ) : (
-          <>
-            <div className={styles.weekdays}>
-              {WEEKDAYS.map((weekday) => (
-                <div className={styles.weekday} key={weekday}>
-                  {weekday}
-                </div>
-              ))}
+        <div className={styles.weekdays}>
+          {WEEKDAYS.map((weekday) => (
+            <div className={styles.weekday} key={weekday}>
+              {weekday}
             </div>
+          ))}
+        </div>
 
-            <div className={styles.grid}>
-              {monthCells.map((cell) => {
+        <div className={styles.grid}>
+          {monthCells.map((cell) => {
                 const summary = daysByDate.get(cell.dateKey);
                 const hasActivity = Boolean(summary);
                 const isSelected = selectedDayKey === cell.dateKey && detailOpen;
@@ -531,9 +536,7 @@ export function FinanceCalendar() {
                   </button>
                 );
               })}
-            </div>
-          </>
-        )}
+        </div>
       </section>
 
       <Dialog

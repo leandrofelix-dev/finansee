@@ -58,6 +58,7 @@
 
 .cardBody {
   padding: 16px 20px 20px;
+  min-width: 0;
 }
 
 .balanceHero {
@@ -110,11 +111,13 @@
 .balanceSlideViewport {
   overflow: hidden;
   flex: 1;
+  touch-action: pan-y;
 }
 
 .balanceSlideTrack {
   display: flex;
   transition: transform 0.35s ease;
+  will-change: transform;
 }
 
 .balanceSlide {
@@ -361,6 +364,8 @@
 
 .donutChart {
   height: 220px;
+  min-height: 220px;
+  width: 100%;
   flex: 1;
   min-width: 0;
 }
@@ -457,5 +462,17 @@
 
   .donutWrap {
     flex-direction: column;
+    align-items: stretch;
+  }
+
+  .donutChart {
+    flex: none;
+    width: 100%;
+    min-height: 220px;
+  }
+
+  .legend {
+    min-width: 0;
+    width: 100%;
   }
 }
