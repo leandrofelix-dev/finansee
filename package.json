@@ -11,6 +11,7 @@
     "packages/shared-types"
   ],
   "scripts": {
+    "prepare": "husky",
     "postinstall": "npm run db:generate -w finances-api",
     "build": "npm run db:generate && npm run build -w @finances/shared-types && npm run build -w finances-api && npm run build -w finances-frontend",
     "build:api": "npm run build -w finances-api",
@@ -23,5 +24,8 @@
     "test:frontend": "npm test -w finances-frontend",
     "lint": "npm run lint -w finances-api && npm run lint -w finances-frontend",
     "db:generate": "npm run db:generate -w finances-api"
+  },
+  "devDependencies": {
+    "husky": "^9.1.7"
   }
 }
