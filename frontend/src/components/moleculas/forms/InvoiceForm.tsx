@@ -1,5 +1,5 @@
 import type { FormEvent } from "react";
-import { invoiceFieldEditable, invoiceIdentityLocked } from "@finances/shared-types";
+import { invoiceIdentityLocked } from "@finances/shared-types";
 import {
   Field,
   FieldGroup,
@@ -31,7 +31,7 @@ export function InvoiceForm(props: {
   const valorEsperado = numberText(editing, "valorEsperado");
 
   function handleSubmit(event: FormEvent<HTMLFormElement>) {
-    normalizeInvoiceFormBeforeSubmit(event.currentTarget, isEditing);
+    normalizeInvoiceFormBeforeSubmit(event.currentTarget);
     props.onSubmit(event);
   }
 
@@ -49,25 +49,37 @@ export function InvoiceForm(props: {
       </Field>
       <FieldGroup>
         <Field label="Mês">
-          <StyledInput
-            disabled={!invoiceFieldEditable("mes", isEditing)}
-            name="mes"
-            type="number"
-            min="1"
-            max="12"
-            defaultValue={numberText(editing, "mes")}
-            required
-          />
+          {identityLocked ? (
+            <>
+              <input name="mes" type="hidden" value={numberText(editing, "mes")} />
+              <StyledInput disabled readOnly value={numberText(editing, "mes")} />
+            </>
+          ) : (
+            <StyledInput
+              name="mes"
+              type="number"
+              min="1"
+              max="12"
+              defaultValue={numberText(editing, "mes")}
+              required
+            />
+          )}
         </Field>
         <Field label="Ano">
-          <StyledInput
-            disabled={!invoiceFieldEditable("ano", isEditing)}
-            name="ano"
-            type="number"
-            min="2000"
-            defaultValue={numberText(editing, "ano", String(new Date().getFullYear()))}
-            required
-          />
+          {identityLocked ? (
+            <>
+              <input name="ano" type="hidden" value={numberText(editing, "ano")} />
+              <StyledInput disabled readOnly value={numberText(editing, "ano")} />
+            </>
+          ) : (
+            <StyledInput
+              name="ano"
+              type="number"
+              min="2000"
+              defaultValue={numberText(editing, "ano", String(new Date().getFullYear()))}
+              required
+            />
+          )}
         </Field>
       </FieldGroup>
       <FieldGroup>

@@ -127,13 +127,8 @@ export function normalizeDebtFormBeforeSubmit(form: HTMLFormElement, recorrente:
   }
 }
 
-export function normalizeInvoiceFormBeforeSubmit(form: HTMLFormElement, isEditing: boolean) {
+export function normalizeInvoiceFormBeforeSubmit(form: HTMLFormElement) {
   removeFormField(form, "valorEsperado");
-  if (isEditing) {
-    removeFormField(form, "cartaoId");
-    removeFormField(form, "mes");
-    removeFormField(form, "ano");
-  }
 }
 
 export { installmentAutoParcelaInicial, installmentFilterShowCard, validateParcelaInicial };
