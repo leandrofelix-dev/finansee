@@ -1,0 +1,71 @@
+import { describe, expect, it } from "vitest";
+import { presentDashboard } from "../../src/http/presenters/dashboard.js";
+
+describe("presentDashboard", () => {
+  const snapshot = {
+    month: { start: new Date("2026-06-01T00:00:00.000Z"), end: new Date("2026-06-30T00:00:00.000Z") },
+    period: { start: new Date("2026-06-01T00:00:00.000Z"), end: new Date("2026-06-30T00:00:00.000Z") },
+    periodLabel: "Jun/2026",
+    financialPeriodStartDay: 1,
+    daysRemaining: 10,
+    spendableIncome: 8000,
+    incomeToDate: 8000,
+    fixedProjected: 2000,
+    installmentProjected: 500,
+    remainingInstallment: 300,
+    debtProjected: 0,
+    invoiceProjected: 1500,
+    outflowToDate: 1000,
+    outflowsToDate: 1000,
+    balanceNow: 7000,
+    projectedMonthEnd: 4000,
+    availableForMisc: 1500,
+    miscDailyAllowance: 100,
+    miscSpentToDate: 200,
+    healthyDailySpend: 80,
+    workflowSteps: [
+      { id: "income", label: "Receita do período", done: true, hint: "Receita registrada", amount: 8000 },
+    ],
+    categoryAllocations: [
+      {
+        id: "cat-1",
+        name: "Alimentação",
+        color: "#10b981",
+        target: 900,
+        spent: 300,
+        committed: 100,
+        remaining: 500,
+        dailyAllowance: 25,
+        usage: 0.33,
+      },
+    ],
+    monthlyDebts: [],
+    invoices: [],
+    transactions: [
+      { compraParceladaId: null, descricao: "Mercado" },
+      { compraParceladaId: "inst-1", descricao: "Parcela" },
+    ],
+  };
+
+  it("maps snapshot to dashboard DTO", () => {
+    const result = presentDashboard(snapshot, [{ month: "2026-06", income: 8000, expense: 4000 }], {
+      reservaEmergencia: 5000,
+      outrosInvestimentos: 10000,
+      totalPatrimonio: 15000,
+    });
+
+    expect(result.periodo.rotulo).toBe("Jun/2026");
+    expect(result.totais.rendaDisponivel).toBe(8000);
+    expect(result.totais.totalPatrimonio).toBe(15000);
+    expect(result.alocacoesCategorias[0].nome).toBe("Alimentação");
+    expect(result.passosFluxo[0].rotulo).toBe("Receita do período");
+    expect(result.fluxoMensal[0]).toEqual({ mes: "2026-06", entrada: 8000, saida: 4000 });
+  });
+
+  it("filters installment-linked transactions from recent list", () => {
+    const result = presentDashboard(snapshot, []);
+
+    expect(result.movimentacoesRecentes).toHaveLength(1);
+    expect(result.movimentacoesRecentes[0].descricao).toBe("Mercado");
+  });
+});

@@ -1,0 +1,86 @@
+import request from "supertest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import {
+  createRouterTestApp,
+  TEST_PATRIMONY_ID,
+  TEST_USER,
+} from "../helpers/http-test-helpers.js";
+
+const prismaMock = vi.hoisted(() => ({
+  posicaoPatrimonial: {
+    findMany: vi.fn(),
+    create: vi.fn(),
+    update: vi.fn(),
+    delete: vi.fn(),
+  },
+}));
+
+vi.mock("../../src/infrastructure/auth/session.js", () => ({
+  getSessionUser: vi.fn().mockResolvedValue(TEST_USER),
+}));
+
+vi.mock("../../src/infrastructure/prisma/client.js", () => ({
+  prisma: prismaMock,
+}));
+
+import { patrimonyRouter } from "../../src/http/routes/v1/patrimony.routes.js";
+
+const app = createRouterTestApp(patrimonyRouter, "/api/v1/patrimony");
+
+const patrimonyRecord = {
+  id: TEST_PATRIMONY_ID,
+  usuarioId: TEST_USER.id,
+  descricao: "Reserva",
+  valor: 10000,
+  tipo: "RESERVA_EMERGENCIA" as const,
+};
+
+beforeEach(() => {
+  vi.clearAllMocks();
+});
+
+describe("patrimony routes", () => {
+  it("GET / lists patrimony positions", async () => {
+    prismaMock.posicaoPatrimonial.findMany.mockResolvedValue([patrimonyRecord]);
+
+    const response = await request(app).get("/api/v1/patrimony");
+
+    expect(response.status).toBe(200);
+    expect(response.body.data[0].descricao).toBe("Reserva");
+  });
+
+  it("POST / creates patrimony position", async () => {
+    prismaMock.posicaoPatrimonial.create.mockResolvedValue(patrimonyRecord);
+
+    const response = await request(app).post("/api/v1/patrimony").send({
+      descricao: "Reserva",
+      valor: 10000,
+      tipo: "RESERVA_EMERGENCIA",
+    });
+
+    expect(response.status).toBe(201);
+    expect(response.body.data.valor).toBe(10000);
+  });
+
+  it("PUT /:id updates patrimony position", async () => {
+    prismaMock.posicaoPatrimonial.update.mockResolvedValue({ ...patrimonyRecord, valor: 12000 });
+
+    const response = await request(app).put(`/api/v1/patrimony/${TEST_PATRIMONY_ID}`).send({
+      descricao: "Reserva",
+      valor: 12000,
+      tipo: "RESERVA_EMERGENCIA",
+    });
+
+    expect(response.status).toBe(200);
+    expect(response.body.data.valor).toBe(12000);
+  });
+
+  it("DELETE /:id removes patrimony position", async () => {
+    prismaMock.posicaoPatrimonial.delete.mockResolvedValue(patrimonyRecord);
+
+    const response = await request(app).delete(`/api/v1/patrimony/${TEST_PATRIMONY_ID}`);
+
+    expect(response.status).toBe(200);
+    expect(response.body.data.success).toBe(true);
+  });
+});
