@@ -10,7 +10,6 @@ import {
   updateCategoriaSchema,
 } from "../../api/src/http/schemas/categoria.schema.js";
 import {
-  createCompraParceladaSchema,
   updateCompraParceladaSchema,
 } from "../../api/src/http/schemas/compraParcelada.schema.js";
 import {

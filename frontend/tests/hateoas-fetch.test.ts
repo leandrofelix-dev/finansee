@@ -45,7 +45,9 @@ describe("hateoas fetch helpers", () => {
       _links: { self: { href: "/api/v1/invoices/inv-1" } },
     });
 
-    const result = await fetchResource({ href: "/api/v1/invoices/inv-1" });
+    const result = await fetchResource<{ id: string; valorReal: number }>({
+      href: "/api/v1/invoices/inv-1",
+    });
 
     expect(apiGet).toHaveBeenCalledWith("/api/v1/invoices/inv-1");
     expect(result?.data.valorReal).toBe(1500);
