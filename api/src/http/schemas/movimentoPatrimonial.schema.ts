@@ -4,7 +4,7 @@ import { TipoPatrimonioSchema } from "./posicaoPatrimonial.schema.js";
 export const TipoMovimentoPatrimonioSchema = z.enum(["APORTE", "RETIRADA", "AJUSTE_INICIAL"]);
 
 export const createMovimentoPatrimonialSchema = z.object({
-  escopo: TipoPatrimonioSchema.default("RESERVA_EMERGENCIA"),
+  escopo: TipoPatrimonioSchema,
   tipo: z.enum(["APORTE", "RETIRADA"]),
   valor: z.coerce.number().positive(),
   data: z.coerce.date(),
