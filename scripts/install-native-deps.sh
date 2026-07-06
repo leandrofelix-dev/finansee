@@ -3,16 +3,33 @@
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
-FRONTEND="$ROOT/frontend/node_modules"
 
-if [[ ! -d "$FRONTEND/rollup" ]]; then
-  echo "==> rollup não encontrado; rode npm ci antes"
+resolve_pkg_dir() {
+  local pkg_path="$1"
+  if [[ -d "$ROOT/node_modules/$pkg_path" ]]; then
+    echo "$ROOT/node_modules/$pkg_path"
+    return 0
+  fi
+  if [[ -d "$ROOT/frontend/node_modules/$pkg_path" ]]; then
+    echo "$ROOT/frontend/node_modules/$pkg_path"
+    return 0
+  fi
+  return 1
+}
+
+rollup_dir="$(resolve_pkg_dir rollup || true)"
+lc_dir="$(resolve_pkg_dir lightningcss || true)"
+oxide_dir="$(resolve_pkg_dir "@tailwindcss/oxide" || true)"
+
+if [[ -z "$rollup_dir" || -z "$lc_dir" || -z "$oxide_dir" ]]; then
+  echo "==> Pacotes nativos não encontrados após npm ci (rollup/lightningcss/@tailwindcss/oxide)"
+  echo "    Verifique node_modules na raiz do monorepo."
   exit 1
 fi
 
-rollup_ver="$(node -p "require('$FRONTEND/rollup/package.json').version")"
-lc_ver="$(node -p "require('$FRONTEND/lightningcss/package.json').version")"
-oxide_ver="$(node -p "require('$FRONTEND/@tailwindcss/oxide/package.json').version")"
+rollup_ver="$(node -p "require('$rollup_dir/package.json').version")"
+lc_ver="$(node -p "require('$lc_dir/package.json').version")"
+oxide_ver="$(node -p "require('$oxide_dir/package.json').version")"
 
 case "$(uname -s)-$(uname -m)" in
   Linux-x86_64|Linux-amd64)
