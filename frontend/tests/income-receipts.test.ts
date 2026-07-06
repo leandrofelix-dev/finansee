@@ -340,6 +340,6 @@ describe("incomeAmountForPeriod", () => {
     expect(sections.map((section) => section.kind)).toEqual(["recorrente", "parcelada", "isolada"]);
     expect(sections[0]?.receipts[0]?.detailLabel).toBe("Mensal");
     expect(sections[1]?.receipts[0]?.detailLabel).toMatch(/^Parcela /);
-    expect(sections[2]?.title).toBe("Entradas isoladas");
+    expect(sections[2]?.title).toBe("Isoladas");
   });
 });

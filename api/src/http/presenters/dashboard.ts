@@ -9,6 +9,7 @@ type FinancialSnapshot = {
   periodLabel: string;
   financialPeriodStartDay: number;
   daysRemaining: number;
+  periodDays: number;
   spendableIncome: number;
   incomeToDate: number;
   fixedProjected: number;
@@ -87,6 +88,7 @@ export function presentDashboard(
       diaInicio: snapshot.financialPeriodStartDay,
     },
     diasRestantes: snapshot.daysRemaining,
+    diasPeriodo: snapshot.periodDays,
     totais: {
       rendaDisponivel: snapshot.spendableIncome,
       rendaAteHoje: snapshot.incomeToDate,

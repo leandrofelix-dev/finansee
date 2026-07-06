@@ -1,6 +1,8 @@
 import type { LucideIcon } from "lucide-react";
+import { CalendarDays } from "lucide-react";
 import type { ReactNode } from "react";
 
+import { formatDate } from "@/lib/format";
 import { cn } from "@/lib/utils";
 
 export function MetaBadge({
@@ -22,6 +24,21 @@ export function MetaBadge({
           : "";
 
   return <span className={cn("badge", toneClass, className)}>{children}</span>;
+}
+
+export function DateMetaBadge({
+  date,
+  className,
+}: {
+  date: Date;
+  className?: string;
+}) {
+  return (
+    <MetaBadge className={cn("inline-flex items-center gap-1", className)}>
+      <CalendarDays aria-hidden className="size-3 shrink-0 text-muted-foreground/80" />
+      {formatDate(date)}
+    </MetaBadge>
+  );
 }
 
 export function searchResultItemClassName(active = false) {
@@ -73,8 +90,8 @@ export function SearchResultItemContent({
         {meta ? (
           <span
             className={cn(
-              "flex min-w-0 items-center",
-              metaSpread ? undefined : "flex-wrap gap-1.5",
+              "flex min-w-0 items-center gap-1.5",
+              metaSpread ? undefined : "flex-wrap",
               compact && !metaSpread ? "gap-1" : undefined
             )}
           >

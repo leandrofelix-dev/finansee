@@ -8,6 +8,7 @@ describe("presentDashboard", () => {
     periodLabel: "Jun/2026",
     financialPeriodStartDay: 1,
     daysRemaining: 10,
+    periodDays: 30,
     spendableIncome: 8000,
     incomeToDate: 8000,
     fixedProjected: 2000,

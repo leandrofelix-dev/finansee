@@ -105,3 +105,12 @@ export function getMonthRange(date: Date): DateRange {
     end: new Date(date.getFullYear(), date.getMonth() + 1, 0, 23, 59, 59, 999),
   };
 }
+
+const MS_PER_DAY = 1000 * 60 * 60 * 24;
+
+/** Inclusive calendar days between period.start and period.end. */
+export function countDaysInPeriod(period: DateRange) {
+  const start = startOfDay(period.start);
+  const end = startOfDay(period.end);
+  return Math.max(1, Math.round((end.getTime() - start.getTime()) / MS_PER_DAY) + 1);
+}

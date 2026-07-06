@@ -24,7 +24,7 @@ import {
   DialogTitle,
 } from "@/components/atoms/dialog";
 import { Card, CardContent } from "@/components/atoms/card";
-import { formatCurrency, formatDate } from "@/lib/format";
+import { formatCurrency } from "@/lib/format";
 import { buildGlobalSearchUrl } from "@/lib/global-search";
 import {
   buildPeriodIncomeReceipts,
@@ -42,6 +42,7 @@ import {
   type PeriodOutflowSection,
 } from "@/lib/period-outflows";
 import {
+  DateMetaBadge,
   MetaBadge,
   SearchResultItemContent,
 } from "@/components/moleculas/search-result-item";
@@ -66,6 +67,8 @@ type MetricCardsProps = {
     hint: string;
   };
   projected: number;
+  periodDays: number;
+  dailySpendingAllowance: number;
 };
 
 function projectedClass(projected: number) {
@@ -76,6 +79,8 @@ function projectedClass(projected: number) {
 
 const breakdownDividerClass =
   "border-[color-mix(in_srgb,var(--finansee-muted)_18%,var(--finansee-border))]";
+const breakdownDialogClass =
+  "flex max-h-[min(90vh,52rem)] w-full flex-col gap-0 overflow-hidden p-0 sm:max-w-2xl";
 const breakdownHoverClass = "hover:bg-[var(--finansee-hover)]";
 const breakdownIconWrapClass =
   "bg-[var(--finansee-surface-muted)] text-[var(--finansee-muted)] ring-1 ring-[color-mix(in_srgb,var(--finansee-border)_82%,var(--finansee-muted)_18%)]";
@@ -167,6 +172,7 @@ function BreakdownReceiptRow({
   date,
   amount,
   amountTone,
+  detailLabel,
   meta,
   href,
   resourceId,
@@ -176,6 +182,7 @@ function BreakdownReceiptRow({
   date: Date;
   amount: number;
   amountTone: "success" | "danger";
+  detailLabel?: string;
   meta: BreakdownSectionMeta;
   href: string;
   resourceId: string;
@@ -199,7 +206,12 @@ function BreakdownReceiptRow({
         compact
         icon={meta.icon}
         title={description}
-        meta={<MetaBadge className="px-0">{formatDate(date)}</MetaBadge>}
+        meta={
+          <>
+            {detailLabel ? <MetaBadge className="px-0">{detailLabel}</MetaBadge> : null}
+            <DateMetaBadge className="px-0" date={date} />
+          </>
+        }
         metaSpread
         trailing={<MetaBadge tone={amountTone}>{formatCurrency(amount)}</MetaBadge>}
       />
@@ -228,6 +240,7 @@ function IncomeReceiptRow({
       amountTone="success"
       date={receipt.date}
       description={receipt.description}
+      detailLabel={receipt.detailLabel}
       href={receipt.href}
       meta={meta}
       onNavigate={onNavigate}
@@ -287,6 +300,7 @@ function OutflowReceiptRow({
       amountTone="danger"
       date={receipt.date}
       description={receipt.description}
+      detailLabel={receipt.detailLabel}
       href={receipt.href}
       meta={meta}
       onNavigate={onNavigate}
@@ -338,7 +352,7 @@ function ExpenseBreakdownDialog({
 
   return (
     <Dialog onOpenChange={(open) => !open && onClose()} open>
-      <DialogContent className="flex max-h-[min(90vh,44rem)] w-full flex-col gap-0 overflow-hidden p-0 sm:max-w-lg">
+      <DialogContent className={breakdownDialogClass}>
         <BreakdownDialogHeader
           description={<>Organizado por tipo entre {periodLabel}.</>}
           icon={ArrowUpRight}
@@ -382,7 +396,7 @@ function IncomeBreakdownDialog({
 
   return (
     <Dialog onOpenChange={(open) => !open && onClose()} open>
-      <DialogContent className="flex max-h-[min(90vh,44rem)] w-full flex-col gap-0 overflow-hidden p-0 sm:max-w-lg">
+      <DialogContent className={breakdownDialogClass}>
         <BreakdownDialogHeader
           description={<>Organizado por tipo entre {periodLabel}.</>}
           icon={ArrowDownLeft}
@@ -424,6 +438,8 @@ export function MetricCards({
   period,
   periodLabel,
   projected,
+  periodDays,
+  dailySpendingAllowance,
 }: MetricCardsProps) {
   const [showIncomeDetail, setShowIncomeDetail] = useState(false);
   const [showExpenseDetail, setShowExpenseDetail] = useState(false);
@@ -500,6 +516,18 @@ export function MetricCards({
               <div className={cn("text-2xl font-bold tracking-tight", projectedClass(projected))}>
                 {formatCurrency(projected)}
               </div>
+              {dailySpendingAllowance > 0 ? (
+                <p className="text-sm leading-snug text-muted-foreground">
+                  Com base no que sobra após fixos, faturas e parcelas em dinheiro, dá uma média de{" "}
+                  <span className="font-medium text-foreground">{formatCurrency(dailySpendingAllowance)}</span> em
+                  gastos por dia nos {periodDays} {periodDays === 1 ? "dia" : "dias"} do período.
+                </p>
+              ) : (
+                <p className="text-sm leading-snug text-muted-foreground">
+                  Sem margem diária para gastos extras neste período após fixos, faturas e parcelas em
+                  dinheiro.
+                </p>
+              )}
             </div>
             <div className={cn("border-t pt-3", breakdownDividerClass)}>
               <FinanceScoreContent

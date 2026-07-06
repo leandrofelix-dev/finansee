@@ -7,6 +7,7 @@ import {
   formatPeriodLabel,
   getFinancialPeriodRange,
   getPeriodPaymentKey,
+  countDaysInPeriod,
 } from "../../src/domain/finance/financial-period.js";
 import { computeInvoiceExpectedAmount, invoiceEffectiveAmount } from "../../src/domain/invoice/index.js";
 
@@ -110,6 +111,11 @@ describe("getFinancialPeriodRange", () => {
     const period = getFinancialPeriodRange(5, new Date(2026, 5, 20));
     expect(formatPeriodLabel(period)).toMatch(/05\/06/);
     expect(getPeriodPaymentKey(period)).toEqual({ month: 6, year: 2026 });
+  });
+
+  it("counts inclusive days in a financial period", () => {
+    const period = getFinancialPeriodRange(1, new Date(2026, 5, 15));
+    expect(countDaysInPeriod(period)).toBe(30);
   });
 });
 

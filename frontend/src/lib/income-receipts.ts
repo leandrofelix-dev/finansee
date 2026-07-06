@@ -173,16 +173,16 @@ export type PeriodIncomeReceipt = {
 
 export const PERIOD_INCOME_KIND_LABEL: Record<PeriodIncomeKind, string> = {
   recorrente: "Recorrente",
-  parcelada: "Projeto parcelado",
-  isolada: "Entrada única",
+  parcelada: "Parcelado",
+  isolada: "Isolada",
 };
 
 export const PERIOD_INCOME_SECTION_ORDER: PeriodIncomeKind[] = ["recorrente", "parcelada", "isolada"];
 
 export const PERIOD_INCOME_SECTION_TITLE: Record<PeriodIncomeKind, string> = {
   recorrente: "Recorrentes",
-  parcelada: "Projetos parcelados",
-  isolada: "Entradas isoladas",
+  parcelada: "Parcelados",
+  isolada: "Isoladas",
 };
 
 export type PeriodIncomeSection = {

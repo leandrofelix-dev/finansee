@@ -288,4 +288,32 @@ export function iterateFinancialPeriods(
   return periods;
 }
 
+/** RN-022 — pool disponível para gastos extras após compromissos do período. */
+export function computeMiscAllowance(params: {
+  spendableIncome: number;
+  fixedRemaining: number;
+  remainingInstallment: number;
+  debtProjected: number;
+  invoiceProjected: number;
+  miscOutflowInPeriod: number;
+  inflowTransactions: number;
+  periodDays: number;
+}) {
+  const availableForMisc = Math.max(
+    0,
+    params.spendableIncome -
+      params.fixedRemaining -
+      params.remainingInstallment -
+      params.debtProjected -
+      params.invoiceProjected -
+      params.miscOutflowInPeriod +
+      params.inflowTransactions
+  );
+
+  return {
+    availableForMisc,
+    miscDailyAllowance: availableForMisc / Math.max(1, params.periodDays),
+  };
+}
+
 const MS_PER_DAY = 1000 * 60 * 60 * 24;

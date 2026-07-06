@@ -938,6 +938,8 @@ export function FinanceDashboard({ initialTab = "overview" }: { initialTab?: Tab
           />
           <MetricCards
             debts={data.debts}
+            dailySpendingAllowance={data.advice?.gastoDiarioSaudavel ?? totals.limiteDiarioDiversos ?? 0}
+            periodDays={data.advice?.diasPeriodo ?? data.advice?.diasRestantes ?? 1}
             expense={totals.saidasPeriodo}
             financeScore={financeScore}
             fixedExpenses={data.fixedExpenses}

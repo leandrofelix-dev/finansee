@@ -12,15 +12,16 @@ import {
   incomeAmountForPeriod,
   incomeAmountToDateForPeriod,
   incomeOccursOnDayInPeriod,
-  invoiceEffectiveTotalForPeriod,
   invoiceIsDueInPeriod,
   invoiceRemainingForPeriod,
   iterateFinancialPeriods,
   fixedExpenseOccursOnDayInPeriod,
   fixedExpenseAmount as fixedExpenseEffectiveAmount,
+  computeMiscAllowance,
 } from "./finance-period-helpers.js";
 import {
   calendarDateOnOrBefore,
+  countDaysInPeriod,
   getFinancialPeriodRange,
   getMonthRange,
   getPeriodPaymentKey,
@@ -546,7 +547,6 @@ export async function getFinancialSnapshot(userId: string, referenceDate = new D
   const installmentPaid = installmentPaidToDate(transactions, today);
   const remainingInstallment = Math.max(0, installmentProjected - installmentPaid);
   const invoiceProjected = invoiceRemainingForPeriod(invoices, transactions, period);
-  const invoiceEffectiveTotal = invoiceEffectiveTotalForPeriod(invoices, period);
   const invoicesNeedingReal = invoices.filter(
     (invoice) =>
       invoice.status !== "PAGA" && !invoice.valorRealManual && invoiceIsDueInPeriod(invoice, period)
@@ -568,13 +568,18 @@ export async function getFinancialSnapshot(userId: string, referenceDate = new D
     debtProjected +
     invoiceProjected +
     miscOutflowInPeriod;
-  const availableForMisc = Math.max(
-    0,
-    spendableIncome - fixedProjected - invoiceEffectiveTotal - miscSpentToDate
-  );
-
   const daysRemaining = Math.max(1, Math.ceil((period.end.getTime() - today.getTime()) / MS_PER_DAY));
-  const miscDailyAllowance = availableForMisc / daysRemaining;
+  const periodDays = countDaysInPeriod(period);
+  const { availableForMisc, miscDailyAllowance } = computeMiscAllowance({
+    spendableIncome,
+    fixedRemaining,
+    remainingInstallment,
+    debtProjected,
+    invoiceProjected,
+    miscOutflowInPeriod,
+    inflowTransactions,
+    periodDays,
+  });
   const healthyDailySpend = miscDailyAllowance;
 
   const categoryAllocations: CategoryAllocation[] = categories.map((category) => {
@@ -646,6 +651,7 @@ export async function getFinancialSnapshot(userId: string, referenceDate = new D
     financialPeriodStartDay: startDay,
     paymentKey,
     daysRemaining,
+    periodDays,
     spendableIncome,
     incomeToDate: incomeToDate + inflowTransactionsToDate,
     fixedProjected,

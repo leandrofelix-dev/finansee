@@ -5,6 +5,7 @@ import {
   toDateKeyFromLocal,
 } from "../../src/domain/finance/finance.js";
 import {
+  computeMiscAllowance,
   fixedExpenseAmountForPeriod,
   fixedExpenseIsPaidForPeriod,
   incomeAmountForPeriod,
@@ -187,5 +188,39 @@ describe("finance period helpers", () => {
     const transactionDate = new Date("2026-07-12T00:00:00.000Z");
 
     expect(isCalendarDateInPeriod(transactionDate, period)).toBe(true);
+  });
+});
+
+describe("computeMiscAllowance", () => {
+  it("spreads remaining discretionary budget across days (RN-022)", () => {
+    const result = computeMiscAllowance({
+      spendableIncome: 5000,
+      fixedRemaining: 0,
+      remainingInstallment: 0,
+      debtProjected: 0,
+      invoiceProjected: 4346.66,
+      miscOutflowInPeriod: 0,
+      inflowTransactions: 0,
+      periodDays: 30,
+    });
+
+    expect(result.availableForMisc).toBeCloseTo(653.34, 2);
+    expect(result.miscDailyAllowance).toBeCloseTo(21.78, 2);
+  });
+
+  it("subtracts fixed, cash installments and debts before computing daily allowance", () => {
+    const result = computeMiscAllowance({
+      spendableIncome: 6000,
+      fixedRemaining: 1200,
+      remainingInstallment: 300,
+      debtProjected: 200,
+      invoiceProjected: 1500,
+      miscOutflowInPeriod: 100,
+      inflowTransactions: 0,
+      periodDays: 15,
+    });
+
+    expect(result.availableForMisc).toBe(2700);
+    expect(result.miscDailyAllowance).toBe(180);
   });
 });

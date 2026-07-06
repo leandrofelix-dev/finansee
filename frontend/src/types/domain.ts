@@ -167,6 +167,7 @@ export type PosicaoPatrimonial = {
 
 export type Advice = {
   diasRestantes: number;
+  diasPeriodo: number;
   gastoDiarioSaudavel: number;
   periodo?: {
     inicio: string;
