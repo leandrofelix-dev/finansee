@@ -56,10 +56,11 @@ function ProfileMetrics({ advice, loading }: { advice: Advice | null; loading: b
   const financeScore = useMemo(() => {
     if (!advice) return { score: 0, label: "—", hint: "" };
     return computeFinanceScore(
-      advice.alocacoesCategorias.map((item) => item.uso),
-      totals?.saldoAtual ?? 0
+      totals?.saldoFimMes ?? 0,
+      totals?.reservaEmergencia ?? 0,
+      totals?.rendaDisponivel ?? 0
     );
-  }, [advice, totals?.saldoAtual]);
+  }, [advice, totals?.rendaDisponivel, totals?.reservaEmergencia, totals?.saldoFimMes]);
 
   const projected = totals?.saldoFimMes ?? 0;
 

@@ -12,6 +12,7 @@ import {
   Receipt,
   Repeat,
   ShoppingBag,
+  TrendingUp,
   WalletCards,
   type LucideIcon,
 } from "lucide-react";
@@ -48,6 +49,7 @@ import {
 } from "@/components/moleculas/search-result-item";
 import { cn } from "@/lib/utils";
 import { FinanceScoreContent } from "@/components/organismos/dashboard/FinanceScore";
+import dashboardStyles from "@/components/organismos/dashboard/dashboard.module.css";
 import type { Advice, CompraParcelada, DespesaFixa, Divida, Entrada, Fatura, Movimentacao } from "@/types/domain";
 
 type MetricCardsProps = {
@@ -67,6 +69,7 @@ type MetricCardsProps = {
     hint: string;
   };
   projected: number;
+  reserveAmount: number;
   periodDays: number;
   dailySpendingAllowance: number;
 };
@@ -438,6 +441,7 @@ export function MetricCards({
   period,
   periodLabel,
   projected,
+  reserveAmount,
   periodDays,
   dailySpendingAllowance,
 }: MetricCardsProps) {
@@ -470,12 +474,25 @@ export function MetricCards({
 
   return (
     <>
-      <div className="grid gap-3 md:grid-cols-[minmax(180px,0.8fr)_minmax(260px,1.2fr)]">
-        <div className="grid gap-3">
+      <Card className="h-full w-full rounded-[var(--finansee-radius-lg)]">
+        <CardContent className="flex h-full flex-col justify-center p-4">
+          <FinanceScoreContent
+            dailySpendingAllowance={dailySpendingAllowance}
+            label={financeScore.label}
+            periodDays={periodDays}
+            periodLabel={periodLabel}
+            projected={projected}
+            reserveAmount={reserveAmount}
+            score={financeScore.score}
+            spendableIncome={income}
+          />
+        </CardContent>
+      </Card>
+      <div className="grid min-w-0 gap-2 md:grid-cols-2">
           <Card className="rounded-[var(--finansee-radius-lg)]">
-            <CardContent className="grid gap-2 p-5">
+            <CardContent className="grid gap-1.5 p-4">
               <button
-                className="grid gap-2 rounded-lg text-left -m-2 p-2"
+                className="grid gap-1.5 rounded-lg text-left -m-2 p-2"
                 onClick={() => setShowIncomeDetail(true)}
                 type="button"
               >
@@ -483,16 +500,16 @@ export function MetricCards({
                   <div className="text-sm font-medium text-muted-foreground">Entradas</div>
                   <Info aria-hidden className="size-4 shrink-0 text-muted-foreground" />
                 </div>
-                <div className="text-2xl font-bold tracking-tight amount-positive">{formatCurrency(income)}</div>
+                <div className="text-xl font-bold tracking-tight amount-positive">{formatCurrency(income)}</div>
                 <div className="text-sm text-muted-foreground">Período {periodLabel}</div>
                 <span className="text-xs font-medium text-primary">Ver recebimentos previstos</span>
               </button>
             </CardContent>
           </Card>
           <Card className="rounded-[var(--finansee-radius-lg)]">
-            <CardContent className="grid gap-2 p-5">
+            <CardContent className="grid gap-1.5 p-4">
               <button
-                className="grid gap-2 rounded-lg text-left -m-2 p-2"
+                className="grid gap-1.5 rounded-lg text-left -m-2 p-2"
                 onClick={() => setShowExpenseDetail(true)}
                 type="button"
               >
@@ -500,7 +517,7 @@ export function MetricCards({
                   <div className="text-sm font-medium text-muted-foreground">Saídas</div>
                   <Info aria-hidden className="size-4 shrink-0 text-muted-foreground" />
                 </div>
-                <div className="text-2xl font-bold tracking-tight amount-negative">{formatCurrency(expense)}</div>
+                <div className="text-xl font-bold tracking-tight amount-negative">{formatCurrency(expense)}</div>
                 <div className="text-sm text-muted-foreground">
                   Período {periodLabel} · fixos, parcelas cash/PIX, dívidas e faturas
                 </div>
@@ -508,37 +525,38 @@ export function MetricCards({
               </button>
             </CardContent>
           </Card>
-        </div>
-        <Card className="rounded-[var(--finansee-radius-lg)]">
-          <CardContent className="grid gap-3 p-5">
-            <div className="grid gap-2">
-              <div className="text-sm font-medium text-muted-foreground">Projeção para o fim do período</div>
-              <div className={cn("text-2xl font-bold tracking-tight", projectedClass(projected))}>
+          <Card
+            className={cn(
+              "rounded-[var(--finansee-radius-lg)] md:col-span-2",
+              dashboardStyles.projectionCard,
+              projected < 0 && dashboardStyles.projectionCardNegative
+            )}
+          >
+            <CardContent className={cn("grid gap-1.5 p-4", dashboardStyles.projectionCardContent)}>
+              <div className={dashboardStyles.projectionCardLabel}>
+                <TrendingUp aria-hidden className={dashboardStyles.projectionCardLabelIcon} size={15} />
+                Projeção para o fim do período
+              </div>
+              <div className={cn(dashboardStyles.projectionCardValue, projectedClass(projected))}>
                 {formatCurrency(projected)}
               </div>
               {dailySpendingAllowance > 0 ? (
-                <p className="text-sm leading-snug text-muted-foreground">
+                <p className={dashboardStyles.projectionCardHint}>
                   Com base no que sobra após fixos, faturas e parcelas em dinheiro, dá uma média de{" "}
-                  <span className="font-medium text-foreground">{formatCurrency(dailySpendingAllowance)}</span> em
-                  gastos por dia nos {periodDays} {periodDays === 1 ? "dia" : "dias"} do período.
+                  <span className={dashboardStyles.projectionCardHintStrong}>
+                    {formatCurrency(dailySpendingAllowance)}
+                  </span>{" "}
+                  em gastos por dia nos {periodDays} {periodDays === 1 ? "dia" : "dias"} do período.
                 </p>
               ) : (
-                <p className="text-sm leading-snug text-muted-foreground">
+                <p className={dashboardStyles.projectionCardHint}>
                   Sem margem diária para gastos extras neste período após fixos, faturas e parcelas em
                   dinheiro.
                 </p>
               )}
-            </div>
-            <div className={cn("border-t pt-3", breakdownDividerClass)}>
-              <FinanceScoreContent
-                hint={financeScore.hint}
-                label={financeScore.label}
-                score={financeScore.score}
-              />
-            </div>
-          </CardContent>
-        </Card>
-      </div>
+            </CardContent>
+          </Card>
+        </div>
 
       {showExpenseDetail ? (
         <ExpenseBreakdownDialog

@@ -1,8 +1,8 @@
 .topRow {
   display: grid;
-  grid-template-columns: minmax(280px, 0.8fr) minmax(0, 2.2fr);
+  grid-template-columns: minmax(240px, 0.85fr) minmax(240px, 360px) minmax(0, 2.15fr);
   min-width: 0;
-  gap: 16px;
+  gap: 12px;
   align-items: stretch;
 }
 
@@ -100,11 +100,10 @@
   display: flex;
   flex-direction: column;
   justify-content: space-between;
-  min-height: 220px;
   border-radius: var(--finansee-radius-lg);
   background: var(--finansee-gradient-card);
   color: var(--finansee-text);
-  padding: var(--finansee-space-card);
+  padding: 16px;
   box-shadow: none;
   position: relative;
   overflow: hidden;
@@ -134,8 +133,8 @@
 }
 
 .balanceValue {
-  margin-top: 8px;
-  font-size: clamp(1.8rem, 3vw, 2.25rem);
+  margin-top: 4px;
+  font-size: clamp(1.5rem, 2.5vw, 1.875rem);
   font-weight: 800;
   letter-spacing: -0.04em;
   color: var(--finansee-text);
@@ -155,8 +154,8 @@
 .balanceActions {
   display: flex;
   flex-wrap: wrap;
-  gap: 10px;
-  margin-top: 20px;
+  gap: 8px;
+  margin-top: 12px;
   position: relative;
   z-index: 1;
 }
@@ -187,6 +186,106 @@
 .balanceActionSecondary:hover {
   background: color-mix(in srgb, var(--finansee-text) 8%, transparent) !important;
   color: var(--finansee-text) !important;
+}
+
+.projectionCard {
+  position: relative;
+  overflow: hidden;
+  border: none !important;
+  background: var(--finansee-gradient-card) !important;
+  box-shadow: var(--shadow-glow);
+}
+
+.projectionCard::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(
+    circle at 92% 8%,
+    color-mix(in srgb, var(--finansee-gradient-start) 16%, transparent),
+    transparent 52%
+  );
+  pointer-events: none;
+}
+
+.projectionCardNegative {
+  background: linear-gradient(
+    145deg,
+    color-mix(in srgb, var(--finansee-danger) 72%, #0a0a0a) 0%,
+    #0a0a0a 100%
+  ) !important;
+  box-shadow: 0 0 28px color-mix(in srgb, var(--finansee-expense) 14%, transparent);
+}
+
+:global(html.light) .projectionCardNegative {
+  background: linear-gradient(
+    145deg,
+    color-mix(in srgb, var(--finansee-expense) 16%, #ffffff) 0%,
+    color-mix(in srgb, var(--finansee-expense) 8%, var(--finansee-bg)) 100%
+  ) !important;
+  box-shadow: none;
+}
+
+:global(html.light) .projectionCardNegative::before {
+  background: radial-gradient(
+    circle at 92% 8%,
+    color-mix(in srgb, var(--finansee-expense) 14%, transparent),
+    transparent 55%
+  );
+}
+
+:global(html.light) .projectionCardNegative .projectionCardValue.amount-negative {
+  color: #9f1239;
+}
+
+.projectionCardNegative::before {
+  background: radial-gradient(
+    circle at 92% 8%,
+    color-mix(in srgb, var(--finansee-expense) 14%, transparent),
+    transparent 52%
+  );
+}
+
+.projectionCardContent {
+  position: relative;
+  z-index: 1;
+}
+
+.projectionCardLabel {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.82rem;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  color: color-mix(in srgb, var(--finansee-text) 72%, var(--finansee-muted));
+}
+
+.projectionCardLabelIcon {
+  color: var(--finansee-gradient-start);
+}
+
+.projectionCardNegative .projectionCardLabelIcon {
+  color: var(--finansee-expense);
+}
+
+.projectionCardValue {
+  margin-top: 4px;
+  font-size: 24px;
+  font-weight: 800;
+  letter-spacing: -0.04em;
+}
+
+.projectionCardHint {
+  margin-top: 4px;
+  font-size: 0.8125rem;
+  line-height: 1.35;
+  color: color-mix(in srgb, var(--finansee-text) 68%, var(--finansee-muted));
+}
+
+.projectionCardHintStrong {
+  font-weight: 600;
+  color: var(--finansee-text);
 }
 
 .balanceButton,

@@ -608,10 +608,11 @@ export function FinanceDashboard({ initialTab = "overview" }: { initialTab?: Tab
   const financeScore = useMemo(
     () =>
       computeFinanceScore(
-        data.advice?.alocacoesCategorias.map((category) => category.uso) ?? [],
-        totals?.saldoAtual ?? 0
+        totals?.saldoFimMes ?? 0,
+        totals?.reservaEmergencia ?? 0,
+        totals?.rendaDisponivel ?? 0
       ),
-    [data.advice?.alocacoesCategorias, totals?.saldoAtual]
+    [totals?.rendaDisponivel, totals?.reservaEmergencia, totals?.saldoFimMes]
   );
 
   const activeFormResource = editing?.resource ?? creating;
@@ -950,6 +951,7 @@ export function FinanceDashboard({ initialTab = "overview" }: { initialTab?: Tab
             period={data.advice?.periodo}
             periodLabel={data.advice?.periodo?.rotulo ?? "atual"}
             projected={totals.saldoFimMes}
+            reserveAmount={totals.reservaEmergencia ?? 0}
             transactions={data.transactions}
           />
         </section>
