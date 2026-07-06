@@ -54,7 +54,12 @@ export declare const StatusFatura: {
     readonly PAGA: "PAGA";
 };
 export type StatusFatura = (typeof StatusFatura)[keyof typeof StatusFatura];
-export type CrudResourceKey = "cards" | "categories" | "incomes" | "fixed" | "transactions" | "installments" | "invoices" | "debts";
+export declare const TipoPatrimonio: {
+    readonly RESERVA_EMERGENCIA: "RESERVA_EMERGENCIA";
+    readonly OUTRO_INVESTIMENTO: "OUTRO_INVESTIMENTO";
+};
+export type TipoPatrimonio = (typeof TipoPatrimonio)[keyof typeof TipoPatrimonio];
+export type CrudResourceKey = "cards" | "categories" | "incomes" | "fixed" | "transactions" | "installments" | "invoices" | "debts" | "patrimony";
 /** Relação `_links` retornada por `GET /api/v1/me` (ver `api/src/http/hateoas/resources.ts`). */
 export declare const COLLECTION_REL: Record<CrudResourceKey, string>;
 export * from "./api-schemas.js";

@@ -18,6 +18,10 @@ export const StatusFatura = {
     FECHADA: "FECHADA",
     PAGA: "PAGA",
 };
+export const TipoPatrimonio = {
+    RESERVA_EMERGENCIA: "RESERVA_EMERGENCIA",
+    OUTRO_INVESTIMENTO: "OUTRO_INVESTIMENTO",
+};
 /** Relação `_links` retornada por `GET /api/v1/me` (ver `api/src/http/hateoas/resources.ts`). */
 export const COLLECTION_REL = {
     cards: "cartoes",
@@ -28,6 +32,7 @@ export const COLLECTION_REL = {
     installments: "comprasParceladas",
     invoices: "faturas",
     debts: "dividas",
+    patrimony: "posicoesPatrimoniais",
 };
 export * from "./api-schemas.js";
 export * from "./billing-cycle.js";
