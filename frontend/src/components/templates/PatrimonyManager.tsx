@@ -37,7 +37,6 @@ import {
   itemCrudLinks,
   linkWithQuery,
 } from "@/lib/hateoas-helpers";
-import { formatCurrency } from "@/lib/format";
 import { patrimonyTypeLabel } from "@/lib/patrimony-labels";
 import type { PatrimonyView } from "@/lib/patrimony-views";
 import { usePagination } from "@/hooks/usePagination";

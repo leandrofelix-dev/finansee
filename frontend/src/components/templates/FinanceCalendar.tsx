@@ -13,7 +13,6 @@ import {
   WalletCards,
 } from "lucide-react";
 import { Button, IconButton } from "@/components/atoms/Button";
-import { FilterChips } from "@/components/moleculas/FilterChips";
 import filterChipStyles from "@/components/moleculas/FilterChips.module.css";
 import { CalendarPageSkeleton } from "@/components/moleculas/PageSkeletons";
 import { CardTag, CategoryTag } from "@/components/moleculas/TableColumns";
