@@ -38,6 +38,15 @@ export function OverviewTab({
             <CashflowChart data={advice?.fluxoMensal ?? []} />
           </div>
         </article>
+        <article className={dashboardStyles.card}>
+          <div className={dashboardStyles.cardHeader}>
+            <h2 className={dashboardStyles.cardTitle}>Gastos por categoria</h2>
+            <span className={dashboardStyles.cardMeta}>Mês atual</span>
+          </div>
+          <div className={dashboardStyles.cardBody}>
+            <CategoryDonut categories={advice?.alocacoesCategorias ?? []} />
+          </div>
+        </article>
       </section>
 
       <section className={dashboardStyles.bottomRow}>
@@ -60,15 +69,6 @@ export function OverviewTab({
               totalItems={transactionsPagination.totalItems}
               totalPages={transactionsPagination.totalPages}
             />
-          </div>
-        </article>
-        <article className={dashboardStyles.card}>
-          <div className={dashboardStyles.cardHeader}>
-            <h2 className={dashboardStyles.cardTitle}>Gastos por categoria</h2>
-            <span className={dashboardStyles.cardMeta}>Mês atual</span>
-          </div>
-          <div className={dashboardStyles.cardBody}>
-            <CategoryDonut categories={advice?.alocacoesCategorias ?? []} />
           </div>
         </article>
       </section>

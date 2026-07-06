@@ -99,7 +99,6 @@ export const openapiSpec = {
     },
     "/dashboard": { get: { tags: ["Aggregates"], summary: "Financial snapshot + cashflow" } },
     "/calendar": { get: { tags: ["Aggregates"], summary: "Calendar month", parameters: [{ name: "year", in: "query" }, { name: "month", in: "query" }] } },
-    "/projections": { get: { tags: ["Aggregates"], summary: "Balance projection", parameters: [{ name: "targetDate", in: "query" }] } },
     "/search": { get: { tags: ["Aggregates"], summary: "Global search", parameters: [{ name: "q", in: "query" }] } },
     "/upload": { post: { tags: ["Upload"], summary: "Upload file (multipart field: file)" } },
   },

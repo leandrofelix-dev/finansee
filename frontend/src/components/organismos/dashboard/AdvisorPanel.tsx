@@ -1,7 +1,5 @@
-import { Link } from "react-router-dom";
-import { BarChart3, ChartPie, Sparkles, Tags } from "lucide-react";
+import { ChartPie, Sparkles, Tags } from "lucide-react";
 
-import { Button } from "@/components/atoms/Button";
 import { formatCurrency } from "@/lib/format";
 import styles from "./dashboard.module.css";
 
@@ -29,8 +27,8 @@ export function AdvisorPanel({
             <h3 className={styles.advisorTitle}>Assistente finansee</h3>
           </div>
           <p className={styles.advisorText}>
-            Olá! Posso ajudar você a acompanhar o orçamento diário, revisar categorias e projetar seu
-            saldo com base nos dados reais da sua conta.
+            Olá! Posso ajudar você a acompanhar o orçamento diário, revisar categorias e entender o
+            fluxo de caixa com base nos dados reais da sua conta.
           </p>
           <div className={styles.advisorHighlight}>
             Gasto diário saudável: {formatCurrency(gastoDiarioSaudavel)} · {diasRestantes} dias restantes
@@ -44,10 +42,6 @@ export function AdvisorPanel({
               <ChartPie size={14} className="mr-1 inline" />
               Fluxo de caixa
             </button>
-            <Button render={<Link to="/projections" />} size="sm" variant="gradient">
-              <BarChart3 size={14} />
-              Projeções
-            </Button>
           </div>
         </div>
       </div>

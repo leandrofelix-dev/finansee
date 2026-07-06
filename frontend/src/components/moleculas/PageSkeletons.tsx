@@ -108,28 +108,6 @@ export function TimelinePageSkeleton() {
   );
 }
 
-export function ProjectionPageSkeleton() {
-  return (
-    <div className="grid gap-4">
-      <div className="grid gap-2">
-        <Skeleton className="h-4 w-32" />
-        <Skeleton className="h-8 w-72 max-w-full" />
-        <Skeleton className="h-4 w-full max-w-xl" />
-      </div>
-      <div className="grid gap-3 sm:grid-cols-3">
-        {Array.from({ length: 3 }).map((_, index) => (
-          <Skeleton key={index} className="min-h-[88px]" />
-        ))}
-      </div>
-      <Skeleton className="min-h-[280px] w-full" />
-      <div className="grid gap-4 lg:grid-cols-2">
-        <Skeleton className="min-h-[240px]" />
-        <Skeleton className="min-h-[240px]" />
-      </div>
-    </div>
-  );
-}
-
 export function ProfilePageSkeleton() {
   return (
     <div className="mx-auto grid w-full max-w-5xl gap-6">

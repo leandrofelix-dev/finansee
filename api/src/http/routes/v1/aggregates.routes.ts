@@ -1,7 +1,6 @@
 import { Router } from "express";
 import { installmentPaymentLabel } from "../../../domain/installment/index.js";
 import {
-  buildProjection,
   getCalendarMonth,
   getFinancialSnapshot,
   getMonthlyCashflow,
@@ -54,7 +53,6 @@ aggregatesRouter.get(
         {
           self: link(apiPath(`/dashboard${referenceQuery}`)),
           calendar: link(apiPath("/calendar")),
-          projections: link(apiPath("/projections")),
           me: link(apiPath("/me")),
         },
         undefined,
@@ -85,37 +83,6 @@ aggregatesRouter.get(
         dashboard: link(apiPath("/dashboard")),
       })
     );
-  })
-);
-
-aggregatesRouter.get(
-  "/projections",
-  requireAuth,
-  asyncHandler(async (req, res) => {
-    const target = req.query.targetDate;
-    const targetDate = target
-      ? new Date(String(target))
-      : new Date(new Date().setMonth(new Date().getMonth() + 3));
-
-    if (Number.isNaN(targetDate.getTime())) {
-      throw new AppError(400, "Invalid targetDate");
-    }
-
-    try {
-      const projection = await buildProjection(req.user!.id, targetDate);
-      res.json(
-        resourceResponse(serialize(projection), {
-          self: link(apiPath(`/projections?targetDate=${targetDate.toISOString()}`)),
-          dashboard: link(apiPath("/dashboard")),
-        })
-      );
-    } catch (error) {
-      const message = error instanceof Error ? error.message : "Internal Server Error";
-      if (message.includes("future")) {
-        throw new AppError(400, message);
-      }
-      throw error;
-    }
   })
 );
 

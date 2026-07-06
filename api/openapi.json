@@ -349,20 +349,6 @@
         ]
       }
     },
-    "/projections": {
-      "get": {
-        "tags": [
-          "Aggregates"
-        ],
-        "summary": "Balance projection",
-        "parameters": [
-          {
-            "name": "targetDate",
-            "in": "query"
-          }
-        ]
-      }
-    },
     "/search": {
       "get": {
         "tags": [

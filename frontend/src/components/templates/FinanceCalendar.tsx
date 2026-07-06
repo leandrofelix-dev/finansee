@@ -5,7 +5,6 @@ import {
   ArrowDownLeft,
   BadgeDollarSign,
   BrushCleaning,
-  CalendarRange,
   ChevronLeft,
   ChevronRight,
   CreditCard,
@@ -390,31 +389,6 @@ export function FinanceCalendar() {
         eyebrow="Visão temporal"
         title="Calendário financeiro"
       />
-
-      {filteredData ? (
-        <section className={styles.summary}>
-          <p className={styles.summaryPeriod}>
-            <CalendarRange aria-hidden className={styles.summaryPeriodIcon} size={14} />
-            <span>
-              Período financeiro atual: <strong>{filteredData.financialPeriod.label}</strong>
-            </span>
-          </p>
-          <div className={styles.summaryCards}>
-            <div className={styles.summaryCard}>
-              <div className={styles.summaryLabel}>Entradas</div>
-              <div className={cn(styles.summaryValue, "amount-positive")}>
-                {formatCurrency(filteredData.periodTotals.income)}
-              </div>
-            </div>
-            <div className={styles.summaryCard}>
-              <div className={styles.summaryLabel}>Saídas</div>
-              <div className={cn(styles.summaryValue, "amount-negative")}>
-                {formatCurrency(filteredData.periodTotals.expense)}
-              </div>
-            </div>
-          </div>
-        </section>
-      ) : null}
 
       <section className={styles.filters}>
         <div className={styles.filtersLabel}>Filtrar por</div>

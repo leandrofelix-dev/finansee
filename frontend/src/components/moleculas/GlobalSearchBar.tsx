@@ -105,7 +105,6 @@ function hrefToTab(href: string): DashboardTab {
 
   if (href.startsWith("/installments")) return "installments";
   if (href.startsWith("/calendar")) return "overview";
-  if (href.startsWith("/projections")) return "overview";
   if (href.startsWith("/patrimony")) return "overview";
   if (href.startsWith("/profile")) return "overview";
 

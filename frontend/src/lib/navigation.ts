@@ -3,7 +3,6 @@ import {
   AlertCircle,
   ArrowDownCircle,
   BadgeDollarSign,
-  BarChart3,
   CalendarDays,
   ChartGantt,
   CreditCard,
@@ -78,7 +77,6 @@ export function isLinkActive(pathname: string, href: string, exact = false) {
 export const mainLinks: NavLinkItem[] = [
   { href: "/", label: "Dashboard", icon: LayoutDashboard },
   { href: "/calendar", label: "Calendário", icon: CalendarDays },
-  { href: "/projections", label: "Projeções", icon: BarChart3 },
 ];
 
 export const timelineLink: NavLinkItem = {
@@ -117,7 +115,6 @@ export const dockMoreLinks: NavLinkItem[] = [
   ...incomeLinks,
   ...outcomeLinks.filter((link) => link.href !== "/transactions"),
   ...creditCardLinks,
-  { href: "/projections", label: "Projeções", icon: BarChart3 },
   { href: "/patrimony", label: "Reserva & investimentos", icon: PiggyBank },
   { href: "/categories", label: "Categorias", icon: Settings2 },
   { href: "/debts", label: "Dívidas", icon: AlertCircle },

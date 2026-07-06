@@ -25,7 +25,6 @@ export function rootLinks(): Record<string, ReturnType<typeof link>> {
     posicoesPatrimoniais: link(apiPath("/patrimony")),
     dashboard: link(apiPath("/dashboard")),
     calendar: link(apiPath("/calendar")),
-    projections: link(apiPath("/projections")),
     search: link(apiPath("/search")),
     upload: link(apiPath("/upload"), "POST"),
   };

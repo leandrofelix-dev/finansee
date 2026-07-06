@@ -32,53 +32,6 @@
   letter-spacing: -0.03em;
 }
 
-.summary {
-  display: grid;
-  gap: 10px;
-}
-
-.summaryPeriod {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  margin: 0;
-  color: var(--finansee-muted);
-  font-size: 0.82rem;
-}
-
-.summaryPeriodIcon {
-  flex-shrink: 0;
-  color: currentColor;
-}
-
-.summaryCards {
-  display: grid;
-  gap: 12px;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-}
-
-.summaryCard {
-  border: 1px solid var(--finansee-border);
-  border-radius: var(--finansee-radius-lg);
-  background: var(--finansee-surface);
-  box-shadow: var(--shadow-card);
-  padding: 16px;
-}
-
-.summaryLabel {
-  color: var(--finansee-muted);
-  font-size: 0.75rem;
-  font-weight: 600;
-  text-transform: uppercase;
-  letter-spacing: 0.08em;
-}
-
-.summaryValue {
-  margin-top: 6px;
-  font-size: 1.1rem;
-  font-weight: 700;
-}
-
 .filters {
   display: grid;
   gap: 8px;
@@ -534,10 +487,6 @@
 }
 
 @media (max-width: 640px) {
-  .summaryCards {
-    grid-template-columns: 1fr;
-  }
-
   .cell {
     min-height: 5.5rem;
     padding: 10px 8px;

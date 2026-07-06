@@ -42,8 +42,6 @@ const snapshotMock = vi.hoisted(() => ({
   transactions: [],
 }));
 
-const buildProjection = vi.hoisted(() => vi.fn().mockResolvedValue({ points: [], events: [] }));
-
 vi.mock("../../src/infrastructure/auth/session.js", () => ({
   getSessionUser: vi.fn().mockResolvedValue(TEST_USER),
 }));
@@ -60,7 +58,6 @@ vi.mock("../../src/domain/finance/index.js", () => ({
     })
   ),
   getMonthlyCashflow: vi.fn().mockResolvedValue([{ month: "2026-06", income: 8000, expense: 4000 }]),
-  buildProjection,
   getCalendarMonth: vi.fn().mockResolvedValue({
     year: 2026,
     month: 6,
@@ -86,7 +83,6 @@ const app = createRouterTestApp(aggregatesRouter, "/api/v1");
 
 beforeEach(() => {
   vi.clearAllMocks();
-  buildProjection.mockResolvedValue({ points: [], events: [] });
 });
 
 describe("aggregates routes", () => {
@@ -121,24 +117,6 @@ describe("aggregates routes", () => {
 
   it("GET /calendar rejects invalid month", async () => {
     const response = await request(app).get("/api/v1/calendar?year=2026&month=13");
-
-    expect(response.status).toBe(400);
-  });
-
-  it("GET /projections returns projection data", async () => {
-    const target = new Date();
-    target.setMonth(target.getMonth() + 1);
-
-    const response = await request(app).get(`/api/v1/projections?targetDate=${target.toISOString()}`);
-
-    expect(response.status).toBe(200);
-    expect(response.body.data.points).toEqual([]);
-  });
-
-  it("GET /projections rejects past target date", async () => {
-    buildProjection.mockRejectedValueOnce(new Error("Target date must be today or in the future"));
-
-    const response = await request(app).get("/api/v1/projections?targetDate=2020-01-01");
 
     expect(response.status).toBe(400);
   });
