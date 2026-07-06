@@ -1,4 +1,6 @@
 import { cn } from "@/lib/utils";
+import { Gauge } from "lucide-react";
+import { DashboardSectionTitle } from "@/components/moleculas/DashboardSectionTitle";
 
 const GAUGE_ZONES = [
   { max: 34, label: "Péssimo", color: "var(--finansee-danger-fg)" },
@@ -69,7 +71,12 @@ export function FinanceHealthGauge({ score, label, periodLabel, className }: Fin
   return (
     <div className={cn("grid gap-2", className)}>
       <div className="space-y-0.5 text-center">
-        <div className="text-sm font-medium text-muted-foreground">Saúde financeira do período</div>
+        <DashboardSectionTitle
+          className="justify-center text-sm font-medium text-muted-foreground"
+          icon={Gauge}
+        >
+          Saúde financeira do período
+        </DashboardSectionTitle>
         {periodLabel ? (
           <div className="text-xs text-muted-foreground/80">{periodLabel}</div>
         ) : null}

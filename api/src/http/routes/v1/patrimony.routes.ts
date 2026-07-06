@@ -2,10 +2,8 @@ import { Router } from "express";
 import {
   createPatrimonyMovement,
   deletePatrimonyMovement,
-  getLegacyReserveMigrationStatus,
   getReserveEvolution,
   listPatrimonyMovements,
-  migrateLegacyReservePositions,
   updatePatrimonyMovement,
 } from "../../../domain/patrimony/patrimony-movements.js";
 import { prisma } from "../../../infrastructure/prisma/client.js";
@@ -15,7 +13,6 @@ import { requireAuth } from "../../middleware/require-auth.js";
 import { AppError } from "../../middleware/error-handler.js";
 import {
   createMovimentoPatrimonialSchema,
-  migrateLegacyReserveSchema,
   updateMovimentoPatrimonialSchema,
 } from "../../schemas/movimentoPatrimonial.schema.js";
 import {
@@ -37,38 +34,6 @@ function mapPatrimonyError(error: unknown): never {
   }
   throw error;
 }
-
-patrimonyRouter.get(
-  "/migration-status",
-  asyncHandler(async (req, res) => {
-    const status = await getLegacyReserveMigrationStatus(req.user!.id);
-    res.json(
-      resourceResponse(serialize(status), {
-        self: { href: "/api/v1/patrimony/migration-status" },
-        migrate: { href: "/api/v1/patrimony/migrate-legacy", method: "POST" },
-        movements: { href: "/api/v1/patrimony/movements" },
-      })
-    );
-  })
-);
-
-patrimonyRouter.post(
-  "/migrate-legacy",
-  asyncHandler(async (req, res) => {
-    const { items } = parseBody(migrateLegacyReserveSchema, req.body);
-    try {
-      const migrated = await migrateLegacyReservePositions(req.user!.id, items);
-      res.json(
-        resourceResponse(serialize({ migratedCount: migrated.length }), {
-          self: { href: "/api/v1/patrimony/migrate-legacy" },
-          movements: { href: "/api/v1/patrimony/movements" },
-        })
-      );
-    } catch (error) {
-      mapPatrimonyError(error);
-    }
-  })
-);
 
 patrimonyRouter.get(
   "/reserve/evolution",
@@ -154,7 +119,12 @@ patrimonyRouter.get(
     const positions = await prisma.posicaoPatrimonial.findMany({
       where: {
         usuarioId: req.user!.id,
-        ...(tipo === "RESERVA_EMERGENCIA" || tipo === "OUTRO_INVESTIMENTO" ? { tipo } : {}),
+        tipo:
+          tipo === "OUTRO_INVESTIMENTO"
+            ? "OUTRO_INVESTIMENTO"
+            : tipo === "RESERVA_EMERGENCIA"
+              ? "RESERVA_EMERGENCIA"
+              : "OUTRO_INVESTIMENTO",
         ...(q ? { descricao: textContains(q) } : {}),
       },
       orderBy: [{ tipo: "asc" }, { descricao: "asc" }],

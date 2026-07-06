@@ -1,0 +1,38 @@
+.filters {
+  display: grid;
+  gap: 8px;
+}
+
+.filtersLabel {
+  color: var(--finansee-muted);
+  font-size: 0.75rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+}
+
+.filterList {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.filterChipActive {
+  border-color: color-mix(in srgb, var(--finansee-gradient-start) 72%, var(--finansee-border)) !important;
+  background: color-mix(in srgb, var(--finansee-gradient-start) 80%, #121212) !important;
+  color: #ffffff !important;
+}
+
+.filterChipActive:hover {
+  background: color-mix(in srgb, var(--finansee-gradient-start) 88%, #121212) !important;
+}
+
+:global(html.light) .filterChipActive {
+  border-color: color-mix(in srgb, var(--finansee-gradient-start) 38%, var(--finansee-border)) !important;
+  background: color-mix(in srgb, var(--finansee-gradient-start) 14%, #ffffff) !important;
+  color: color-mix(in srgb, var(--finansee-gradient-end) 92%, #000000) !important;
+}
+
+:global(html.light) .filterChipActive:hover {
+  background: color-mix(in srgb, var(--finansee-gradient-start) 20%, #ffffff) !important;
+}

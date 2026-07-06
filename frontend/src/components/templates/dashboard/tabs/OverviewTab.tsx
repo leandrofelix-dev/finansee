@@ -1,26 +1,43 @@
 import { Link } from "react-router-dom";
+import {
+  ArrowLeftRight,
+  ChartPie,
+  PiggyBank,
+  ReceiptText,
+  TrendingUp,
+} from "lucide-react";
 import { Button } from "@/components/atoms/Button";
 import { CashflowChart } from "@/components/organismos/dashboard/CashflowChart";
 import { CategoryDonut } from "@/components/organismos/dashboard/CategoryDonut";
 import { RecentTransactionsTable } from "@/components/organismos/dashboard/RecentTransactionsTable";
+import { InvestmentsCompositionChart } from "@/components/organismos/dashboard/InvestmentsCompositionChart";
 import { ReserveEvolutionChart } from "@/components/organismos/dashboard/ReserveEvolutionChart";
+import { FilterChips } from "@/components/moleculas/FilterChips";
+import { DashboardSectionTitle } from "@/components/moleculas/DashboardSectionTitle";
 import { TablePagination } from "@/components/moleculas/TablePagination";
 import dashboardStyles from "@/components/organismos/dashboard/dashboard.module.css";
 import { transactionSortComparators } from "@/lib/crud-table-sort";
+import { PATRIMONY_VIEWS } from "@/lib/patrimony-views";
 import { useSortedPagination } from "@/lib/table-sort";
 import type {
   Advice,
   DashboardTab as Tab,
   Movimentacao as Transaction,
 } from "@/types/domain";
+import type { PatrimonyView } from "@/lib/patrimony-views";
+import { cn } from "@/lib/utils";
 import styles from "@/components/templates/FinanceDashboard.module.css";
 
 export function OverviewTab({
   advice,
+  onPatrimonyViewChange,
+  patrimonyView = "reserve",
   transactions,
   onEdit,
 }: {
   advice: Advice | null;
+  onPatrimonyViewChange?: (view: PatrimonyView) => void;
+  patrimonyView?: PatrimonyView;
   transactions: Transaction[];
   onEdit: (resource: Tab, item: unknown) => void;
 }) {
@@ -29,19 +46,56 @@ export function OverviewTab({
     screenKey: "overview-transactions",
   });
 
+  const isReserveChart = patrimonyView === "reserve";
+
   return (
     <div className={styles.overviewStack}>
       <section className={dashboardStyles.bottomRow}>
-        <article className={dashboardStyles.card} id="reserve-evolution-section">
-          <div className={dashboardStyles.cardHeader}>
-            <h2 className={dashboardStyles.cardTitle}>Evolução da reserva</h2>
-            <span className={dashboardStyles.cardMeta}>Últimos 12 meses</span>
+        <article
+          className={dashboardStyles.card}
+          id={isReserveChart ? "reserve-evolution-section" : "investments-composition-section"}
+        >
+          <div
+            className={cn(
+              dashboardStyles.cardHeader,
+              onPatrimonyViewChange && dashboardStyles.cardHeaderWithFilters
+            )}
+          >
+            <div className={dashboardStyles.cardHeaderMain}>
+              <DashboardSectionTitle
+                as="h2"
+                className={dashboardStyles.cardTitle}
+                icon={isReserveChart ? PiggyBank : TrendingUp}
+              >
+                {isReserveChart ? "Evolução da reserva" : "Composição dos investimentos"}
+              </DashboardSectionTitle>
+              <span className={dashboardStyles.cardMeta}>
+                {isReserveChart ? "Por movimento · últimos 12 meses" : "Por posição cadastrada"}
+              </span>
+            </div>
+            {onPatrimonyViewChange ? (
+              <FilterChips
+                aria-label="Alternar visualização do patrimônio"
+                className={dashboardStyles.cardHeaderFilters}
+                onChange={onPatrimonyViewChange}
+                options={PATRIMONY_VIEWS}
+                value={patrimonyView}
+              />
+            ) : null}
           </div>
           <div className={dashboardStyles.cardBody}>
-            <ReserveEvolutionChart data={advice?.evolucaoReserva?.pontos ?? []} />
+            {isReserveChart ? (
+              <ReserveEvolutionChart data={advice?.evolucaoReserva?.pontos ?? []} />
+            ) : (
+              <InvestmentsCompositionChart data={advice?.investimentos ?? []} />
+            )}
             <div className="mt-3 flex justify-end">
-              <Button render={<Link to="/patrimony" />} size="sm" variant="secondary">
-                Gerenciar aportes
+              <Button
+                render={<Link to={isReserveChart ? "/patrimony" : "/patrimony?view=investments"} />}
+                size="sm"
+                variant="secondary"
+              >
+                {isReserveChart ? "Gerenciar aportes" : "Gerenciar investimentos"}
               </Button>
             </div>
           </div>
@@ -51,7 +105,9 @@ export function OverviewTab({
       <section className={dashboardStyles.middleRow}>
         <article className={dashboardStyles.card} id="cashflow-section">
           <div className={dashboardStyles.cardHeader}>
-            <h2 className={dashboardStyles.cardTitle}>Fluxo de caixa</h2>
+            <DashboardSectionTitle as="h2" className={dashboardStyles.cardTitle} icon={ArrowLeftRight}>
+              Fluxo de caixa
+            </DashboardSectionTitle>
             <span className={dashboardStyles.cardMeta}>Últimos 12 meses</span>
           </div>
           <div className={dashboardStyles.cardBody}>
@@ -60,7 +116,9 @@ export function OverviewTab({
         </article>
         <article className={dashboardStyles.card}>
           <div className={dashboardStyles.cardHeader}>
-            <h2 className={dashboardStyles.cardTitle}>Gastos por categoria</h2>
+            <DashboardSectionTitle as="h2" className={dashboardStyles.cardTitle} icon={ChartPie}>
+              Gastos por categoria
+            </DashboardSectionTitle>
             <span className={dashboardStyles.cardMeta}>Mês atual</span>
           </div>
           <div className={dashboardStyles.cardBody}>
@@ -72,7 +130,9 @@ export function OverviewTab({
       <section className={dashboardStyles.bottomRow}>
         <article className={dashboardStyles.card}>
           <div className={dashboardStyles.cardHeader}>
-            <h2 className={dashboardStyles.cardTitle}>Transações recentes</h2>
+            <DashboardSectionTitle as="h2" className={dashboardStyles.cardTitle} icon={ReceiptText}>
+              Transações recentes
+            </DashboardSectionTitle>
             <span className={dashboardStyles.cardMeta}>Compras e entradas</span>
           </div>
           <div className={dashboardStyles.cardBody}>

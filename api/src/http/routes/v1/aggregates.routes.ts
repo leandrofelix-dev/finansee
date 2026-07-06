@@ -5,7 +5,7 @@ import {
   getFinancialSnapshot,
   getMonthlyCashflow,
 } from "../../../domain/finance/index.js";
-import { getPatrimonyTotals } from "../../../domain/patrimony/patrimony.js";
+import { getPatrimonyTotals, listInvestmentPositions } from "../../../domain/patrimony/patrimony.js";
 import { getReserveEvolution } from "../../../domain/patrimony/patrimony-movements.js";
 import { prisma } from "../../../infrastructure/prisma/client.js";
 import { apiPath, defaultMeta, rootLinks, searchResultLinks } from "../../hateoas/resources.js";
@@ -37,12 +37,14 @@ aggregatesRouter.get(
   requireAuth,
   asyncHandler(async (req, res) => {
     const referenceDate = req.query.referenceDate ? parseReferenceDate(req.query.referenceDate) : new Date();
-    const [snapshot, monthlyCashflow, patrimonyTotals, reserveEvolution] = await Promise.all([
-      getFinancialSnapshot(req.user!.id, referenceDate),
-      getMonthlyCashflow(req.user!.id),
-      getPatrimonyTotals(req.user!.id),
-      getReserveEvolution(req.user!.id),
-    ]);
+    const [snapshot, monthlyCashflow, patrimonyTotals, reserveEvolution, investmentPositions] =
+      await Promise.all([
+        getFinancialSnapshot(req.user!.id, referenceDate),
+        getMonthlyCashflow(req.user!.id),
+        getPatrimonyTotals(req.user!.id),
+        getReserveEvolution(req.user!.id),
+        listInvestmentPositions(req.user!.id),
+      ]);
 
     const referenceQuery =
       req.query.referenceDate && typeof req.query.referenceDate === "string"
@@ -51,7 +53,9 @@ aggregatesRouter.get(
 
     res.json(
       resourceResponse(
-        serialize(presentDashboard(snapshot, monthlyCashflow, patrimonyTotals, reserveEvolution)),
+        serialize(
+          presentDashboard(snapshot, monthlyCashflow, patrimonyTotals, reserveEvolution, investmentPositions)
+        ),
         {
           self: link(apiPath(`/dashboard${referenceQuery}`)),
           calendar: link(apiPath("/calendar")),

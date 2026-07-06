@@ -1,6 +1,13 @@
 import { Cell, Pie, PieChart, ResponsiveContainer, Tooltip } from "recharts";
+import { Banknote, Percent } from "lucide-react";
 import { colorGradientStops, colorGradientStyle } from "@/lib/color-gradient";
 import { formatCurrency } from "@/lib/format";
+import { CategoryTag } from "@/components/moleculas/TableColumns";
+import {
+  ChartTooltipContent,
+  ChartTooltipMeta,
+  ChartTooltipValue,
+} from "@/components/organismos/dashboard/ChartTooltip";
 import styles from "./dashboard.module.css";
 
 type CategorySlice = {
@@ -16,6 +23,32 @@ type CategoryDonutProps = {
 
 function donutGradientId(index: number) {
   return `category-donut-gradient-${index}`;
+}
+
+function CategoryDonutTooltip({
+  active,
+  payload,
+  total,
+}: {
+  active?: boolean;
+  payload?: Array<{ payload: CategorySlice; value?: number }>;
+  total: number;
+}) {
+  if (!active || !payload?.length) {
+    return null;
+  }
+
+  const slice = payload[0].payload;
+  const value = Number(payload[0].value ?? slice.gasto ?? 0);
+  const percent = total > 0 ? Math.round((value / total) * 100) : 0;
+
+  return (
+    <ChartTooltipContent>
+      <CategoryTag color={slice.cor} name={slice.nome} />
+      <ChartTooltipValue icon={Banknote}>{formatCurrency(value)}</ChartTooltipValue>
+      <ChartTooltipMeta icon={Percent}>{percent}% do total</ChartTooltipMeta>
+    </ChartTooltipContent>
+  );
 }
 
 export function CategoryDonut({ categories }: CategoryDonutProps) {
@@ -66,7 +99,7 @@ export function CategoryDonut({ categories }: CategoryDonutProps) {
                 <Cell fill={`url(#${donutGradientId(index)})`} key={slice.id} stroke="none" />
               ))}
             </Pie>
-            <Tooltip formatter={(value) => formatCurrency(Number(value ?? 0))} />
+            <Tooltip content={<CategoryDonutTooltip total={total} />} />
           </PieChart>
         </ResponsiveContainer>
       </div>

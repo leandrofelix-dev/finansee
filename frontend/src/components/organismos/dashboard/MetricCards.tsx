@@ -49,6 +49,7 @@ import {
 } from "@/components/moleculas/search-result-item";
 import { cn } from "@/lib/utils";
 import { FinanceScoreContent } from "@/components/organismos/dashboard/FinanceScore";
+import { DashboardSectionTitle } from "@/components/moleculas/DashboardSectionTitle";
 import dashboardStyles from "@/components/organismos/dashboard/dashboard.module.css";
 import type { Advice, CompraParcelada, DespesaFixa, Divida, Entrada, Fatura, Movimentacao } from "@/types/domain";
 
@@ -497,7 +498,13 @@ export function MetricCards({
                 type="button"
               >
                 <div className="flex items-center justify-between gap-2">
-                  <div className="text-sm font-medium text-muted-foreground">Entradas</div>
+                  <DashboardSectionTitle
+                    className="text-sm font-medium text-muted-foreground"
+                    icon={ArrowUpRight}
+                    iconSize={14}
+                  >
+                    Entradas
+                  </DashboardSectionTitle>
                   <Info aria-hidden className="size-4 shrink-0 text-muted-foreground" />
                 </div>
                 <div className="text-xl font-bold tracking-tight amount-positive">{formatCurrency(income)}</div>
@@ -514,7 +521,13 @@ export function MetricCards({
                 type="button"
               >
                 <div className="flex items-center justify-between gap-2">
-                  <div className="text-sm font-medium text-muted-foreground">Saídas</div>
+                  <DashboardSectionTitle
+                    className="text-sm font-medium text-muted-foreground"
+                    icon={ArrowDownLeft}
+                    iconSize={14}
+                  >
+                    Saídas
+                  </DashboardSectionTitle>
                   <Info aria-hidden className="size-4 shrink-0 text-muted-foreground" />
                 </div>
                 <div className="text-xl font-bold tracking-tight amount-negative">{formatCurrency(expense)}</div>

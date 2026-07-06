@@ -178,9 +178,11 @@ export type ReserveEvolutionPoint = {
   data: string;
   mes: string;
   saldo: number;
+  label?: string;
+  variacao?: number;
 };
 
-export type LegacyReserveMigrationItem = {
+export type InvestmentPositionSummary = {
   id: string;
   descricao: string;
   valor: number;
@@ -231,6 +233,7 @@ export type Advice = {
     saldoAtual: number;
     pontos: ReserveEvolutionPoint[];
   };
+  investimentos?: InvestmentPositionSummary[];
 };
 
 export type DashboardTab =

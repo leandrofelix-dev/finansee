@@ -1,7 +1,7 @@
 import type { CategoryAllocation } from "../../domain/finance/index.js";
 import { toDateKeyFromLocal, type MonthlyCashflowPoint } from "../../domain/finance/finance.js";
 import type { WorkflowStep } from "../../domain/finance/workflow.js";
-import type { PatrimonyTotals } from "../../domain/patrimony/patrimony.js";
+import type { InvestmentPositionSummary, PatrimonyTotals } from "../../domain/patrimony/patrimony.js";
 import type { ReserveEvolutionPoint } from "../../domain/patrimony/patrimony-movements.js";
 
 type FinancialSnapshot = {
@@ -73,6 +73,8 @@ function mapEvolucaoReserva(point: ReserveEvolutionPoint) {
     data: point.data,
     mes: point.mes,
     saldo: point.saldo,
+    label: point.label,
+    variacao: point.variacao,
   };
 }
 
@@ -87,7 +89,8 @@ export function presentDashboard(
   reserveEvolution: { saldoAtual: number; pontos: ReserveEvolutionPoint[] } = {
     saldoAtual: 0,
     pontos: [],
-  }
+  },
+  investmentPositions: InvestmentPositionSummary[] = []
 ) {
   return {
     mes: {
@@ -143,5 +146,10 @@ export function presentDashboard(
       saldoAtual: reserveEvolution.saldoAtual,
       pontos: reserveEvolution.pontos.map(mapEvolucaoReserva),
     },
+    investimentos: investmentPositions.map((position) => ({
+      id: position.id,
+      descricao: position.descricao,
+      valor: position.valor,
+    })),
   };
 }

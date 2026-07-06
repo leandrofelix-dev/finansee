@@ -20,6 +20,7 @@ import {
   toDateInputValue,
   toMonthInputValue,
 } from "@/lib/form-dates";
+import { fieldControlTriggerClassName } from "@/lib/field-control-styles";
 import { cn } from "@/lib/utils";
 
 export function Form({ className, ...props }: React.ComponentProps<"form">) {
@@ -91,12 +92,12 @@ export function DateInput({
             <Button
               aria-required={required}
               className={cn(
-                "h-10 w-full justify-start gap-2 rounded-[8px] border-border bg-card px-4 font-normal hover:bg-card aria-expanded:border-primary aria-expanded:ring-2 aria-expanded:ring-primary/20 aria-expanded:bg-card",
+                fieldControlTriggerClassName,
                 !selectedDate && "text-muted-foreground",
                 className
               )}
               type="button"
-              variant="secondary"
+              variant="field"
             />
           }
         >
@@ -186,12 +187,12 @@ export function MonthInput({
             <Button
               aria-required={required}
               className={cn(
-                "h-10 w-full justify-start gap-2 rounded-[8px] border-border bg-card px-4 font-normal hover:bg-card aria-expanded:border-primary aria-expanded:ring-2 aria-expanded:ring-primary/20 aria-expanded:bg-card",
+                fieldControlTriggerClassName,
                 !selectedMonth && "text-muted-foreground",
                 className
               )}
               type="button"
-              variant="secondary"
+              variant="field"
             />
           }
         >

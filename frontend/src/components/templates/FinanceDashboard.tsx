@@ -7,10 +7,11 @@ import {
   CheckCircle2,
   ChevronDown,
   ChevronRight,
+  Settings2,
 } from "lucide-react";
 import { Button } from "@/components/atoms/Button";
-import { BalanceHero } from "@/components/organismos/dashboard/BalanceHero";
 import { FinancialPeriodNavigator } from "@/components/organismos/dashboard/FinancialPeriodNavigator";
+import { PatrimonyOverviewHeader } from "@/components/organismos/dashboard/PatrimonyOverviewHeader";
 import { computeFinanceScore } from "@/components/organismos/dashboard/FinanceScore";
 import { MetricCards } from "@/components/organismos/dashboard/MetricCards";
 import { dismissToast, notify } from "@/components/organismos/AppToast";
@@ -113,6 +114,7 @@ import {
   installmentIsFinished,
 } from "@/lib/installment-progress";
 import { getCategoryIcon } from "@/lib/category-icons";
+import type { PatrimonyView } from "@/lib/patrimony-views";
 import {
   COLLECTION_REL,
   canMarkFixedPayment,
@@ -200,6 +202,7 @@ export function FinanceDashboard({ initialTab = "overview" }: { initialTab?: Tab
   });
   const [highlightedInvoiceId, setHighlightedInvoiceId] = useState<string | null>(null);
   const [periodOffset, setPeriodOffset] = useState(0);
+  const [patrimonyView, setPatrimonyView] = useState<PatrimonyView>("reserve");
   const [anchorPeriodStart, setAnchorPeriodStart] = useState<string | null>(null);
   const previousGlobalQueryRef = useRef<string | null>(null);
 
@@ -933,9 +936,21 @@ export function FinanceDashboard({ initialTab = "overview" }: { initialTab?: Tab
 
       {activeTab === "overview" && totals ? (
         <section className={dashboardStyles.topRow}>
-          <BalanceHero
-            otherInvestmentsAmount={totals.outrosInvestimentos ?? 0}
+          <PatrimonyOverviewHeader
+            actions={
+              <Button
+                className={dashboardStyles.balanceActionPrimary}
+                onClick={() => navigate("/patrimony")}
+                type="button"
+                variant="primary"
+              >
+                <Settings2 size={16} />
+                Gerenciar reserva
+              </Button>
+            }
+            investmentsAmount={totals.outrosInvestimentos ?? 0}
             reserveAmount={totals.reservaEmergencia ?? 0}
+            showViewToggle={false}
           />
           <MetricCards
             debts={data.debts}
@@ -961,6 +976,8 @@ export function FinanceDashboard({ initialTab = "overview" }: { initialTab?: Tab
         <OverviewTab
           advice={data.advice}
           onEdit={(resource, item) => edit(resource, asRecord(item))}
+          onPatrimonyViewChange={setPatrimonyView}
+          patrimonyView={patrimonyView}
           transactions={data.transactions}
         />
       ) : null}

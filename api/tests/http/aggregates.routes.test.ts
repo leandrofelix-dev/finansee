@@ -75,6 +75,9 @@ vi.mock("../../src/domain/patrimony/patrimony.js", () => ({
     outrosInvestimentos: 10000,
     totalPatrimonio: 15000,
   }),
+  listInvestmentPositions: vi.fn().mockResolvedValue([
+    { id: "inv-1", descricao: "Tesouro Selic", valor: 10000 },
+  ]),
 }));
 
 vi.mock("../../src/domain/patrimony/patrimony-movements.js", () => ({

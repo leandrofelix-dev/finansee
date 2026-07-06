@@ -1,0 +1,82 @@
+.content {
+  display: grid;
+  gap: 0.5rem;
+  border-radius: 8px;
+  border: 1px solid var(--finansee-border);
+  background: var(--finansee-surface);
+  padding: 0.875rem 1.125rem;
+}
+
+.row {
+  display: flex;
+  align-items: center;
+  gap: 0.625rem;
+  min-width: 0;
+}
+
+.rowText {
+  min-width: 0;
+  line-height: 1.35;
+}
+
+.iconSm {
+  width: 0.875rem;
+  height: 0.875rem;
+  flex-shrink: 0;
+  color: var(--finansee-muted-soft);
+  opacity: 0.88;
+}
+
+.iconMd {
+  width: 0.9375rem;
+  height: 0.9375rem;
+  flex-shrink: 0;
+  color: color-mix(in srgb, var(--finansee-gradient-start) 72%, var(--finansee-muted));
+  opacity: 0.95;
+}
+
+.title {
+  font-size: 0.8rem;
+  font-weight: 500;
+  color: var(--finansee-muted);
+}
+
+.value {
+  font-size: 0.98rem;
+  font-weight: 700;
+  letter-spacing: -0.025em;
+  color: var(--finansee-text);
+  font-variant-numeric: tabular-nums;
+}
+
+.meta {
+  font-size: 0.76rem;
+  font-weight: 500;
+  color: var(--finansee-muted-soft);
+}
+
+.metaStrong {
+  font-weight: 600;
+}
+
+.positive {
+  color: var(--finansee-success-fg);
+}
+
+.negative {
+  color: var(--finansee-danger-fg);
+}
+
+.iconNegative {
+  color: var(--finansee-danger-fg);
+  opacity: 1;
+}
+
+.iconPositive {
+  color: var(--finansee-success-fg);
+  opacity: 1;
+}
+
+:global(html.light) .content {
+  background: var(--finansee-bg-soft);
+}

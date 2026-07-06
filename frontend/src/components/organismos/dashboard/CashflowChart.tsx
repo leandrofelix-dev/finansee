@@ -8,7 +8,15 @@ import {
   XAxis,
   YAxis,
 } from "recharts";
+import { ArrowDownLeft, ArrowUpRight, CalendarDays } from "lucide-react";
 import { formatCurrency } from "@/lib/format";
+import {
+  ChartTooltipContent,
+  ChartTooltipTitle,
+  ChartTooltipValue,
+  chartTooltipCursor,
+} from "@/components/organismos/dashboard/ChartTooltip";
+import tooltipStyles from "@/components/organismos/dashboard/ChartTooltip.module.css";
 import styles from "./dashboard.module.css";
 
 export type CashflowPoint = {
@@ -20,6 +28,40 @@ export type CashflowPoint = {
 type CashflowChartProps = {
   data: CashflowPoint[];
 };
+
+function CashflowTooltip({
+  active,
+  label,
+  payload,
+}: {
+  active?: boolean;
+  label?: string;
+  payload?: Array<{ name?: string; value?: number; color?: string }>;
+}) {
+  if (!active || !payload?.length) {
+    return null;
+  }
+
+  return (
+    <ChartTooltipContent>
+      <ChartTooltipTitle icon={CalendarDays}>{label}</ChartTooltipTitle>
+      {payload.map((entry) => {
+        const isExpense = entry.name === "Saídas";
+
+        return (
+          <ChartTooltipValue
+            icon={isExpense ? ArrowDownLeft : ArrowUpRight}
+            iconClassName={isExpense ? tooltipStyles.iconNegative : tooltipStyles.iconPositive}
+            key={entry.name}
+            tone={isExpense ? "negative" : "positive"}
+          >
+            {entry.name}: {formatCurrency(Number(entry.value ?? 0))}
+          </ChartTooltipValue>
+        );
+      })}
+    </ChartTooltipContent>
+  );
+}
 
 export function CashflowChart({ data }: CashflowChartProps) {
   if (!data.length) {
@@ -49,15 +91,7 @@ export function CashflowChart({ data }: CashflowChartProps) {
             tickLine={false}
             width={72}
           />
-          <Tooltip
-            formatter={(value) => formatCurrency(Number(value ?? 0))}
-            labelStyle={{ color: "var(--finansee-text)", fontWeight: 600 }}
-            contentStyle={{
-              background: "var(--finansee-surface-elevated)",
-              border: "1px solid var(--finansee-border)",
-              borderRadius: "12px",
-            }}
-          />
+          <Tooltip content={<CashflowTooltip />} cursor={chartTooltipCursor} />
           <Legend />
           <Bar dataKey="entrada" fill="url(#finanseeIncomeGradient)" name="Entradas" radius={[4, 4, 0, 0]} />
           <Bar dataKey="saida" fill="url(#finanseeExpenseGradient)" name="Saídas" radius={[4, 4, 0, 0]} />

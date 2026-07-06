@@ -6,6 +6,30 @@
   align-items: stretch;
 }
 
+.topRow > :first-child {
+  display: flex;
+  flex-direction: column;
+  min-height: 100%;
+}
+
+.topRow > :first-child .balanceHero {
+  flex: 1;
+}
+
+.metricsRow {
+  display: grid;
+  grid-template-columns: minmax(280px, 360px);
+  min-width: 0;
+  gap: 12px;
+  align-items: stretch;
+}
+
+.patrimonyOverviewSection {
+  display: grid;
+  min-width: 0;
+  gap: 12px;
+}
+
 .periodNavigator {
   display: flex;
   flex-wrap: wrap;
@@ -84,10 +108,41 @@
   padding: 18px 20px 0;
 }
 
+.cardHeaderMain {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+
+.cardHeaderWithFilters {
+  align-items: flex-start;
+  flex-wrap: wrap;
+  row-gap: 10px;
+}
+
+.cardHeaderFilters.filters {
+  display: block;
+  margin-left: auto;
+}
+
 .cardTitle {
+  display: flex;
+  align-items: center;
+  gap: 6px;
   margin: 0;
   font-size: 1rem;
   font-weight: 700;
+}
+
+.sectionTitle {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.sectionTitleIcon {
+  flex-shrink: 0;
+  color: var(--finansee-gradient-start);
 }
 
 .cardMeta {
@@ -125,7 +180,7 @@
   display: flex;
   align-items: center;
   gap: 6px;
-  font-size: 0.82rem;
+  font-size: 0.875rem;
   color: var(--finansee-muted);
   font-weight: 500;
   position: relative;
@@ -392,6 +447,17 @@
   overflow: hidden;
 }
 
+.reserveChartWrap {
+  height: 360px;
+  min-width: 0;
+  overflow: hidden;
+}
+
+.investmentsChartWrap {
+  min-width: 0;
+  overflow: hidden;
+}
+
 .advisor {
   display: grid;
   gap: 14px;
@@ -532,6 +598,7 @@
 
 @media (max-width: 1180px) {
   .topRow,
+  .metricsRow,
   .middleRow,
   .bottomRow {
     grid-template-columns: 1fr;
@@ -545,6 +612,11 @@
 @media (max-width: 720px) {
   .metricGrid {
     grid-template-columns: 1fr;
+  }
+
+  .cardHeaderFilters.filters {
+    margin-left: 0;
+    width: 100%;
   }
 
   .donutWrap {

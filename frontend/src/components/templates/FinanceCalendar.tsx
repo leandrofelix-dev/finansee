@@ -13,6 +13,8 @@ import {
   WalletCards,
 } from "lucide-react";
 import { Button, IconButton } from "@/components/atoms/Button";
+import { FilterChips } from "@/components/moleculas/FilterChips";
+import filterChipStyles from "@/components/moleculas/FilterChips.module.css";
 import { CalendarPageSkeleton } from "@/components/moleculas/PageSkeletons";
 import { CardTag, CategoryTag } from "@/components/moleculas/TableColumns";
 import { getCategoryIcon } from "@/lib/category-icons";
@@ -402,7 +404,7 @@ export function FinanceCalendar() {
                 aria-pressed={isActive}
                 className={cn(
                   "h-8 gap-1.5 rounded-full px-3 text-[0.78rem] font-semibold",
-                  isActive && styles.filterChipActive
+                  isActive && filterChipStyles.filterChipActive
                 )}
                 onClick={() => toggleFilter(filter.id)}
                 size="sm"

@@ -8,6 +8,7 @@ import {
   dropdownMenuItemInteractiveClassName,
   dropdownMenuPanelClassName,
 } from "@/lib/dropdown-menu-styles"
+import { fieldControlClassName } from "@/lib/field-control-styles"
 import { ChevronDownIcon, CheckIcon, ChevronUpIcon } from "lucide-react"
 
 const Select = SelectPrimitive.Root
@@ -45,7 +46,9 @@ function SelectTrigger({
       data-slot="select-trigger"
       data-size={size}
       className={cn(
-        "flex w-full items-center justify-between gap-2 rounded-[8px] border border-border bg-card px-4 py-2 text-sm font-normal whitespace-nowrap transition-[border-color,box-shadow] outline-none select-none focus-visible:border-primary focus-visible:ring-2 focus-visible:ring-primary/20 disabled:cursor-not-allowed disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-2 aria-invalid:ring-destructive/20 aria-expanded:border-primary aria-expanded:ring-2 aria-expanded:ring-primary/20 aria-expanded:bg-card aria-expanded:text-foreground data-placeholder:font-normal data-placeholder:text-muted-foreground data-[size=sm]:h-9 data-[size=sm]:gap-1.5 data-[size=sm]:rounded-[6px] data-[size=sm]:px-3 data-[size=sm]:text-[0.8rem] data-[size=default]:h-10 dark:border-input dark:bg-card dark:aria-invalid:border-destructive/50 dark:aria-invalid:ring-destructive/40 *:data-[slot=select-value]:line-clamp-1 *:data-[slot=select-value]:flex *:data-[slot=select-value]:items-center *:data-[slot=select-value]:gap-2 *:data-[slot=select-value]:font-normal [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4 data-[size=sm]:[&_svg:not([class*='size-'])]:size-3.5",
+        "flex w-full items-center justify-between gap-2 rounded-[8px] border px-4 py-2 text-sm font-normal whitespace-nowrap transition-[border-color,box-shadow] outline-none select-none disabled:cursor-not-allowed disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-2 aria-invalid:ring-destructive/20 aria-expanded:text-foreground data-placeholder:font-normal data-placeholder:text-muted-foreground data-[size=sm]:h-9 data-[size=sm]:gap-1.5 data-[size=sm]:rounded-[6px] data-[size=sm]:px-3 data-[size=sm]:text-[0.8rem] data-[size=default]:h-10 dark:aria-invalid:border-destructive/50 dark:aria-invalid:ring-destructive/40 *:data-[slot=select-value]:line-clamp-1 *:data-[slot=select-value]:flex *:data-[slot=select-value]:items-center *:data-[slot=select-value]:gap-2 *:data-[slot=select-value]:font-normal [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4 data-[size=sm]:[&_svg:not([class*='size-'])]:size-3.5",
+        fieldControlClassName,
+        "aria-expanded:border-primary aria-expanded:ring-2 aria-expanded:ring-primary/20",
         className
       )}
       {...props}

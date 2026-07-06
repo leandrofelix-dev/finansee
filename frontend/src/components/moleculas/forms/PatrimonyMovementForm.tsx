@@ -8,13 +8,10 @@ import {
   StyledSelect,
 } from "@/components/moleculas/FormControls";
 import { numberText, text } from "@/components/moleculas/forms/form-utils";
+import { patrimonyMovementTypeLabel } from "@/lib/patrimony-movement-labels";
 import type { MovimentoPatrimonial } from "@/types/domain";
 
-const movementTypeLabels: Record<MovimentoPatrimonial["tipo"], string> = {
-  APORTE: "Aporte",
-  RETIRADA: "Retirada",
-  AJUSTE_INICIAL: "Saldo inicial",
-};
+const editableMovementTypes = ["APORTE", "RETIRADA"] as const;
 
 export function PatrimonyMovementForm(props: {
   editing: Record<string, unknown> | null;
@@ -37,21 +34,28 @@ export function PatrimonyMovementForm(props: {
           disabled={movementType === "AJUSTE_INICIAL"}
           name="tipo"
         >
-          {(["APORTE", "RETIRADA"] as const).map((tipo) => (
+          {editableMovementTypes.map((tipo) => (
             <option key={tipo} value={tipo}>
-              {movementTypeLabels[tipo]}
+              {patrimonyMovementTypeLabel(tipo)}
             </option>
           ))}
         </StyledSelect>
       </Field>
       <Field label="Valor">
-        <MoneyInput name="valor" step="0.01" defaultValue={numberText(editing, "valor")} required />
+        <MoneyInput
+          min="0.01"
+          name="valor"
+          placeholder="0,00"
+          required
+          step="0.01"
+          defaultValue={numberText(editing, "valor")}
+        />
       </Field>
       <Field label="Descrição">
         <StyledInput
           name="descricao"
           defaultValue={text(editing, "descricao")}
-          placeholder="Ex.: Aporte do salário, retirada para emergência..."
+          placeholder="Ex.: Aporte do salário, saldo inicial no CDB..."
           required
         />
       </Field>

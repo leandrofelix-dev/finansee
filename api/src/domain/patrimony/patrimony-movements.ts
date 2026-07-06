@@ -14,9 +14,12 @@ export type ReserveEvolutionPoint = {
   data: string;
   mes: string;
   saldo: number;
+  label?: string;
+  variacao?: number;
 };
 
 const monthFormatter = new Intl.DateTimeFormat("pt-BR", { month: "short", year: "2-digit" });
+const dayFormatter = new Intl.DateTimeFormat("pt-BR", { day: "2-digit", month: "short" });
 
 export function movementDelta(tipo: TipoMovimentoPatrimonio, valor: number) {
   return tipo === "RETIRADA" ? -valor : valor;
@@ -145,7 +148,8 @@ export async function deletePatrimonyMovement(userId: string, movementId: string
 
 export async function getReserveEvolution(userId: string, months = 12) {
   const now = new Date();
-  const firstMonth = new Date(now.getFullYear(), now.getMonth() - (months - 1), 1);
+  const periodStart = startOfDay(new Date(now.getFullYear(), now.getMonth() - months, 1));
+  const today = startOfDay(now);
   const lastMonthEnd = endOfMonth(now);
 
   const movements = await prisma.movimentoPatrimonial.findMany({
@@ -158,126 +162,55 @@ export async function getReserveEvolution(userId: string, months = 12) {
   });
 
   let running = 0;
-  let movementIndex = 0;
   const points: ReserveEvolutionPoint[] = [];
+  const movementsInPeriod: typeof movements = [];
 
-  for (let offset = 0; offset < months; offset += 1) {
-    const monthStart = new Date(firstMonth.getFullYear(), firstMonth.getMonth() + offset, 1);
-    const monthEnd = endOfMonth(monthStart);
-
-    while (movementIndex < movements.length && movements[movementIndex].data <= monthEnd) {
-      const movement = movements[movementIndex];
+  for (const movement of movements) {
+    const movementDate = startOfDay(movement.data);
+    if (movementDate < periodStart) {
       running += movementDelta(movement.tipo, moneyAmount(movement.valor));
-      movementIndex += 1;
+      continue;
     }
 
+    movementsInPeriod.push(movement);
+  }
+
+  points.push({
+    data: periodStart.toISOString(),
+    mes: monthFormatter.format(periodStart),
+    saldo: running,
+    label: "Início do período",
+  });
+
+  for (const movement of movementsInPeriod) {
+    const delta = movementDelta(movement.tipo, moneyAmount(movement.valor));
+    running += delta;
+    const movementDate = startOfDay(movement.data);
+
     points.push({
-      data: monthStart.toISOString(),
-      mes: monthFormatter.format(monthStart),
+      data: movementDate.toISOString(),
+      mes: dayFormatter.format(movementDate),
       saldo: running,
+      label: movement.descricao,
+      variacao: delta,
     });
   }
 
   const saldoAtual = await getPatrimonyBalance(userId, "RESERVA_EMERGENCIA");
+  const lastPoint = points.at(-1);
+  const lastPointDate = lastPoint ? startOfDay(new Date(lastPoint.data)) : null;
+
+  if (!lastPointDate || lastPointDate.getTime() !== today.getTime() || lastPoint.saldo !== saldoAtual) {
+    points.push({
+      data: today.toISOString(),
+      mes: dayFormatter.format(today),
+      saldo: saldoAtual,
+      label: "Hoje",
+    });
+  }
 
   return {
     saldoAtual,
     pontos: points,
   };
-}
-
-export async function getLegacyReserveMigrationStatus(userId: string) {
-  const positions = await prisma.posicaoPatrimonial.findMany({
-    where: {
-      usuarioId: userId,
-      tipo: "RESERVA_EMERGENCIA",
-      valor: { gt: 0 },
-    },
-    orderBy: { descricao: "asc" },
-  });
-
-  if (!positions.length) {
-    return { pending: [] as Array<{ id: string; descricao: string; valor: number }> };
-  }
-
-  const migratedIds = new Set(
-    (
-      await prisma.movimentoPatrimonial.findMany({
-        where: {
-          usuarioId: userId,
-          escopo: "RESERVA_EMERGENCIA",
-          tipo: "AJUSTE_INICIAL",
-          posicaoPatrimonialId: { not: null },
-        },
-        select: { posicaoPatrimonialId: true },
-      })
-    )
-      .map((movement) => movement.posicaoPatrimonialId)
-      .filter((id): id is string => Boolean(id))
-  );
-
-  return {
-    pending: positions
-      .filter((position) => !migratedIds.has(position.id))
-      .map((position) => ({
-        id: position.id,
-        descricao: position.descricao,
-        valor: position.valor,
-      })),
-  };
-}
-
-export async function migrateLegacyReservePositions(
-  userId: string,
-  items: Array<{ posicaoId: string; data: Date }>
-) {
-  const migrated = [];
-
-  for (const item of items) {
-    const position = await prisma.posicaoPatrimonial.findFirst({
-      where: {
-        id: item.posicaoId,
-        usuarioId: userId,
-        tipo: "RESERVA_EMERGENCIA",
-        valor: { gt: 0 },
-      },
-    });
-
-    if (!position) {
-      continue;
-    }
-
-    const existing = await prisma.movimentoPatrimonial.findFirst({
-      where: {
-        usuarioId: userId,
-        posicaoPatrimonialId: position.id,
-        tipo: "AJUSTE_INICIAL",
-      },
-    });
-
-    if (existing) {
-      continue;
-    }
-
-    const movement = await prisma.movimentoPatrimonial.create({
-      data: {
-        usuarioId: userId,
-        escopo: "RESERVA_EMERGENCIA",
-        tipo: "AJUSTE_INICIAL",
-        valor: toMoneyDecimal(position.valor),
-        data: startOfDay(item.data),
-        descricao: position.descricao,
-        posicaoPatrimonialId: position.id,
-      },
-    });
-
-    await prisma.posicaoPatrimonial.update({
-      where: { id: position.id },
-      data: { valor: 0 },
-    });
-
-    migrated.push(movement);
-  }
-
-  return migrated;
 }

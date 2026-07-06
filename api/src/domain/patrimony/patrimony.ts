@@ -8,6 +8,12 @@ export type PatrimonyTotals = {
   totalPatrimonio: number;
 };
 
+export type InvestmentPositionSummary = {
+  id: string;
+  descricao: string;
+  valor: number;
+};
+
 export async function getPatrimonyTotals(userId: string): Promise<PatrimonyTotals> {
   const [reservaEmergencia, groupedInvestments] = await Promise.all([
     getPatrimonyBalance(userId, "RESERVA_EMERGENCIA"),
@@ -28,4 +34,18 @@ export async function getPatrimonyTotals(userId: string): Promise<PatrimonyTotal
     outrosInvestimentos,
     totalPatrimonio: reservaEmergencia + outrosInvestimentos,
   };
+}
+
+export async function listInvestmentPositions(userId: string): Promise<InvestmentPositionSummary[]> {
+  const rows = await prisma.posicaoPatrimonial.findMany({
+    where: { usuarioId: userId, tipo: "OUTRO_INVESTIMENTO" },
+    select: { id: true, descricao: true, valor: true },
+    orderBy: [{ valor: "desc" }, { descricao: "asc" }],
+  });
+
+  return rows.map((row) => ({
+    id: row.id,
+    descricao: row.descricao,
+    valor: moneyAmount(row.valor),
+  }));
 }

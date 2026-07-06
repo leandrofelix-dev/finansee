@@ -5,7 +5,6 @@ import {
   getPatrimonyBalance,
   getReserveEvolution,
   movementDelta,
-  migrateLegacyReservePositions,
 } from "../../src/domain/patrimony/patrimony-movements.js";
 
 const prismaMock = vi.hoisted(() => ({
@@ -15,11 +14,6 @@ const prismaMock = vi.hoisted(() => ({
     create: vi.fn(),
     update: vi.fn(),
     delete: vi.fn(),
-  },
-  posicaoPatrimonial: {
-    findMany: vi.fn(),
-    findFirst: vi.fn(),
-    update: vi.fn(),
   },
 }));
 
@@ -65,47 +59,27 @@ describe("patrimony movements", () => {
     ).rejects.toThrow("negativo");
   });
 
-  it("builds monthly evolution points", async () => {
+  it("builds evolution points per movement", async () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date(2026, 6, 6, 12, 0, 0));
+
     prismaMock.movimentoPatrimonial.findMany
       .mockResolvedValueOnce([
-        { tipo: "APORTE", valor: 1000, data: new Date("2026-05-15") },
-        { tipo: "APORTE", valor: 500, data: new Date("2026-06-10") },
+        { tipo: "APORTE", valor: 1000, data: new Date("2026-05-15"), descricao: "Salário" },
+        { tipo: "APORTE", valor: 500, data: new Date("2026-06-10"), descricao: "Extra" },
       ])
       .mockResolvedValueOnce([
-        { tipo: "APORTE", valor: 1000, data: new Date("2026-05-15") },
-        { tipo: "APORTE", valor: 500, data: new Date("2026-06-10") },
+        { tipo: "APORTE", valor: 1000, data: new Date("2026-05-15"), descricao: "Salário" },
+        { tipo: "APORTE", valor: 500, data: new Date("2026-06-10"), descricao: "Extra" },
       ]);
 
-    const result = await getReserveEvolution("user-1", 3);
+    const result = await getReserveEvolution("user-1", 12);
 
-    expect(result.pontos).toHaveLength(3);
+    expect(result.pontos[0]?.mes).toMatch(/jul\.? de 25/i);
+    expect(result.pontos.some((point) => point.label === "Salário" && point.saldo === 1000)).toBe(true);
+    expect(result.pontos.some((point) => point.label === "Extra" && point.saldo === 1500)).toBe(true);
     expect(result.saldoAtual).toBe(1500);
-  });
 
-  it("migrates legacy reserve position into movement", async () => {
-    prismaMock.posicaoPatrimonial.findFirst.mockResolvedValue({
-      id: "pos-1",
-      descricao: "Nubank",
-      valor: 3000,
-      tipo: "RESERVA_EMERGENCIA",
-    });
-    prismaMock.movimentoPatrimonial.findFirst.mockResolvedValue(null);
-    prismaMock.movimentoPatrimonial.create.mockResolvedValue({ id: "mov-1" });
-    prismaMock.posicaoPatrimonial.update.mockResolvedValue({ id: "pos-1", valor: 0 });
-
-    const migrated = await migrateLegacyReservePositions("user-1", [
-      { posicaoId: "pos-1", data: new Date("2026-01-15") },
-    ]);
-
-    expect(migrated).toHaveLength(1);
-    expect(prismaMock.movimentoPatrimonial.create).toHaveBeenCalledWith(
-      expect.objectContaining({
-        data: expect.objectContaining({
-          tipo: "AJUSTE_INICIAL",
-          valor: expect.anything(),
-          posicaoPatrimonialId: "pos-1",
-        }),
-      })
-    );
+    vi.useRealTimers();
   });
 });

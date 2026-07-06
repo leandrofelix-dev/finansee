@@ -169,8 +169,6 @@ function patrimonyLinksBase(): Record<string, ReturnType<typeof link>> {
     create: link(collection, "POST"),
     movements: link(apiPath("/patrimony/movements")),
     reserveEvolution: link(apiPath("/patrimony/reserve/evolution")),
-    migrationStatus: link(apiPath("/patrimony/migration-status")),
-    migrateLegacy: link(apiPath("/patrimony/migrate-legacy"), "POST"),
   };
 }
 
