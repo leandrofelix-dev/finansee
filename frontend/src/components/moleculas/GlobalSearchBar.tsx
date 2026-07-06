@@ -22,6 +22,11 @@ import {
 } from "@/lib/global-search";
 import { getCategoryIcon } from "@/lib/category-icons";
 import { formatMonthYear } from "@/lib/format";
+import {
+  MetaBadge,
+  SearchResultItemContent,
+  searchResultItemClassName,
+} from "@/components/moleculas/search-result-item";
 import { cn } from "@/lib/utils";
 import {
   CardTag,
@@ -44,7 +49,7 @@ import {
   WalletCards,
   type LucideIcon,
 } from "lucide-react";
-import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 
 type ApiSearchItem = {
@@ -186,25 +191,6 @@ function resolveTypeLabel(item: SearchItem) {
   return item.sublabel ?? "Resultado";
 }
 
-function MetaBadge({
-  children,
-  tone = "muted",
-}: {
-  children: ReactNode;
-  tone?: "success" | "warning" | "muted" | "danger";
-}) {
-  const toneClass =
-    tone === "success"
-      ? "badge-success"
-      : tone === "warning"
-        ? "badge-warning"
-        : tone === "danger"
-          ? "badge-danger"
-          : "";
-
-  return <span className={cn("badge", toneClass)}>{children}</span>;
-}
-
 function SearchResultOption({ item }: { item: SearchItem }) {
   const Icon = resolveSearchIcon(item);
   const typeLabel = resolveTypeLabel(item);
@@ -214,13 +200,11 @@ function SearchResultOption({ item }: { item: SearchItem }) {
     item.resource !== "cards";
 
   return (
-    <>
-      <span className="mt-0.5 flex size-8 shrink-0 items-center justify-center rounded-lg bg-[var(--finansee-surface)] text-muted-foreground">
-        <Icon aria-hidden size={16} />
-      </span>
-      <span className="grid min-w-0 flex-1 gap-1.5">
-        <span className="truncate font-medium">{item.label}</span>
-        <span className="flex flex-wrap items-center gap-1.5">
+    <SearchResultItemContent
+      icon={Icon}
+      title={item.label}
+      meta={
+        <>
           <MetaBadge>{typeLabel}</MetaBadge>
 
           {item.resource === "categories" && item.meta?.category ? (
@@ -260,9 +244,9 @@ function SearchResultOption({ item }: { item: SearchItem }) {
               {item.meta.debtPaid ? "Paga" : "Pendente"}
             </MetaBadge>
           ) : null}
-        </span>
-      </span>
-    </>
+        </>
+      }
+    />
   );
 }
 
@@ -480,12 +464,7 @@ export function GlobalSearchBar() {
                   <button
                     key={item.id}
                     aria-selected={index === activeIndex}
-                    className={cn(
-                      "flex w-full items-start gap-3 rounded-lg px-3 py-2.5 text-left text-sm transition-colors",
-                      index === activeIndex
-                        ? "bg-[var(--finansee-surface-elevated)] text-foreground"
-                        : "text-foreground hover:bg-[var(--finansee-surface-elevated)]"
-                    )}
+                    className={searchResultItemClassName(index === activeIndex)}
                     role="option"
                     type="button"
                     onMouseEnter={() => setActiveIndex(index)}

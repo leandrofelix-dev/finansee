@@ -105,6 +105,7 @@ export type Movimentacao = {
   categoria?: Categoria | null;
   cartaoId?: string | null;
   cartao?: Cartao | null;
+  compraParceladaId?: string | null;
 };
 
 /** @deprecated Use Movimentacao */
@@ -183,10 +184,16 @@ export type Advice = {
   totais: {
     rendaDisponivel: number;
     rendaAteHoje: number;
+    rendasRestantes: number;
     fixosProjetados: number;
+    fixosPagos: number;
+    fixosRestantes: number;
     parcelamentosProjetados: number;
+    parcelamentoRestante: number;
     dividasProjetadas: number;
+    faturasProjetadas: number;
     saidasAteHoje: number;
+    saidasPeriodo: number;
     saldoAtual: number;
     saldoFimMes: number;
     disponivelDiversos?: number;

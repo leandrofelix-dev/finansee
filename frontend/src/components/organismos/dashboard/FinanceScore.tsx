@@ -6,21 +6,34 @@ type FinanceScoreProps = {
   hint: string;
 };
 
+export function FinanceScoreContent({ score, label, hint }: FinanceScoreProps) {
+  const clampedScore = Math.max(0, Math.min(100, score));
+
+  return (
+    <div className="grid gap-3">
+      <div>
+        <div className="text-sm font-medium text-muted-foreground">Qualidade financeira</div>
+        <div className="finansee-gradient-text mt-1 text-base font-bold tracking-tight">{label}</div>
+      </div>
+      <div
+        aria-hidden
+        className="h-2 overflow-hidden rounded-full bg-[var(--finansee-surface-elevated)] ring-1 ring-[color-mix(in_srgb,var(--finansee-border)_82%,var(--finansee-muted)_18%)]"
+      >
+        <div
+          className="h-full rounded-full bg-[image:var(--finansee-gradient)]"
+          style={{ width: `${clampedScore}%` }}
+        />
+      </div>
+      <div className="text-sm text-muted-foreground">{hint}</div>
+    </div>
+  );
+}
+
 export function FinanceScore({ score, label, hint }: FinanceScoreProps) {
   return (
     <Card className="rounded-[var(--finansee-radius-lg)]">
-      <CardContent className="grid gap-3 p-5">
-        <div>
-          <div className="text-sm font-medium text-muted-foreground">Qualidade financeira</div>
-          <div className="finansee-gradient-text text-2xl font-bold tracking-tight">{label}</div>
-        </div>
-        <div className="h-2 overflow-hidden rounded-full bg-[var(--finansee-surface-elevated)]">
-          <div
-            className="h-full rounded-full bg-[image:var(--finansee-gradient)]"
-            style={{ width: `${score}%` }}
-          />
-        </div>
-        <div className="text-sm text-muted-foreground">{hint}</div>
+      <CardContent className="p-5">
+        <FinanceScoreContent hint={hint} label={label} score={score} />
       </CardContent>
     </Card>
   );

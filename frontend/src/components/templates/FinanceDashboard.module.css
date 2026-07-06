@@ -484,6 +484,31 @@
   font-variant-numeric: tabular-nums;
 }
 
+.incomesMonthTotal {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 12px;
+  border: 1px solid var(--finansee-border);
+  border-radius: var(--finansee-radius-lg);
+  background: color-mix(in srgb, var(--finansee-muted) 8%, var(--finansee-surface));
+  padding: 14px 16px;
+}
+
+.incomesMonthTotalLabel {
+  color: var(--finansee-muted);
+  font-size: 0.88rem;
+  font-weight: 600;
+}
+
+.incomesMonthTotalValue {
+  font-size: 1.1rem;
+  font-weight: 800;
+  letter-spacing: -0.03em;
+  font-variant-numeric: tabular-nums;
+}
+
 
 .installmentsToolbar {
   display: flex;

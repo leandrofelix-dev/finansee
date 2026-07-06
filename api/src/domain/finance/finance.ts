@@ -19,7 +19,18 @@ import {
   fixedExpenseOccursOnDayInPeriod,
   fixedExpenseAmount as fixedExpenseEffectiveAmount,
 } from "./finance-period-helpers.js";
-import { getFinancialPeriodRange, getMonthRange, getPeriodPaymentKey, isInRange, startOfDay, type DateRange } from "./financial-period.js";
+import {
+  calendarDateOnOrBefore,
+  getFinancialPeriodRange,
+  getMonthRange,
+  getPeriodPaymentKey,
+  isCalendarDateInPeriod,
+  isCalendarDateOnOrBefore,
+  isInRange,
+  startOfDay,
+  todayForPeriodView,
+  type DateRange,
+} from "./financial-period.js";
 import { buildWorkflowSteps } from "./workflow.js";
 
 export { startOfDay, getMonthRange, getFinancialPeriodRange } from "./financial-period.js";
@@ -145,7 +156,8 @@ function nonInstallmentOutflowToDate(transactions: TransactionRecord[], today: D
       (transaction) =>
         transaction.tipo === "SAIDA" &&
         !transaction.compraParceladaId &&
-        transaction.data <= today
+        !transaction.cartaoId &&
+        isCalendarDateOnOrBefore(transaction.data, today)
     )
     .reduce((sum, transaction) => sum + moneyAmount(transaction.valor), 0);
 }
@@ -296,7 +308,7 @@ function incomeOccurrenceDatesForMonth(income: IncomeRecord, month: MonthRange) 
   }
 
   return recurringOccurrenceDatesForMonth(income, month).filter(
-    (date) => !income.dataFim || date <= startOfDay(income.dataFim)
+    (date) => !income.dataFim || calendarDateOnOrBefore(date, income.dataFim)
   );
 }
 
@@ -329,7 +341,7 @@ function fixedExpenseOccurrenceDatesForMonth(expense: FixedExpenseRecord, month:
       data: expense.dataInicio,
     },
     month
-  ).filter((date) => (!expense.dataFim || date <= expense.dataFim));
+  ).filter((date) => !expense.dataFim || calendarDateOnOrBefore(date, expense.dataFim));
 }
 
 function fixedExpenseAmount(expense: FixedExpenseRecord) {
@@ -364,11 +376,12 @@ function fixedExpenseOccursOnDay(expense: FixedExpenseRecord, day: Date) {
 }
 
 export async function getFinancialSnapshot(userId: string, referenceDate = new Date()) {
-  const today = startOfDay(referenceDate);
+  const realToday = startOfDay(new Date());
   const { period, label: periodLabel, paymentKey, startDay } = await getUserFinancialPeriod(userId, referenceDate);
+  const today = todayForPeriodView(period, realToday);
   const month = period;
 
-  const [incomes, fixedExpenses, installments, transactions, categories, allInvoices, debts] =
+  const [incomes, fixedExpenses, installments, rawTransactions, categories, allInvoices, debts] =
     await Promise.all([
       prisma.entrada.findMany({
         where: {
@@ -408,7 +421,21 @@ export async function getFinancialSnapshot(userId: string, referenceDate = new D
         orderBy: { dataInicio: "asc" },
       }),
       prisma.movimentacao.findMany({
-        where: { usuarioId: userId, data: { gte: period.start, lte: period.end } },
+        where: {
+          usuarioId: userId,
+          data: {
+            gte: new Date(period.start.getFullYear(), period.start.getMonth(), period.start.getDate() - 1),
+            lte: new Date(
+              period.end.getFullYear(),
+              period.end.getMonth(),
+              period.end.getDate() + 1,
+              23,
+              59,
+              59,
+              999
+            ),
+          },
+        },
         include: { categoria: true, cartao: true },
         orderBy: { data: "desc" },
       }),
@@ -431,6 +458,10 @@ export async function getFinancialSnapshot(userId: string, referenceDate = new D
         orderBy: { data: "asc" },
       }),
     ]);
+
+  const transactions = rawTransactions.filter((transaction) =>
+    isCalendarDateInPeriod(transaction.data, period)
+  );
 
   const invoices = allInvoices.filter((invoice) => invoiceIsDueInPeriod(invoice, period));
 
@@ -470,14 +501,15 @@ export async function getFinancialSnapshot(userId: string, referenceDate = new D
     }))
     .filter(
       (installment) =>
-        installment.formaPagamento !== "CARTAO" &&
+        installment.formaPagamento !== "CARTAO" && // cartão entra nas faturas, não aqui
         installment.installmentNumber >= installment.parcelaInicial &&
         installment.installmentNumber <= installment.quantidadeParcelas
     );
-  const installmentProjected = periodInstallments.reduce(
+  const cashInstallmentProjected = periodInstallments.reduce(
     (sum, installment) => sum + moneyAmount(installment.valorParcela),
     0
   );
+  const installmentProjected = cashInstallmentProjected;
   const monthlyDebts = debts.filter((debt) => {
     if (!debt.recorrente) {
       return debt.data >= period.start && debt.data <= period.end;
@@ -487,7 +519,10 @@ export async function getFinancialSnapshot(userId: string, referenceDate = new D
   });
   const debtProjected = monthlyDebts.reduce((sum, debt) => sum + moneyAmount(debt.valor), 0);
   const outflowToDate = transactions
-    .filter((transaction) => transaction.tipo === "SAIDA" && transaction.data <= today)
+    .filter(
+      (transaction) =>
+        transaction.tipo === "SAIDA" && isCalendarDateOnOrBefore(transaction.data, today)
+    )
     .reduce((sum, transaction) => sum + moneyAmount(transaction.valor), 0);
   const outflowsToDate = computeOutflowsToDate({
     outflowToDate,
@@ -501,7 +536,10 @@ export async function getFinancialSnapshot(userId: string, referenceDate = new D
     .filter((transaction) => transaction.tipo === "ENTRADA")
     .reduce((sum, transaction) => sum + moneyAmount(transaction.valor), 0);
   const inflowTransactionsToDate = transactions
-    .filter((transaction) => transaction.tipo === "ENTRADA" && transaction.data <= today)
+    .filter(
+      (transaction) =>
+        transaction.tipo === "ENTRADA" && isCalendarDateOnOrBefore(transaction.data, today)
+    )
     .reduce((sum, transaction) => sum + moneyAmount(transaction.valor), 0);
   const inflowTransactionsRemaining = Math.max(0, inflowTransactions - inflowTransactionsToDate);
 
@@ -515,6 +553,21 @@ export async function getFinancialSnapshot(userId: string, referenceDate = new D
   ).length;
 
   const miscSpentToDate = nonInstallmentOutflowToDate(transactions, today);
+  const miscOutflowInPeriod = transactions
+    .filter(
+      (transaction) =>
+        transaction.tipo === "SAIDA" &&
+        !transaction.compraParceladaId &&
+        !transaction.cartaoId
+    )
+    .reduce((sum, transaction) => sum + moneyAmount(transaction.valor), 0);
+  const miscFutureInPeriod = Math.max(0, miscOutflowInPeriod - miscSpentToDate);
+  const periodOutflows =
+    fixedProjected +
+    cashInstallmentProjected +
+    debtProjected +
+    invoiceProjected +
+    miscOutflowInPeriod;
   const availableForMisc = Math.max(
     0,
     spendableIncome - fixedProjected - invoiceEffectiveTotal - miscSpentToDate
@@ -569,7 +622,8 @@ export async function getFinancialSnapshot(userId: string, referenceDate = new D
     fixedRemaining -
     remainingInstallment -
     debtProjected -
-    invoiceProjected;
+    invoiceProjected -
+    miscFutureInPeriod;
 
   const workflowSteps = buildWorkflowSteps({
     incomeToDate: incomeToDate + inflowTransactionsToDate,
@@ -607,6 +661,7 @@ export async function getFinancialSnapshot(userId: string, referenceDate = new D
     availableForMisc,
     miscDailyAllowance,
     miscSpentToDate,
+    periodOutflows,
     workflowSteps,
     balanceNow,
     projectedMonthEnd,

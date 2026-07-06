@@ -75,6 +75,11 @@ describe("transactions routes", () => {
 
     expect(response.status).toBe(201);
     expect(response.body.data.descricao).toBe("Mercado");
+    const createCall = prismaMock.movimentacao.create.mock.calls[0]?.[0];
+    expect(createCall?.data.data.getFullYear()).toBe(2026);
+    expect(createCall?.data.data.getMonth()).toBe(5);
+    expect(createCall?.data.data.getDate()).toBe(15);
+    expect(createCall?.data.data.getHours()).toBe(12);
   });
 
   it("POST / rejects installment link", async () => {

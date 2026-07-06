@@ -1,8 +1,8 @@
-import { parseLocalDate } from "@/lib/form-dates";
+import { parsePeriodBoundaryDate } from "@/lib/form-dates";
 
 export function getFinancialPeriodPaymentKey(period?: { inicio: string } | null) {
   if (period?.inicio) {
-    const start = parseLocalDate(period.inicio);
+    const start = parsePeriodBoundaryDate(period.inicio);
     if (start) {
       return { mes: start.getMonth() + 1, ano: start.getFullYear() };
     }

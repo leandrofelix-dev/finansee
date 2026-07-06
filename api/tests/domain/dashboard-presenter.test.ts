@@ -11,6 +11,8 @@ describe("presentDashboard", () => {
     spendableIncome: 8000,
     incomeToDate: 8000,
     fixedProjected: 2000,
+    fixedPaid: 2000,
+    fixedRemaining: 0,
     installmentProjected: 500,
     remainingInstallment: 300,
     debtProjected: 0,
@@ -22,6 +24,7 @@ describe("presentDashboard", () => {
     availableForMisc: 1500,
     miscDailyAllowance: 100,
     miscSpentToDate: 200,
+    periodOutflows: 4300,
     healthyDailySpend: 80,
     workflowSteps: [
       { id: "income", label: "Receita do período", done: true, hint: "Receita registrada", amount: 8000 },
@@ -55,7 +58,13 @@ describe("presentDashboard", () => {
     });
 
     expect(result.periodo.rotulo).toBe("Jun/2026");
+    expect(result.periodo.inicio).toBe("2026-05-31");
+    expect(result.periodo.fim).toBe("2026-06-29");
     expect(result.totais.rendaDisponivel).toBe(8000);
+    expect(result.totais.saidasPeriodo).toBe(4300);
+    expect(result.totais.rendasRestantes).toBe(-1200);
+    expect(result.totais.fixosPagos).toBe(2000);
+    expect(result.totais.faturasProjetadas).toBe(1500);
     expect(result.totais.totalPatrimonio).toBe(15000);
     expect(result.alocacoesCategorias[0].nome).toBe("Alimentação");
     expect(result.passosFluxo[0].rotulo).toBe("Receita do período");

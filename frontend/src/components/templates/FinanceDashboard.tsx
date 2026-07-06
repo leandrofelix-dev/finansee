@@ -10,6 +10,7 @@ import {
 } from "lucide-react";
 import { Button } from "@/components/atoms/Button";
 import { BalanceHero } from "@/components/organismos/dashboard/BalanceHero";
+import { FinancialPeriodNavigator } from "@/components/organismos/dashboard/FinancialPeriodNavigator";
 import { computeFinanceScore } from "@/components/organismos/dashboard/FinanceScore";
 import { MetricCards } from "@/components/organismos/dashboard/MetricCards";
 import { dismissToast, notify } from "@/components/organismos/AppToast";
@@ -87,7 +88,14 @@ import {
   filtersAreActive,
   type ResourceFilters,
 } from "@/lib/collection-filters";
-import { incomeHasUpcomingReceipt, buildIncomeInstallments, incomeIsInstallmentPlan, compareIncomesByRecurrenceType, incomeInstallmentPlanTotal, incomeInstallmentRemainingTotal } from "@/lib/income-receipts";
+import {
+  incomeHasUpcomingReceipt,
+  buildIncomeInstallments,
+  incomeIsInstallmentPlan,
+  compareIncomesByRecurrenceType,
+  incomeInstallmentPlanTotal,
+  incomeInstallmentRemainingTotal,
+} from "@/lib/income-receipts";
 import type {
   Card,
   Category,
@@ -117,6 +125,7 @@ import {
   itemCrudLinks,
 } from "@/lib/hateoas-helpers";
 import { getFinancialPeriodPaymentKey } from "@/lib/financial-period-payment";
+import { dashboardReferenceDateForOffset } from "@/lib/financial-period-navigation";
 import { hrefForTab } from "@/lib/navigation";
 import {
   clearGlobalSearchParams,
@@ -179,15 +188,6 @@ export function FinanceDashboard({ initialTab = "overview" }: { initialTab?: Tab
   const [searchParams, setSearchParams] = useSearchParams();
   const navigation = useDashboardNavigation();
   const { links: meLinks, reload: reloadDiscovery } = useApiDiscovery();
-  const {
-    appliedFilters,
-    collectionLinks,
-    data,
-    filteringResource,
-    loadData,
-    loadResource,
-    loading,
-  } = useDashboardData(meLinks);
   const [activeTab, setActiveTab] = useState<Tab>(() => visibleTabFor(initialTab));
   const [editing, setEditing] = useState<Editing>(null);
   const [creating, setCreating] = useState<CrudResource | null>(null);
@@ -199,7 +199,31 @@ export function FinanceDashboard({ initialTab = "overview" }: { initialTab?: Tab
     return new Date(today.getFullYear(), today.getMonth(), 1);
   });
   const [highlightedInvoiceId, setHighlightedInvoiceId] = useState<string | null>(null);
+  const [periodOffset, setPeriodOffset] = useState(0);
+  const [anchorPeriodStart, setAnchorPeriodStart] = useState<string | null>(null);
   const previousGlobalQueryRef = useRef<string | null>(null);
+
+  const dashboardReferenceDate = useMemo(
+    () => dashboardReferenceDateForOffset(periodOffset, anchorPeriodStart),
+    [anchorPeriodStart, periodOffset]
+  );
+
+  const {
+    adviceLoading,
+    appliedFilters,
+    collectionLinks,
+    data,
+    filteringResource,
+    loadData,
+    loadResource,
+    loading,
+  } = useDashboardData(meLinks, dashboardReferenceDate);
+
+  useEffect(() => {
+    if (!anchorPeriodStart && data.advice?.periodo?.inicio && periodOffset === 0) {
+      setAnchorPeriodStart(data.advice.periodo.inicio);
+    }
+  }, [anchorPeriodStart, data.advice?.periodo?.inicio, periodOffset]);
 
   const navigateToTab = useCallback((tab: Tab) => {
     const visibleTab = visibleTabFor(tab);
@@ -813,6 +837,14 @@ export function FinanceDashboard({ initialTab = "overview" }: { initialTab?: Tab
     [data.fixedExpenses]
   );
 
+  const incomesPeriodSummary = useMemo(
+    () => ({
+      periodLabel: data.advice?.periodo?.rotulo ?? "atual",
+      total: data.advice?.totais.rendaDisponivel ?? 0,
+    }),
+    [data.advice?.periodo?.rotulo, data.advice?.totais.rendaDisponivel]
+  );
+
   function renderForm(resource: CrudResource) {
     const formEditing = editing?.resource === resource ? editing.item : null;
     const onCancel = closeForm;
@@ -887,21 +919,36 @@ export function FinanceDashboard({ initialTab = "overview" }: { initialTab?: Tab
   return (
     <div className={styles.page}>
       <>
+      {(activeTab === "overview" || activeTab === "incomes") && data.advice?.periodo ? (
+        <FinancialPeriodNavigator
+          isCurrentPeriod={periodOffset === 0}
+          loading={adviceLoading}
+          onNext={() => setPeriodOffset((current) => current + 1)}
+          onPrevious={() => setPeriodOffset((current) => current - 1)}
+          onReset={() => setPeriodOffset(0)}
+          periodLabel={data.advice.periodo.rotulo}
+        />
+      ) : null}
+
       {activeTab === "overview" && totals ? (
         <section className={dashboardStyles.topRow}>
           <BalanceHero
-            balance={totals.saldoAtual}
-            onDeposit={() => navigateToTab("incomes")}
-            onSend={() => navigateToTab("transactions")}
             otherInvestmentsAmount={totals.outrosInvestimentos ?? 0}
-            projectedMonthEnd={totals.saldoFimMes}
             reserveAmount={totals.reservaEmergencia ?? 0}
           />
           <MetricCards
-            expense={totals.saidasAteHoje}
+            debts={data.debts}
+            expense={totals.saidasPeriodo}
             financeScore={financeScore}
-            income={totals.rendaAteHoje}
+            fixedExpenses={data.fixedExpenses}
+            income={totals.rendaDisponivel}
+            incomes={data.incomes}
+            installments={data.installments}
+            invoices={data.invoices}
+            period={data.advice?.periodo}
+            periodLabel={data.advice?.periodo?.rotulo ?? "atual"}
             projected={totals.saldoFimMes}
+            transactions={data.transactions}
           />
         </section>
       ) : null}
@@ -1017,6 +1064,7 @@ export function FinanceDashboard({ initialTab = "overview" }: { initialTab?: Tab
           }
           title="Entradas"
         >
+          <IncomesTotalBar periodLabel={incomesPeriodSummary.periodLabel} total={incomesPeriodSummary.total} />
           <IncomesTable
             collectionLinks={collectionLinks.incomes}
             emptyMessage={
@@ -1614,6 +1662,15 @@ function IncomeInstallmentGroup({
         </>
       ) : null}
     </>
+  );
+}
+
+function IncomesTotalBar({ periodLabel, total }: { periodLabel: string; total: number }) {
+  return (
+    <div className={styles.incomesMonthTotal}>
+      <span className={styles.incomesMonthTotalLabel}>Total a receber no período {periodLabel}</span>
+      <strong className={cn(styles.incomesMonthTotalValue, "amount-positive")}>{formatCurrency(total)}</strong>
+    </div>
   );
 }
 

@@ -9,10 +9,11 @@ export function readGlobalSearchParams(searchParams: URLSearchParams) {
 }
 
 export function buildGlobalSearchUrl(href: string, label: string, recordId: string) {
-  const params = new URLSearchParams();
+  const [pathname, existingSearch = ""] = href.split("?");
+  const params = new URLSearchParams(existingSearch);
   params.set(GLOBAL_SEARCH_QUERY_KEY, label);
   params.set(GLOBAL_SEARCH_ID_KEY, recordId);
-  return `${href}?${params.toString()}`;
+  return `${pathname}?${params.toString()}`;
 }
 
 export function clearGlobalSearchParams(searchParams: URLSearchParams) {

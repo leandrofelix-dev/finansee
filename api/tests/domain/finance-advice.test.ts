@@ -9,9 +9,11 @@ import {
   fixedExpenseIsPaidForPeriod,
   incomeAmountForPeriod,
   invoiceEffectiveTotalForPeriod,
+  invoiceIsDueInPeriod,
   invoiceRemainingForPeriod,
 } from "../../src/domain/finance/finance-period-helpers.js";
-import { getFinancialPeriodRange } from "../../src/domain/finance/financial-period.js";
+import { getFinancialPeriodRange, isCalendarDateInPeriod } from "../../src/domain/finance/financial-period.js";
+import { installmentNumberForMonth } from "../../src/domain/finance/finance.js";
 
 describe("installmentNumberForMonth", () => {
   it("computes current installment from purchase month", () => {
@@ -46,6 +48,26 @@ describe("finance period helpers", () => {
     );
 
     expect(amount).toBe(8000);
+  });
+
+  it("counts recurring income on its dataFim day", () => {
+    const julAugPeriod = getFinancialPeriodRange(12, new Date(2026, 6, 20));
+
+    const amount = incomeAmountForPeriod(
+      {
+        valor: 650,
+        recorrente: true,
+        tipoRecorrencia: "MENSAL",
+        diaRecorrencia: 24,
+        mesRecorrencia: null,
+        quantidadeRecorrencias: 2,
+        data: new Date(2026, 5, 24, 12, 0, 0, 0),
+        dataFim: new Date(2026, 6, 24, 0, 0, 0, 0),
+      },
+      julAugPeriod
+    );
+
+    expect(amount).toBe(650);
   });
 
   it("uses fixed expense payment status for period totals", () => {
@@ -99,5 +121,71 @@ describe("finance period helpers", () => {
     ];
 
     expect(invoiceRemainingForPeriod(invoices, [], period)).toBe(0);
+  });
+
+  it("includes only the invoice for the period payment month (mes/ano), not every calendar month touched", () => {
+    const periodEndingBeforeDueDay = getFinancialPeriodRange(12, new Date(2026, 6, 5));
+    const juneInvoice = {
+      cartaoId: "card-1",
+      valorReal: 500,
+      valorEsperado: 500,
+      valorRealManual: false,
+      status: "ABERTA",
+      mes: 6,
+      ano: 2026,
+      cartao: { diaVencimento: 17 },
+    };
+
+    expect(invoiceIsDueInPeriod(juneInvoice, periodEndingBeforeDueDay)).toBe(true);
+    expect(invoiceRemainingForPeriod([juneInvoice], [], periodEndingBeforeDueDay)).toBe(500);
+
+    const julyInvoice = { ...juneInvoice, mes: 7 };
+    expect(invoiceIsDueInPeriod(julyInvoice, periodEndingBeforeDueDay)).toBe(false);
+  });
+
+  it("counts only cash/PIX installments for period totals, not card installments", () => {
+    const period = getFinancialPeriodRange(12, new Date(2026, 6, 5));
+    const installments = [
+      {
+        formaPagamento: "CARTAO",
+        dataInicio: new Date(2026, 5, 12),
+        parcelaInicial: 1,
+        quantidadeParcelas: 12,
+        valorParcela: 500,
+      },
+      {
+        formaPagamento: "DINHEIRO",
+        dataInicio: new Date(2026, 5, 12),
+        parcelaInicial: 1,
+        quantidadeParcelas: 12,
+        valorParcela: 100,
+      },
+    ];
+
+    const cashInstallmentsInPeriod = installments
+      .map((installment) => ({
+        ...installment,
+        installmentNumber: installmentNumberForMonth(
+          installment.dataInicio,
+          installment.parcelaInicial,
+          period.start
+        ),
+      }))
+      .filter(
+        (installment) =>
+          installment.formaPagamento !== "CARTAO" &&
+          installment.installmentNumber >= installment.parcelaInicial &&
+          installment.installmentNumber <= installment.quantidadeParcelas
+      );
+
+    expect(cashInstallmentsInPeriod).toHaveLength(1);
+    expect(cashInstallmentsInPeriod[0]?.valorParcela).toBe(100);
+  });
+
+  it("includes misc transactions on calendar day even when stored at UTC midnight", () => {
+    const period = getFinancialPeriodRange(12, new Date(2026, 6, 20));
+    const transactionDate = new Date("2026-07-12T00:00:00.000Z");
+
+    expect(isCalendarDateInPeriod(transactionDate, period)).toBe(true);
   });
 });

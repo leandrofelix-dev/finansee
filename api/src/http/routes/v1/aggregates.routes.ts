@@ -15,23 +15,44 @@ import { AppError } from "../../middleware/error-handler.js";
 import { presentDashboard } from "../../presenters/dashboard.js";
 import { asyncHandler, serialize } from "../../utils/helpers.js";
 
+function parseReferenceDate(value: unknown) {
+  const raw = String(value ?? "").slice(0, 10);
+  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(raw);
+  if (!match) {
+    throw new AppError(400, "Invalid referenceDate");
+  }
+
+  const date = new Date(Number(match[1]), Number(match[2]) - 1, Number(match[3]), 12, 0, 0, 0);
+  if (Number.isNaN(date.getTime())) {
+    throw new AppError(400, "Invalid referenceDate");
+  }
+
+  return date;
+}
+
 export const aggregatesRouter = Router();
 
 aggregatesRouter.get(
   "/dashboard",
   requireAuth,
   asyncHandler(async (req, res) => {
+    const referenceDate = req.query.referenceDate ? parseReferenceDate(req.query.referenceDate) : new Date();
     const [snapshot, monthlyCashflow, patrimonyTotals] = await Promise.all([
-      getFinancialSnapshot(req.user!.id),
+      getFinancialSnapshot(req.user!.id, referenceDate),
       getMonthlyCashflow(req.user!.id),
       getPatrimonyTotals(req.user!.id),
     ]);
+
+    const referenceQuery =
+      req.query.referenceDate && typeof req.query.referenceDate === "string"
+        ? `?referenceDate=${encodeURIComponent(req.query.referenceDate.slice(0, 10))}`
+        : "";
 
     res.json(
       resourceResponse(
         serialize(presentDashboard(snapshot, monthlyCashflow, patrimonyTotals)),
         {
-          self: link(apiPath("/dashboard")),
+          self: link(apiPath(`/dashboard${referenceQuery}`)),
           calendar: link(apiPath("/calendar")),
           projections: link(apiPath("/projections")),
           me: link(apiPath("/me")),

@@ -52,7 +52,12 @@ vi.mock("../../src/infrastructure/prisma/client.js", () => ({
 }));
 
 vi.mock("../../src/domain/finance/index.js", () => ({
-  getFinancialSnapshot: vi.fn().mockImplementation(() => Promise.resolve(snapshotMock)),
+  getFinancialSnapshot: vi.fn().mockImplementation((_userId: string, referenceDate?: Date) =>
+    Promise.resolve({
+      ...snapshotMock,
+      periodLabel: referenceDate?.getMonth() === 6 ? "Jul/2026" : snapshotMock.periodLabel,
+    })
+  ),
   getMonthlyCashflow: vi.fn().mockResolvedValue([{ month: "2026-06", income: 8000, expense: 4000 }]),
   buildProjection,
   getCalendarMonth: vi.fn().mockResolvedValue({
@@ -90,6 +95,19 @@ describe("aggregates routes", () => {
     expect(response.status).toBe(200);
     expect(response.body.data.totais.rendaDisponivel).toBe(8000);
     expect(response.body.data.totais.totalPatrimonio).toBe(15000);
+  });
+
+  it("GET /dashboard accepts referenceDate query", async () => {
+    const response = await request(app).get("/api/v1/dashboard?referenceDate=2026-07-15");
+
+    expect(response.status).toBe(200);
+    expect(response.body.data.periodo.rotulo).toBe("Jul/2026");
+  });
+
+  it("GET /dashboard rejects invalid referenceDate", async () => {
+    const response = await request(app).get("/api/v1/dashboard?referenceDate=invalid");
+
+    expect(response.status).toBe(400);
   });
 
   it("GET /calendar returns calendar month", async () => {

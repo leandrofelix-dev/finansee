@@ -6,6 +6,7 @@ import { requireAuth } from "../../middleware/require-auth.js";
 import { AppError } from "../../middleware/error-handler.js";
 import { createMovimentacaoSchema, updateMovimentacaoSchema } from "../../schemas/movimentacao.schema.js";
 import { asyncHandler, optionalId, paramId, serialize, toBool } from "../../utils/helpers.js";
+import { parseBodyDate } from "../../utils/dates.js";
 import { parseBody } from "../../utils/validate.js";
 import { getQueryString, getQueryStringList, categoryIdFilter, textContains } from "../../utils/collection-filters.js";
 
@@ -78,7 +79,7 @@ transactionsRouter.post(
         usuarioId: req.user!.id,
         descricao,
         valor: Number.parseFloat(String(valor)),
-        data: new Date(data),
+        data: parseBodyDate(data),
         tipo: normalizeMovimentacaoTipo(tipo),
         categoriaId: optionalId(categoriaId),
         cartaoId: optionalId(cartaoId),
@@ -104,7 +105,7 @@ transactionsRouter.put(
       data: {
         descricao,
         valor: Number.parseFloat(String(valor)),
-        data: new Date(data),
+        data: parseBodyDate(data),
         tipo: normalizeMovimentacaoTipo(tipo),
         categoriaId: optionalId(categoriaId),
         cartaoId: optionalId(cartaoId),

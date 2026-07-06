@@ -1,8 +1,10 @@
 import { invoiceEffectiveAmount } from "../invoice/index.js";
 import { moneyAmount } from "../money.js";
 import {
+  calendarDateOnOrBefore,
   getFinancialPeriodRange,
   getMonthRange,
+  getPeriodPaymentKey,
   isInRange,
   startOfDay,
   type DateRange,
@@ -134,7 +136,7 @@ export function incomeAmountForPeriod(income: IncomeRecord, period: DateRange) {
   return (
     amount *
     recurringOccurrenceDatesForPeriod(income, period).filter(
-      (date) => !income.dataFim || date <= startOfDay(income.dataFim)
+      (date) => !income.dataFim || calendarDateOnOrBefore(date, income.dataFim)
     ).length
   );
 }
@@ -148,7 +150,8 @@ export function incomeAmountToDateForPeriod(income: IncomeRecord, period: DateRa
   return (
     amount *
     recurringOccurrenceDatesForPeriod(income, period).filter(
-      (date) => startOfDay(date) <= today && (!income.dataFim || date <= startOfDay(income.dataFim))
+      (date) =>
+        startOfDay(date) <= today && (!income.dataFim || calendarDateOnOrBefore(date, income.dataFim))
     ).length
   );
 }
@@ -176,7 +179,7 @@ export function fixedExpenseOccurrenceDatesForPeriod(expense: FixedExpenseRecord
       data: expense.dataInicio,
     },
     period
-  ).filter((date) => !expense.dataFim || date <= expense.dataFim);
+  ).filter((date) => !expense.dataFim || calendarDateOnOrBefore(date, expense.dataFim));
 }
 
 export function fixedExpenseAmount(expense: FixedExpenseRecord) {
@@ -234,8 +237,10 @@ export function invoiceDueDate(invoice: InvoiceRecord) {
   );
 }
 
+/** One fatura per período financeiro: mes/ano = mês de início do período (pagamento). */
 export function invoiceIsDueInPeriod(invoice: InvoiceRecord, period: DateRange) {
-  return isInRange(invoiceDueDate(invoice), period);
+  const { month, year } = getPeriodPaymentKey(period);
+  return invoice.mes === month && invoice.ano === year;
 }
 
 export function invoiceRemainingForPeriod(

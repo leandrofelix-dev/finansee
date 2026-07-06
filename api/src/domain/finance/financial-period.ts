@@ -60,6 +60,45 @@ export function startOfDay(date: Date) {
   return new Date(date.getFullYear(), date.getMonth(), date.getDate());
 }
 
+/** Normalizes instants that represent date-only values stored at UTC midnight. */
+export function calendarDateFromInstant(date: Date) {
+  if (
+    date.getUTCHours() === 0 &&
+    date.getUTCMinutes() === 0 &&
+    date.getUTCSeconds() === 0 &&
+    date.getUTCMilliseconds() === 0
+  ) {
+    return new Date(date.getUTCFullYear(), date.getUTCMonth(), date.getUTCDate());
+  }
+
+  return startOfDay(date);
+}
+
+/** Compares calendar days for period membership (ignores UTC offset on date-only values). */
+export function isCalendarDateInPeriod(date: Date, period: DateRange) {
+  const day = calendarDateFromInstant(date);
+  return day >= startOfDay(period.start) && day <= startOfDay(period.end);
+}
+
+export function isCalendarDateOnOrBefore(date: Date, boundary: Date) {
+  return calendarDateFromInstant(date) <= startOfDay(boundary);
+}
+
+/** @deprecated Use isCalendarDateOnOrBefore */
+export const calendarDateOnOrBefore = isCalendarDateOnOrBefore;
+
+/** Clamps the real clock to the viewed financial period for snapshot calculations. */
+export function todayForPeriodView(period: DateRange, realToday = new Date()) {
+  const day = startOfDay(realToday);
+  if (day < period.start) {
+    return startOfDay(period.start);
+  }
+  if (day > period.end) {
+    return startOfDay(period.end);
+  }
+  return day;
+}
+
 export function getMonthRange(date: Date): DateRange {
   return {
     start: new Date(date.getFullYear(), date.getMonth(), 1),

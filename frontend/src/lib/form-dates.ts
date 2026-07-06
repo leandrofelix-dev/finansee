@@ -36,6 +36,20 @@ export function parseLocalDate(value: string) {
   return new Date(year, month - 1, day);
 }
 
+/** Parses API period boundaries without turning `…T02:59Z` into the next calendar day. */
+export function parsePeriodBoundaryDate(value: string) {
+  if (/^\d{4}-\d{2}-\d{2}$/.test(value)) {
+    return parseLocalDate(value);
+  }
+
+  const instant = new Date(value);
+  if (Number.isNaN(instant.getTime())) {
+    return parseLocalDate(value);
+  }
+
+  return new Date(instant.getFullYear(), instant.getMonth(), instant.getDate());
+}
+
 export function toDateInputValueFromIso(value?: string | null) {
   if (!value) {
     return "";

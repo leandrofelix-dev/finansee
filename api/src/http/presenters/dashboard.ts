@@ -1,5 +1,5 @@
 import type { CategoryAllocation } from "../../domain/finance/index.js";
-import type { MonthlyCashflowPoint } from "../../domain/finance/finance.js";
+import { toDateKeyFromLocal, type MonthlyCashflowPoint } from "../../domain/finance/finance.js";
 import type { WorkflowStep } from "../../domain/finance/workflow.js";
 import type { PatrimonyTotals } from "../../domain/patrimony/patrimony.js";
 
@@ -12,6 +12,8 @@ type FinancialSnapshot = {
   spendableIncome: number;
   incomeToDate: number;
   fixedProjected: number;
+  fixedPaid: number;
+  fixedRemaining: number;
   installmentProjected: number;
   remainingInstallment: number;
   debtProjected: number;
@@ -23,6 +25,7 @@ type FinancialSnapshot = {
   availableForMisc: number;
   miscDailyAllowance: number;
   miscSpentToDate: number;
+  periodOutflows: number;
   healthyDailySpend: number;
   workflowSteps: WorkflowStep[];
   categoryAllocations: CategoryAllocation[];
@@ -78,8 +81,8 @@ export function presentDashboard(
       fim: snapshot.month.end.toISOString(),
     },
     periodo: {
-      inicio: snapshot.period.start.toISOString(),
-      fim: snapshot.period.end.toISOString(),
+      inicio: toDateKeyFromLocal(snapshot.period.start),
+      fim: toDateKeyFromLocal(snapshot.period.end),
       rotulo: snapshot.periodLabel,
       diaInicio: snapshot.financialPeriodStartDay,
     },
@@ -87,12 +90,22 @@ export function presentDashboard(
     totais: {
       rendaDisponivel: snapshot.spendableIncome,
       rendaAteHoje: snapshot.incomeToDate,
+      rendasRestantes:
+        snapshot.projectedMonthEnd -
+        snapshot.balanceNow +
+        snapshot.fixedRemaining +
+        snapshot.remainingInstallment +
+        snapshot.debtProjected +
+        snapshot.invoiceProjected,
       fixosProjetados: snapshot.fixedProjected,
+      fixosPagos: snapshot.fixedPaid,
+      fixosRestantes: snapshot.fixedRemaining,
       parcelamentosProjetados: snapshot.installmentProjected,
       parcelamentoRestante: snapshot.remainingInstallment,
       dividasProjetadas: snapshot.debtProjected,
       faturasProjetadas: snapshot.invoiceProjected,
       saidasAteHoje: snapshot.outflowsToDate,
+      saidasPeriodo: snapshot.periodOutflows,
       saldoAtual: snapshot.balanceNow,
       saldoFimMes: snapshot.projectedMonthEnd,
       disponivelDiversos: snapshot.availableForMisc,

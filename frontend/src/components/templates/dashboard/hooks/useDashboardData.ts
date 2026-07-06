@@ -29,10 +29,14 @@ import {
   type Movimentacao,
 } from "@/types/domain";
 
-export function useDashboardData(meLinks: Record<string, Link> | null) {
+export function useDashboardData(
+  meLinks: Record<string, Link> | null,
+  dashboardReferenceDate?: string
+) {
   const [data, setData] = useState<DashboardDataState>(emptyDashboardData);
   const [collectionLinks, setCollectionLinks] = useState<CollectionLinksState>(emptyCollectionLinks);
   const [loading, setLoading] = useState(true);
+  const [adviceLoading, setAdviceLoading] = useState(false);
   const [filteringResource, setFilteringResource] = useState<CrudResource | null>(null);
   const [appliedFilters, setAppliedFilters] = useState<Partial<Record<CrudResource, ResourceFilters>>>({});
 
@@ -93,52 +97,80 @@ export function useDashboardData(meLinks: Record<string, Link> | null) {
     [meLinks]
   );
 
+  const loadAdvice = useCallback(
+    async (referenceDate?: string) => {
+      if (!meLinks?.dashboard) return;
+
+      setAdviceLoading(true);
+      try {
+        const dashboardLink = referenceDate
+          ? linkWithQuery(meLinks.dashboard, { referenceDate })
+          : meLinks.dashboard;
+        const adviceResponse = await fetchResource<Advice>(dashboardLink);
+        setData((current) => ({
+          ...current,
+          advice: adviceResponse?.data ?? null,
+        }));
+      } catch {
+        notify({
+          description: "Não foi possível carregar o período selecionado.",
+          title: "Erro ao atualizar o dashboard",
+          type: "error",
+        });
+      } finally {
+        setAdviceLoading(false);
+      }
+    },
+    [meLinks]
+  );
+
+  const loadCollections = useCallback(async () => {
+    if (!meLinks) return;
+
+    const [cards, categories, incomes, fixedExpenses, installments, transactions, debts, invoices] =
+      await Promise.all([
+        fetchCollection<Cartao>(meLinks[COLLECTION_REL.cards]),
+        fetchCollection<Categoria>(meLinks[COLLECTION_REL.categories]),
+        fetchCollection<Entrada>(meLinks[COLLECTION_REL.incomes]),
+        fetchCollection<DespesaFixa>(meLinks[COLLECTION_REL.fixed]),
+        fetchCollection<CompraParcelada>(meLinks[COLLECTION_REL.installments]),
+        fetchCollection<Movimentacao>(
+          linkWithQuery(meLinks[COLLECTION_REL.transactions], { miscOnly: "true" })
+        ),
+        fetchCollection<Divida>(meLinks[COLLECTION_REL.debts]),
+        fetchCollection<Fatura>(meLinks[COLLECTION_REL.invoices]),
+      ]);
+
+    setData((current) => ({
+      ...current,
+      cards: cards.data,
+      categories: categories.data,
+      incomes: incomes.data,
+      fixedExpenses: fixedExpenses.data,
+      installments: installments.data,
+      transactions: transactions.data,
+      debts: debts.data,
+      invoices: invoices.data,
+    }));
+    setCollectionLinks({
+      cards: cards.links,
+      categories: categories.links,
+      incomes: incomes.links,
+      fixed: fixedExpenses.links,
+      installments: installments.links,
+      transactions: transactions.links,
+      debts: debts.links,
+      invoices: invoices.links,
+      patrimony: {},
+    });
+  }, [meLinks]);
+
   const loadData = useCallback(async () => {
     if (!meLinks) return;
 
     setLoading(true);
     try {
-      const dashboardLink = meLinks.dashboard;
-      const adviceResponse = dashboardLink
-        ? await fetchResource<Advice>(dashboardLink)
-        : null;
-
-      const [cards, categories, incomes, fixedExpenses, installments, transactions, debts, invoices] =
-        await Promise.all([
-          fetchCollection<Cartao>(meLinks[COLLECTION_REL.cards]),
-          fetchCollection<Categoria>(meLinks[COLLECTION_REL.categories]),
-          fetchCollection<Entrada>(meLinks[COLLECTION_REL.incomes]),
-          fetchCollection<DespesaFixa>(meLinks[COLLECTION_REL.fixed]),
-          fetchCollection<CompraParcelada>(meLinks[COLLECTION_REL.installments]),
-          fetchCollection<Movimentacao>(
-            linkWithQuery(meLinks[COLLECTION_REL.transactions], { miscOnly: "true" })
-          ),
-          fetchCollection<Divida>(meLinks[COLLECTION_REL.debts]),
-          fetchCollection<Fatura>(meLinks[COLLECTION_REL.invoices]),
-        ]);
-
-      setData({
-        advice: adviceResponse?.data ?? null,
-        cards: cards.data,
-        categories: categories.data,
-        incomes: incomes.data,
-        fixedExpenses: fixedExpenses.data,
-        installments: installments.data,
-        transactions: transactions.data,
-        debts: debts.data,
-        invoices: invoices.data,
-      });
-      setCollectionLinks({
-        cards: cards.links,
-        categories: categories.links,
-        incomes: incomes.links,
-        fixed: fixedExpenses.links,
-        installments: installments.links,
-        transactions: transactions.links,
-        debts: debts.links,
-        invoices: invoices.links,
-        patrimony: {},
-      });
+      await Promise.all([loadCollections(), loadAdvice(dashboardReferenceDate)]);
     } catch {
       notify({
         description: "Se o schema mudou, rode `npx prisma db push` na API (não use db:setup — ele apaga os dados). Depois recarregue a página.",
@@ -148,17 +180,35 @@ export function useDashboardData(meLinks: Record<string, Link> | null) {
     } finally {
       setLoading(false);
     }
-  }, [meLinks]);
+  }, [dashboardReferenceDate, loadAdvice, loadCollections, meLinks]);
 
   useEffect(() => {
-    void loadData();
-  }, [loadData]);
+    if (!meLinks) return;
+
+    setLoading(true);
+    void loadCollections()
+      .catch(() => {
+        notify({
+          description: "Se o schema mudou, rode `npx prisma db push` na API (não use db:setup — ele apaga os dados). Depois recarregue a página.",
+          title: "Não foi possível carregar os dados",
+          type: "error",
+        });
+      })
+      .finally(() => setLoading(false));
+  }, [loadCollections, meLinks]);
+
+  useEffect(() => {
+    if (!meLinks) return;
+    void loadAdvice(dashboardReferenceDate);
+  }, [dashboardReferenceDate, loadAdvice, meLinks]);
 
   return {
+    adviceLoading,
     appliedFilters,
     collectionLinks,
     data,
     filteringResource,
+    loadAdvice,
     loadData,
     loadResource,
     loading,

@@ -69,7 +69,7 @@ export function RecentTransactionsTable({ transactions, onEdit, sort }: RecentTr
                 transaction.tipo === "ENTRADA" ? "Entrada" : "Conta"
               )}
             </TextCell>
-            <DateCell format="datetime" value={transaction.data} />
+            <DateCell value={transaction.data} />
             <MoneyCell
               tone={transaction.tipo === "ENTRADA" ? "positive" : "negative"}
               value={transaction.valor}

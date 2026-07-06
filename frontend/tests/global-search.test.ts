@@ -14,6 +14,9 @@ describe("global-search", () => {
     expect(buildGlobalSearchUrl("/transactions", "Mercado", "tx-1")).toBe(
       "/transactions?gsq=Mercado&gsid=tx-1"
     );
+    expect(buildGlobalSearchUrl("/invoices?invoiceId=inv-1&month=7&year=2026", "Nubank", "inv-1")).toBe(
+      "/invoices?invoiceId=inv-1&month=7&year=2026&gsq=Nubank&gsid=inv-1"
+    );
   });
 
   it("clears search params", () => {
