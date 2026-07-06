@@ -165,6 +165,27 @@ export type PosicaoPatrimonial = {
   tipo: "RESERVA_EMERGENCIA" | "OUTRO_INVESTIMENTO";
 };
 
+export type MovimentoPatrimonial = {
+  id: string;
+  escopo: "RESERVA_EMERGENCIA" | "OUTRO_INVESTIMENTO";
+  tipo: "APORTE" | "RETIRADA" | "AJUSTE_INICIAL";
+  valor: number;
+  data: string;
+  descricao: string;
+};
+
+export type ReserveEvolutionPoint = {
+  data: string;
+  mes: string;
+  saldo: number;
+};
+
+export type LegacyReserveMigrationItem = {
+  id: string;
+  descricao: string;
+  valor: number;
+};
+
 export type Advice = {
   diasRestantes: number;
   diasPeriodo: number;
@@ -206,6 +227,10 @@ export type Advice = {
   };
   alocacoesCategorias: AlocacaoCategoria[];
   fluxoMensal?: CashflowPoint[];
+  evolucaoReserva?: {
+    saldoAtual: number;
+    pontos: ReserveEvolutionPoint[];
+  };
 };
 
 export type DashboardTab =

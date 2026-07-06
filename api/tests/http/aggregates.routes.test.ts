@@ -77,6 +77,13 @@ vi.mock("../../src/domain/patrimony/patrimony.js", () => ({
   }),
 }));
 
+vi.mock("../../src/domain/patrimony/patrimony-movements.js", () => ({
+  getReserveEvolution: vi.fn().mockResolvedValue({
+    saldoAtual: 5000,
+    pontos: [{ data: "2026-06-01T00:00:00.000Z", mes: "jun. de 26", saldo: 5000 }],
+  }),
+}));
+
 import { aggregatesRouter } from "../../src/http/routes/v1/aggregates.routes.js";
 
 const app = createRouterTestApp(aggregatesRouter, "/api/v1");

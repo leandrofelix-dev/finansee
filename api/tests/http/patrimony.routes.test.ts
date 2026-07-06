@@ -49,26 +49,43 @@ describe("patrimony routes", () => {
     expect(response.body.data[0].descricao).toBe("Reserva");
   });
 
-  it("POST / creates patrimony position", async () => {
-    prismaMock.posicaoPatrimonial.create.mockResolvedValue(patrimonyRecord);
+  it("POST / creates investment position", async () => {
+    prismaMock.posicaoPatrimonial.create.mockResolvedValue({
+      ...patrimonyRecord,
+      tipo: "OUTRO_INVESTIMENTO",
+    });
 
     const response = await request(app).post("/api/v1/patrimony").send({
-      descricao: "Reserva",
+      descricao: "Tesouro Selic",
       valor: 10000,
-      tipo: "RESERVA_EMERGENCIA",
+      tipo: "OUTRO_INVESTIMENTO",
     });
 
     expect(response.status).toBe(201);
     expect(response.body.data.valor).toBe(10000);
   });
 
-  it("PUT /:id updates patrimony position", async () => {
-    prismaMock.posicaoPatrimonial.update.mockResolvedValue({ ...patrimonyRecord, valor: 12000 });
+  it("POST / rejects reserve position creation", async () => {
+    const response = await request(app).post("/api/v1/patrimony").send({
+      descricao: "Reserva",
+      valor: 10000,
+      tipo: "RESERVA_EMERGENCIA",
+    });
+
+    expect(response.status).toBe(400);
+  });
+
+  it("PUT /:id updates investment position", async () => {
+    prismaMock.posicaoPatrimonial.update.mockResolvedValue({
+      ...patrimonyRecord,
+      tipo: "OUTRO_INVESTIMENTO",
+      valor: 12000,
+    });
 
     const response = await request(app).put(`/api/v1/patrimony/${TEST_PATRIMONY_ID}`).send({
-      descricao: "Reserva",
+      descricao: "Tesouro Selic",
       valor: 12000,
-      tipo: "RESERVA_EMERGENCIA",
+      tipo: "OUTRO_INVESTIMENTO",
     });
 
     expect(response.status).toBe(200);

@@ -6,6 +6,7 @@ import {
   getMonthlyCashflow,
 } from "../../../domain/finance/index.js";
 import { getPatrimonyTotals } from "../../../domain/patrimony/patrimony.js";
+import { getReserveEvolution } from "../../../domain/patrimony/patrimony-movements.js";
 import { prisma } from "../../../infrastructure/prisma/client.js";
 import { apiPath, defaultMeta, rootLinks, searchResultLinks } from "../../hateoas/resources.js";
 import { link, resourceResponse } from "../../hateoas/types.js";
@@ -36,10 +37,11 @@ aggregatesRouter.get(
   requireAuth,
   asyncHandler(async (req, res) => {
     const referenceDate = req.query.referenceDate ? parseReferenceDate(req.query.referenceDate) : new Date();
-    const [snapshot, monthlyCashflow, patrimonyTotals] = await Promise.all([
+    const [snapshot, monthlyCashflow, patrimonyTotals, reserveEvolution] = await Promise.all([
       getFinancialSnapshot(req.user!.id, referenceDate),
       getMonthlyCashflow(req.user!.id),
       getPatrimonyTotals(req.user!.id),
+      getReserveEvolution(req.user!.id),
     ]);
 
     const referenceQuery =
@@ -49,7 +51,7 @@ aggregatesRouter.get(
 
     res.json(
       resourceResponse(
-        serialize(presentDashboard(snapshot, monthlyCashflow, patrimonyTotals)),
+        serialize(presentDashboard(snapshot, monthlyCashflow, patrimonyTotals, reserveEvolution)),
         {
           self: link(apiPath(`/dashboard${referenceQuery}`)),
           calendar: link(apiPath("/calendar")),

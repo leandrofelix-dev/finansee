@@ -1,4 +1,6 @@
 import { prisma } from "../../infrastructure/prisma/client.js";
+import { moneyAmount } from "../money.js";
+import { getPatrimonyBalance } from "./patrimony-movements.js";
 
 export type PatrimonyTotals = {
   reservaEmergencia: number;
@@ -7,23 +9,19 @@ export type PatrimonyTotals = {
 };
 
 export async function getPatrimonyTotals(userId: string): Promise<PatrimonyTotals> {
-  const grouped = await prisma.posicaoPatrimonial.groupBy({
-    by: ["tipo"],
-    where: { usuarioId: userId },
-    _sum: { valor: true },
-  });
+  const [reservaEmergencia, groupedInvestments] = await Promise.all([
+    getPatrimonyBalance(userId, "RESERVA_EMERGENCIA"),
+    prisma.posicaoPatrimonial.groupBy({
+      by: ["tipo"],
+      where: { usuarioId: userId, tipo: "OUTRO_INVESTIMENTO" },
+      _sum: { valor: true },
+    }),
+  ]);
 
-  let reservaEmergencia = 0;
-  let outrosInvestimentos = 0;
-
-  for (const row of grouped) {
-    const amount = row._sum.valor ?? 0;
-    if (row.tipo === "RESERVA_EMERGENCIA") {
-      reservaEmergencia = amount;
-    } else {
-      outrosInvestimentos = amount;
-    }
-  }
+  const outrosInvestimentos = groupedInvestments.reduce(
+    (sum, row) => sum + moneyAmount(row._sum.valor),
+    0
+  );
 
   return {
     reservaEmergencia,

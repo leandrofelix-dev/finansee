@@ -2,6 +2,7 @@ import type { CategoryAllocation } from "../../domain/finance/index.js";
 import { toDateKeyFromLocal, type MonthlyCashflowPoint } from "../../domain/finance/finance.js";
 import type { WorkflowStep } from "../../domain/finance/workflow.js";
 import type { PatrimonyTotals } from "../../domain/patrimony/patrimony.js";
+import type { ReserveEvolutionPoint } from "../../domain/patrimony/patrimony-movements.js";
 
 type FinancialSnapshot = {
   month: { start: Date; end: Date };
@@ -67,6 +68,14 @@ function mapFluxoMensal(point: MonthlyCashflowPoint) {
   };
 }
 
+function mapEvolucaoReserva(point: ReserveEvolutionPoint) {
+  return {
+    data: point.data,
+    mes: point.mes,
+    saldo: point.saldo,
+  };
+}
+
 export function presentDashboard(
   snapshot: FinancialSnapshot,
   monthlyCashflow: MonthlyCashflowPoint[],
@@ -74,6 +83,10 @@ export function presentDashboard(
     reservaEmergencia: 0,
     outrosInvestimentos: 0,
     totalPatrimonio: 0,
+  },
+  reserveEvolution: { saldoAtual: number; pontos: ReserveEvolutionPoint[] } = {
+    saldoAtual: 0,
+    pontos: [],
   }
 ) {
   return {
@@ -126,5 +139,9 @@ export function presentDashboard(
       .filter((transaction) => !transaction.compraParceladaId)
       .slice(0, 8),
     fluxoMensal: monthlyCashflow.map(mapFluxoMensal),
+    evolucaoReserva: {
+      saldoAtual: reserveEvolution.saldoAtual,
+      pontos: reserveEvolution.pontos.map(mapEvolucaoReserva),
+    },
   };
 }

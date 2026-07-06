@@ -149,7 +149,49 @@ export function debtLinks(id?: string, pago = false): Record<string, ReturnType<
 }
 
 export function patrimonyLinks(id?: string): Record<string, ReturnType<typeof link>> {
-  return crudLinks("/patrimony", id);
+  const collection = patrimonyLinksBase();
+  if (!id) {
+    return collection;
+  }
+  const self = apiPath(`/patrimony/${id}`);
+  return {
+    ...collection,
+    self: link(self),
+    update: link(self, "PUT"),
+    delete: link(self, "DELETE"),
+  };
+}
+
+function patrimonyLinksBase(): Record<string, ReturnType<typeof link>> {
+  const collection = apiPath("/patrimony");
+  return {
+    self: link(collection),
+    create: link(collection, "POST"),
+    movements: link(apiPath("/patrimony/movements")),
+    reserveEvolution: link(apiPath("/patrimony/reserve/evolution")),
+    migrationStatus: link(apiPath("/patrimony/migration-status")),
+    migrateLegacy: link(apiPath("/patrimony/migrate-legacy"), "POST"),
+  };
+}
+
+export function patrimonyMovementLinks(id?: string): Record<string, ReturnType<typeof link>> {
+  const collection = apiPath("/patrimony/movements");
+  if (!id) {
+    return {
+      self: link(collection),
+      create: link(collection, "POST"),
+      reserveEvolution: link(apiPath("/patrimony/reserve/evolution")),
+    };
+  }
+
+  const self = apiPath(`/patrimony/movements/${id}`);
+  return {
+    self: link(self),
+    collection: link(collection),
+    update: link(self, "PUT"),
+    delete: link(self, "DELETE"),
+    reserveEvolution: link(apiPath("/patrimony/reserve/evolution")),
+  };
 }
 
 export function searchResultLinks(resource: string, id: string) {

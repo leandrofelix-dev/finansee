@@ -70,6 +70,7 @@ describe("presentDashboard", () => {
     expect(result.alocacoesCategorias[0].nome).toBe("Alimentação");
     expect(result.passosFluxo[0].rotulo).toBe("Receita do período");
     expect(result.fluxoMensal[0]).toEqual({ mes: "2026-06", entrada: 8000, saida: 4000 });
+    expect(result.evolucaoReserva).toEqual({ saldoAtual: 0, pontos: [] });
   });
 
   it("filters installment-linked transactions from recent list", () => {

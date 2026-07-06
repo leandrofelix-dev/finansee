@@ -36,6 +36,12 @@ enum TipoPatrimonio {
   OUTRO_INVESTIMENTO
 }
 
+enum TipoMovimentoPatrimonio {
+  APORTE
+  RETIRADA
+  AJUSTE_INICIAL
+}
+
 // -------------------------------------------------
 // Autenticação (better-auth)
 // -------------------------------------------------
@@ -60,6 +66,7 @@ model Usuario {
   movimentacoes      Movimentacao[]
   faturasCartao      FaturaCartao[] @relation("UsuarioFaturasCartao")
   posicoesPatrimoniais PosicaoPatrimonial[]
+  movimentosPatrimoniais MovimentoPatrimonial[]
 
   @@map("user")
 }
@@ -311,11 +318,30 @@ model PosicaoPatrimonial {
   tipo         TipoPatrimonio @map("tipo")
   usuarioId    String         @map("usuario_id")
   usuario      Usuario        @relation(fields: [usuarioId], references: [id])
+  movimentos   MovimentoPatrimonial[]
   criadoEm     DateTime       @default(now()) @map("criado_em")
   atualizadoEm DateTime       @updatedAt @map("atualizado_em")
 
   @@index([usuarioId, tipo])
   @@map("posicao_patrimonial")
+}
+
+model MovimentoPatrimonial {
+  id                   String                  @id @default(uuid())
+  escopo               TipoPatrimonio          @map("escopo")
+  tipo                 TipoMovimentoPatrimonio @map("tipo")
+  valor                Decimal                 @db.Decimal(15, 2) @map("valor")
+  data                 DateTime                @map("data")
+  descricao            String                  @map("descricao")
+  usuarioId            String                  @map("usuario_id")
+  usuario              Usuario                 @relation(fields: [usuarioId], references: [id])
+  posicaoPatrimonialId String?                 @map("posicao_patrimonial_id")
+  posicaoPatrimonial   PosicaoPatrimonial?     @relation(fields: [posicaoPatrimonialId], references: [id], onDelete: SetNull)
+  criadoEm             DateTime                @default(now()) @map("criado_em")
+  atualizadoEm         DateTime                @updatedAt @map("atualizado_em")
+
+  @@index([usuarioId, escopo, data])
+  @@map("movimento_patrimonial")
 }
 
 model Session {
