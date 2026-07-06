@@ -198,9 +198,12 @@ export async function getReserveEvolution(userId: string, months = 12) {
 
   const saldoAtual = await getPatrimonyBalance(userId, "RESERVA_EMERGENCIA");
   const lastPoint = points.at(-1);
-  const lastPointDate = lastPoint ? startOfDay(new Date(lastPoint.data)) : null;
 
-  if (!lastPointDate || lastPointDate.getTime() !== today.getTime() || lastPoint.saldo !== saldoAtual) {
+  if (
+    !lastPoint ||
+    startOfDay(new Date(lastPoint.data)).getTime() !== today.getTime() ||
+    lastPoint.saldo !== saldoAtual
+  ) {
     points.push({
       data: today.toISOString(),
       mes: dayFormatter.format(today),

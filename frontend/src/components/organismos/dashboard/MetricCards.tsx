@@ -509,7 +509,10 @@ export function MetricCards({
                 </div>
                 <div className="text-xl font-bold tracking-tight amount-positive">{formatCurrency(income)}</div>
                 <div className="text-sm text-muted-foreground">Período {periodLabel}</div>
-                <span className="text-xs font-medium text-primary">Ver recebimentos previstos</span>
+                <span className="inline-flex items-center gap-1.5 text-xs font-medium text-primary">
+                  <ArrowUpRight aria-hidden size={12} />
+                  Ver recebimentos previstos
+                </span>
               </button>
             </CardContent>
           </Card>
@@ -534,7 +537,10 @@ export function MetricCards({
                 <div className="text-sm text-muted-foreground">
                   Período {periodLabel} · fixos, parcelas cash/PIX, dívidas e faturas
                 </div>
-                <span className="text-xs font-medium text-primary">Ver saídas previstas</span>
+                <span className="inline-flex items-center gap-1.5 text-xs font-medium text-primary">
+                  <ArrowDownLeft aria-hidden size={12} />
+                  Ver saídas previstas
+                </span>
               </button>
             </CardContent>
           </Card>
