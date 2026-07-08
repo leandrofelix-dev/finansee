@@ -1,9 +1,12 @@
 .page {
   display: flex;
+  flex: 1 1 auto;
   flex-direction: column;
   width: 100%;
   min-width: 0;
   max-width: 100%;
+  /* Sticky header + content top/bottom padding */
+  min-height: calc(100dvh - 5.5rem);
   gap: 20px;
 }
 
@@ -134,11 +137,12 @@
 
 .calendarCard {
   display: flex;
+  flex: 1 1 auto;
   flex-direction: column;
   width: 100%;
   min-width: 0;
   max-width: 100%;
-  min-height: 28rem;
+  min-height: 0;
   overflow-x: hidden;
   border: 1px solid var(--finansee-border);
   border-radius: var(--finansee-radius-lg);
@@ -170,17 +174,19 @@
 
 .grid {
   display: grid;
-  flex: 1;
+  flex: 1 1 auto;
   grid-template-columns: repeat(7, minmax(0, 1fr));
-  grid-auto-rows: minmax(7.5rem, auto);
+  grid-auto-rows: minmax(7.5rem, 1fr);
   gap: 4px;
   width: 100%;
   min-width: 0;
   max-width: 100%;
+  min-height: 0;
 }
 
 .cell {
   display: flex;
+  height: 100%;
   min-width: 0;
   min-height: 7.5rem;
   max-width: 100%;
@@ -543,9 +549,8 @@
 
 @media (max-width: 640px) {
   .page {
-    flex: 1 1 auto;
     gap: 10px;
-    /* Viewport minus dock + approximate sticky header / top padding */
+    /* Dock + sticky header + content padding */
     min-height: calc(100dvh - var(--bottom-dock-height, 5.75rem) - 5.25rem);
     padding-bottom: 0;
   }
