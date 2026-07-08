@@ -47,6 +47,13 @@ export function OverviewTab({
   });
 
   const isReserveChart = patrimonyView === "reserve";
+  const cashflowMonths = advice?.fluxoMensal?.length ?? 0;
+  const cashflowMeta =
+    cashflowMonths >= 12
+      ? "Últimos 12 meses"
+      : cashflowMonths > 0
+        ? `Desde o início · ${cashflowMonths} ${cashflowMonths === 1 ? "mês" : "meses"}`
+        : "Sem histórico";
 
   return (
     <div className={styles.overviewStack}>
@@ -108,7 +115,7 @@ export function OverviewTab({
             <DashboardSectionTitle as="h2" className={dashboardStyles.cardTitle} icon={ArrowLeftRight}>
               Fluxo de caixa
             </DashboardSectionTitle>
-            <span className={dashboardStyles.cardMeta}>Últimos 12 meses</span>
+            <span className={dashboardStyles.cardMeta}>{cashflowMeta}</span>
           </div>
           <div className={dashboardStyles.cardBody}>
             <CashflowChart data={advice?.fluxoMensal ?? []} />

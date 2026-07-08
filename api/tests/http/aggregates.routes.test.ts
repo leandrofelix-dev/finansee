@@ -87,6 +87,18 @@ vi.mock("../../src/domain/patrimony/patrimony-movements.js", () => ({
   }),
 }));
 
+vi.mock("../../src/domain/user/preferences.js", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("../../src/domain/user/preferences.js")>();
+  return {
+    ...actual,
+    getUserPreferences: vi.fn().mockResolvedValue({
+      financialPeriodStartDay: 1,
+      emergencyReserveTargetMonths: 3,
+      emergencyReserveMarginPercent: 20,
+    }),
+  };
+});
+
 import { aggregatesRouter } from "../../src/http/routes/v1/aggregates.routes.js";
 
 const app = createRouterTestApp(aggregatesRouter, "/api/v1");
@@ -102,6 +114,9 @@ describe("aggregates routes", () => {
     expect(response.status).toBe(200);
     expect(response.body.data.totais.rendaDisponivel).toBe(8000);
     expect(response.body.data.totais.totalPatrimonio).toBe(15000);
+    expect(response.body.data.totais.metaReservaMeses).toBe(3);
+    expect(response.body.data.totais.metaReservaMargemPercent).toBe(20);
+    expect(response.body.data.totais.metaReservaValor).toBe(7200);
   });
 
   it("GET /dashboard accepts referenceDate query", async () => {

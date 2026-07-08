@@ -4,7 +4,6 @@ import { useLocation } from "react-router-dom";
 import { ChevronDown, Pin } from "lucide-react";
 import { FinanseeLogo } from "@/components/atoms/FinanseeLogo";
 import { Separator } from "@/components/atoms/separator";
-import { UserAvatarButton } from "@/components/organismos/UserAvatarButton";
 import {
   incomeLinks,
   isLinkActive,
@@ -247,7 +246,6 @@ export function Sidebar() {
             </nav>
 
             <div className="shrink-0 grid gap-2 border-t border-[var(--finansee-border)] pt-3">
-              <UserAvatarButton expanded={expanded} variant="sidebar" />
               <button
                 aria-label={pinned ? "Desafixar menu lateral" : "Fixar menu lateral expandido"}
                 aria-pressed={pinned}

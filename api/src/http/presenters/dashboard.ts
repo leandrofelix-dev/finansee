@@ -3,6 +3,11 @@ import { toDateKeyFromLocal, type MonthlyCashflowPoint } from "../../domain/fina
 import type { WorkflowStep } from "../../domain/finance/workflow.js";
 import type { InvestmentPositionSummary, PatrimonyTotals } from "../../domain/patrimony/patrimony.js";
 import type { ReserveEvolutionPoint } from "../../domain/patrimony/patrimony-movements.js";
+import {
+  computeEmergencyReserveTarget,
+  DEFAULT_EMERGENCY_RESERVE_MARGIN_PERCENT,
+  DEFAULT_EMERGENCY_RESERVE_TARGET_MONTHS,
+} from "../../domain/user/preferences.js";
 
 type FinancialSnapshot = {
   month: { start: Date; end: Date };
@@ -29,6 +34,7 @@ type FinancialSnapshot = {
   miscSpentToDate: number;
   periodOutflows: number;
   healthyDailySpend: number;
+  emergencyReserveAmount?: number;
   workflowSteps: WorkflowStep[];
   categoryAllocations: CategoryAllocation[];
   monthlyDebts: unknown[];
@@ -90,8 +96,21 @@ export function presentDashboard(
     saldoAtual: 0,
     pontos: [],
   },
-  investmentPositions: InvestmentPositionSummary[] = []
+  investmentPositions: InvestmentPositionSummary[] = [],
+  emergencyReserveTargetMonths = DEFAULT_EMERGENCY_RESERVE_TARGET_MONTHS,
+  emergencyReserveMarginPercent = DEFAULT_EMERGENCY_RESERVE_MARGIN_PERCENT
 ) {
+  const { essentialFixed, monthlyBaseline, targetAmount } = computeEmergencyReserveTarget({
+    fixedProjected: snapshot.fixedProjected,
+    emergencyReserveContribution: snapshot.emergencyReserveAmount ?? 0,
+    months: emergencyReserveTargetMonths,
+    marginPercent: emergencyReserveMarginPercent,
+  });
+  const currentAmount = patrimonyTotals.reservaEmergencia;
+  const progress =
+    targetAmount > 0 ? Math.min(1, currentAmount / targetAmount) : currentAmount > 0 ? 1 : 0;
+  const remaining = Math.max(0, targetAmount - currentAmount);
+
   return {
     mes: {
       inicio: snapshot.month.start.toISOString(),
@@ -132,6 +151,13 @@ export function presentDashboard(
       reservaEmergencia: patrimonyTotals.reservaEmergencia,
       outrosInvestimentos: patrimonyTotals.outrosInvestimentos,
       totalPatrimonio: patrimonyTotals.totalPatrimonio,
+      metaReservaMeses: emergencyReserveTargetMonths,
+      metaReservaMargemPercent: emergencyReserveMarginPercent,
+      metaReservaBaseMensal: monthlyBaseline,
+      metaReservaFixosEssenciais: essentialFixed,
+      metaReservaValor: targetAmount,
+      metaReservaProgresso: progress,
+      metaReservaFaltante: remaining,
     },
     gastoDiarioSaudavel: snapshot.healthyDailySpend,
     passosFluxo: snapshot.workflowSteps.map(mapPassoFluxo),

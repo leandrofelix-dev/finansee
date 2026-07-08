@@ -950,6 +950,17 @@ export function FinanceDashboard({ initialTab = "overview" }: { initialTab?: Tab
             }
             investmentsAmount={totals.outrosInvestimentos ?? 0}
             reserveAmount={totals.reservaEmergencia ?? 0}
+            reserveTarget={
+              totals.metaReservaValor
+                ? {
+                    marginPercent: totals.metaReservaMargemPercent ?? 20,
+                    months: totals.metaReservaMeses ?? 3,
+                    progress: totals.metaReservaProgresso ?? 0,
+                    remaining: totals.metaReservaFaltante ?? 0,
+                    targetAmount: totals.metaReservaValor,
+                  }
+                : null
+            }
             showViewToggle={false}
           />
           <MetricCards

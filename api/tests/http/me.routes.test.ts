@@ -11,8 +11,21 @@ const getUserFinancialPeriod = vi.hoisted(() =>
     startDay: 1,
   })
 );
-const updateUserFinancialPeriodStartDay = vi.hoisted(() =>
-  vi.fn().mockResolvedValue({ financialPeriodStartDay: 10 })
+const getUserPreferences = vi.hoisted(() =>
+  vi.fn().mockResolvedValue({
+    financialPeriodStartDay: 1,
+    emergencyReserveTargetMonths: 3,
+    emergencyReserveMarginPercent: 20,
+  })
+);
+const updateUserPreferences = vi.hoisted(() =>
+  vi.fn().mockImplementation((_userId: string, input: Record<string, number | undefined>) =>
+    Promise.resolve({
+      financialPeriodStartDay: input.financialPeriodStartDay ?? 1,
+      emergencyReserveTargetMonths: input.emergencyReserveTargetMonths ?? 3,
+      emergencyReserveMarginPercent: input.emergencyReserveMarginPercent ?? 20,
+    })
+  )
 );
 
 vi.mock("../../src/infrastructure/auth/session.js", () => ({
@@ -21,7 +34,8 @@ vi.mock("../../src/infrastructure/auth/session.js", () => ({
 
 vi.mock("../../src/domain/user/preferences.js", () => ({
   getUserFinancialPeriod,
-  updateUserFinancialPeriodStartDay,
+  getUserPreferences,
+  updateUserPreferences,
 }));
 
 import { meRouter } from "../../src/http/routes/v1/me.routes.js";
@@ -50,11 +64,13 @@ describe("me routes", () => {
     expect(response.status).toBe(401);
   });
 
-  it("GET /me/preferences returns financial period", async () => {
+  it("GET /me/preferences returns financial period and reserve target", async () => {
     const response = await request(app).get("/api/v1/me/preferences");
 
     expect(response.status).toBe(200);
     expect(response.body.data.financialPeriodStartDay).toBe(1);
+    expect(response.body.data.emergencyReserveTargetMonths).toBe(3);
+    expect(response.body.data.emergencyReserveMarginPercent).toBe(20);
     expect(response.body.data.periodLabel).toBe("Jun/2026");
   });
 
@@ -64,8 +80,40 @@ describe("me routes", () => {
       .send({ financialPeriodStartDay: 10 });
 
     expect(response.status).toBe(200);
-    expect(updateUserFinancialPeriodStartDay).toHaveBeenCalledWith(TEST_USER.id, 10);
+    expect(updateUserPreferences).toHaveBeenCalledWith(TEST_USER.id, {
+      financialPeriodStartDay: 10,
+      emergencyReserveTargetMonths: undefined,
+      emergencyReserveMarginPercent: undefined,
+    });
     expect(response.body.data.financialPeriodStartDay).toBe(10);
+  });
+
+  it("PUT /me/preferences updates emergency reserve target months", async () => {
+    const response = await request(app)
+      .put("/api/v1/me/preferences")
+      .send({ emergencyReserveTargetMonths: 6 });
+
+    expect(response.status).toBe(200);
+    expect(updateUserPreferences).toHaveBeenCalledWith(TEST_USER.id, {
+      financialPeriodStartDay: undefined,
+      emergencyReserveTargetMonths: 6,
+      emergencyReserveMarginPercent: undefined,
+    });
+    expect(response.body.data.emergencyReserveTargetMonths).toBe(6);
+  });
+
+  it("PUT /me/preferences updates emergency reserve margin percent", async () => {
+    const response = await request(app)
+      .put("/api/v1/me/preferences")
+      .send({ emergencyReserveMarginPercent: 25 });
+
+    expect(response.status).toBe(200);
+    expect(updateUserPreferences).toHaveBeenCalledWith(TEST_USER.id, {
+      financialPeriodStartDay: undefined,
+      emergencyReserveTargetMonths: undefined,
+      emergencyReserveMarginPercent: 25,
+    });
+    expect(response.body.data.emergencyReserveMarginPercent).toBe(25);
   });
 
   it("GET /openapi.json returns spec", async () => {

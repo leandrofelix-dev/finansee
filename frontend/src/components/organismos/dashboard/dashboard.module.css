@@ -32,15 +32,21 @@
 
 .periodNavigator {
   display: flex;
-  flex-wrap: wrap;
+  flex-wrap: nowrap;
   align-items: center;
   justify-content: space-between;
   gap: 12px;
   margin-bottom: 16px;
+  min-width: 0;
   border: 1px solid var(--finansee-border);
   border-radius: var(--finansee-radius-lg);
   background: var(--finansee-surface);
   padding: 12px 16px;
+}
+
+.periodNavigatorInfo {
+  min-width: 0;
+  flex: 1 1 auto;
 }
 
 .periodNavigatorEyebrow {
@@ -56,13 +62,26 @@
   font-size: 1rem;
   font-weight: 700;
   color: var(--finansee-text);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .periodNavigatorActions {
   display: flex;
-  flex-wrap: wrap;
+  flex-wrap: nowrap;
   align-items: center;
+  justify-content: flex-end;
   gap: 8px;
+  flex: 0 0 auto;
+}
+
+.periodNavigatorResetLabelFull {
+  display: inline;
+}
+
+.periodNavigatorResetLabelShort {
+  display: none;
 }
 
 .middleRow {
@@ -176,6 +195,37 @@
   pointer-events: none;
 }
 
+.balanceHeroHeader {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  position: relative;
+  z-index: 1;
+}
+
+.balanceHeroToggle {
+  display: none;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  width: 2rem;
+  height: 2rem;
+  border: 1px solid color-mix(in srgb, var(--finansee-border) 80%, transparent);
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--finansee-surface-elevated) 55%, transparent);
+  color: var(--finansee-muted);
+  cursor: pointer;
+}
+
+.balanceHeroChevron {
+  transition: transform 180ms ease;
+}
+
+.balanceHeroChevronOpen {
+  transform: rotate(180deg);
+}
+
 .balanceLabel {
   display: flex;
   align-items: center;
@@ -208,6 +258,50 @@
   font-weight: 500;
   position: relative;
   z-index: 1;
+}
+
+.reserveTarget {
+  display: grid;
+  gap: 8px;
+  margin-top: 14px;
+  position: relative;
+  z-index: 1;
+}
+
+.reserveTargetMeta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: var(--finansee-muted);
+}
+
+.reserveTargetPercent {
+  color: var(--finansee-text);
+  font-variant-numeric: tabular-nums;
+}
+
+.reserveTargetTrack {
+  overflow: hidden;
+  height: 8px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--finansee-border) 75%, transparent);
+}
+
+.reserveTargetFill {
+  height: 100%;
+  border-radius: inherit;
+  background: var(--finansee-gradient);
+  transition: width 220ms ease;
+}
+
+.reserveTargetHint {
+  font-size: 0.76rem;
+  font-weight: 500;
+  color: var(--finansee-muted-soft, var(--finansee-muted));
 }
 
 .balanceActions {
@@ -610,6 +704,40 @@
 }
 
 @media (max-width: 720px) {
+  .balanceHeroToggle {
+    display: inline-flex;
+  }
+
+  .balanceHeroCollapsed .balanceHeroDetails {
+    display: none;
+  }
+
+  .balanceHeroCollapsed .reserveTarget {
+    gap: 0;
+    margin-top: 10px;
+  }
+
+  .periodNavigator {
+    gap: 10px;
+    padding: 10px 12px;
+  }
+
+  .periodNavigatorLabel {
+    font-size: 0.92rem;
+  }
+
+  .periodNavigatorActions {
+    gap: 6px;
+  }
+
+  .periodNavigatorResetLabelFull {
+    display: none;
+  }
+
+  .periodNavigatorResetLabelShort {
+    display: inline;
+  }
+
   .metricGrid {
     grid-template-columns: 1fr;
   }

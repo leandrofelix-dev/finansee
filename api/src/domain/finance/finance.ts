@@ -656,6 +656,7 @@ export async function getFinancialSnapshot(userId: string, referenceDate = new D
     fixedProjected,
     fixedPaid,
     fixedRemaining,
+    emergencyReserveAmount,
     installmentProjected,
     remainingInstallment,
     debtProjected,
@@ -686,6 +687,15 @@ export type MonthlyCashflowPoint = {
   income: number;
   expense: number;
 };
+
+/** Drop leading empty months so we only show history from first activity (capped by `periods`). */
+export function trimLeadingEmptyCashflowPoints(points: MonthlyCashflowPoint[]): MonthlyCashflowPoint[] {
+  const firstActivityIndex = points.findIndex((point) => point.income > 0 || point.expense > 0);
+  if (firstActivityIndex < 0) {
+    return [];
+  }
+  return points.slice(firstActivityIndex);
+}
 
 function incomeForMonth(
   incomes: Awaited<ReturnType<typeof prisma.entrada.findMany>>,
@@ -812,7 +822,7 @@ export async function getMonthlyCashflow(userId: string, periods = 12, reference
     };
   });
 
-  return points;
+  return trimLeadingEmptyCashflowPoints(points);
 }
 
 export type CalendarDayItem = {

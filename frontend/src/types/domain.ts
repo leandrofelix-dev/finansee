@@ -226,6 +226,13 @@ export type Advice = {
     reservaEmergencia?: number;
     outrosInvestimentos?: number;
     totalPatrimonio?: number;
+    metaReservaMeses?: number;
+    metaReservaMargemPercent?: number;
+    metaReservaBaseMensal?: number;
+    metaReservaFixosEssenciais?: number;
+    metaReservaValor?: number;
+    metaReservaProgresso?: number;
+    metaReservaFaltante?: number;
   };
   alocacoesCategorias: AlocacaoCategoria[];
   fluxoMensal?: CashflowPoint[];

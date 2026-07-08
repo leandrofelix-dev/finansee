@@ -67,6 +67,13 @@ describe("presentDashboard", () => {
     expect(result.totais.fixosPagos).toBe(2000);
     expect(result.totais.faturasProjetadas).toBe(1500);
     expect(result.totais.totalPatrimonio).toBe(15000);
+    expect(result.totais.metaReservaMeses).toBe(3);
+    expect(result.totais.metaReservaMargemPercent).toBe(20);
+    expect(result.totais.metaReservaFixosEssenciais).toBe(2000);
+    expect(result.totais.metaReservaBaseMensal).toBe(2400);
+    expect(result.totais.metaReservaValor).toBe(7200);
+    expect(result.totais.metaReservaProgresso).toBeCloseTo(5000 / 7200);
+    expect(result.totais.metaReservaFaltante).toBe(2200);
     expect(result.alocacoesCategorias[0].nome).toBe("Alimentação");
     expect(result.passosFluxo[0].rotulo).toBe("Receita do período");
     expect(result.fluxoMensal[0]).toEqual({ mes: "2026-06", entrada: 8000, saida: 4000 });

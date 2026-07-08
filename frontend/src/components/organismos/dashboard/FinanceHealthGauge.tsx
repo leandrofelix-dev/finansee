@@ -1,3 +1,4 @@
+import { useEffect, useState } from "react";
 import { cn } from "@/lib/utils";
 import { Gauge } from "lucide-react";
 import { DashboardSectionTitle } from "@/components/moleculas/DashboardSectionTitle";
@@ -14,6 +15,7 @@ const CX = 100;
 const CY = 108;
 const R = 78;
 const STROKE = 11;
+const ANIMATION_MS = 900;
 
 function polar(cx: number, cy: number, radius: number, angleDeg: number) {
   const rad = (angleDeg * Math.PI) / 180;
@@ -41,6 +43,54 @@ function zoneColor(score: number) {
   return GAUGE_ZONES.find((zone) => score <= zone.max)?.color ?? GAUGE_ZONES[0].color;
 }
 
+function easeOutCubic(t: number) {
+  return 1 - (1 - t) ** 3;
+}
+
+function prefersReducedMotion() {
+  if (typeof window === "undefined" || !window.matchMedia) {
+    return false;
+  }
+  return window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+}
+
+function useAnimatedScore(targetScore: number) {
+  const [displayScore, setDisplayScore] = useState(() =>
+    prefersReducedMotion() ? Math.max(0, Math.min(100, targetScore)) : 0
+  );
+
+  useEffect(() => {
+    const clampedTarget = Math.max(0, Math.min(100, targetScore));
+
+    if (prefersReducedMotion()) {
+      setDisplayScore(clampedTarget);
+      return;
+    }
+
+    let frameId = 0;
+    const startScore = 0;
+    const startedAt = performance.now();
+
+    const tick = (now: number) => {
+      const progress = Math.min(1, (now - startedAt) / ANIMATION_MS);
+      const next = startScore + (clampedTarget - startScore) * easeOutCubic(progress);
+      setDisplayScore(next);
+
+      if (progress < 1) {
+        frameId = window.requestAnimationFrame(tick);
+      } else {
+        setDisplayScore(clampedTarget);
+      }
+    };
+
+    frameId = window.requestAnimationFrame(tick);
+
+    return () => window.cancelAnimationFrame(frameId);
+  }, [targetScore]);
+
+  return displayScore;
+}
+
 export function getFinanceHealthZoneColor(score: number) {
   return zoneColor(score);
 }
@@ -54,10 +104,12 @@ type FinanceHealthGaugeProps = {
 
 export function FinanceHealthGauge({ score, label, periodLabel, className }: FinanceHealthGaugeProps) {
   const clampedScore = Math.max(0, Math.min(100, score));
-  const needleAngle = scoreToAngle(clampedScore);
+  const animatedScore = useAnimatedScore(clampedScore);
+  const needleAngle = scoreToAngle(animatedScore);
   const needleTip = polar(CX, CY, R - STROKE / 2, needleAngle);
   const needleBase = polar(CX, CY, 14, needleAngle);
-  const activeColor = zoneColor(clampedScore);
+  const activeColor = zoneColor(animatedScore);
+  const displayedScore = Math.round(animatedScore);
 
   let zoneStart = 0;
   const zoneArcs = GAUGE_ZONES.map((zone) => {
@@ -101,13 +153,15 @@ export function FinanceHealthGauge({ score, label, periodLabel, className }: Fin
           />
         ))}
 
-        <path
-          d={arcPath(180, needleAngle)}
-          fill="none"
-          stroke={activeColor}
-          strokeLinecap="round"
-          strokeWidth={STROKE}
-        />
+        {animatedScore > 0.05 ? (
+          <path
+            d={arcPath(180, needleAngle)}
+            fill="none"
+            stroke={activeColor}
+            strokeLinecap="round"
+            strokeWidth={STROKE}
+          />
+        ) : null}
 
         <line
           stroke={activeColor}
@@ -128,7 +182,7 @@ export function FinanceHealthGauge({ score, label, periodLabel, className }: Fin
           x={CX}
           y={CY + 28}
         >
-          {clampedScore}
+          {displayedScore}
         </text>
         <text
           className="fill-muted-foreground text-[0.68rem] font-semibold uppercase tracking-wide"

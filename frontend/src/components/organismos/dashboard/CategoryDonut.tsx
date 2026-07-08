@@ -85,6 +85,7 @@ export function CategoryDonut({ categories }: CategoryDonutProps) {
               })}
             </defs>
             <Pie
+              cornerRadius={6}
               cx="50%"
               cy="50%"
               data={slices}
@@ -92,7 +93,7 @@ export function CategoryDonut({ categories }: CategoryDonutProps) {
               innerRadius={58}
               nameKey="nome"
               outerRadius={88}
-              paddingAngle={2}
+              paddingAngle={3}
               stroke="none"
             >
               {slices.map((slice, index) => (

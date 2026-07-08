@@ -8,6 +8,7 @@ import {
   ChevronLeft,
   ChevronRight,
   CreditCard,
+  ListFilter,
   Receipt,
   ShoppingBag,
   WalletCards,
@@ -42,6 +43,11 @@ const WEEKDAYS = ["dom", "seg", "ter", "qua", "qui", "sex", "sab"];
 const monthFormatter = new Intl.DateTimeFormat("pt-BR", {
   month: "long",
   year: "numeric",
+});
+
+const monthFormatterShort = new Intl.DateTimeFormat("pt-BR", {
+  month: "short",
+  year: "2-digit",
 });
 
 const dayFormatter = new Intl.DateTimeFormat("pt-BR", {
@@ -264,6 +270,7 @@ export function FinanceCalendar() {
   const [selectedDayKey, setSelectedDayKey] = useState<string | null>(null);
   const [detailOpen, setDetailOpen] = useState(false);
   const [activeFilters, setActiveFilters] = useState<Set<CalendarFilterId>>(() => new Set());
+  const [filtersOpen, setFiltersOpen] = useState(false);
 
   const loadMonth = useCallback(async (nextYear: number, nextMonth: number) => {
     const calendarLink = links?.calendar;
@@ -371,29 +378,59 @@ export function FinanceCalendar() {
     );
   }
 
+  function MonthNav() {
+    return (
+      <div className={styles.monthNav} role="group" aria-label="Navegar mês">
+        <Button aria-label="Mês anterior" onClick={goToPreviousMonth} size="icon" type="button" variant="secondary">
+          <ChevronLeft size={18} />
+        </Button>
+        <span className={styles.monthNavLabel}>
+          <span className={styles.monthNavLabelFull}>{monthFormatter.format(visibleMonth)}</span>
+          <span className={styles.monthNavLabelShort}>{monthFormatterShort.format(visibleMonth)}</span>
+        </span>
+        <Button aria-label="Próximo mês" onClick={goToNextMonth} size="icon" type="button" variant="secondary">
+          <ChevronRight size={18} />
+        </Button>
+      </div>
+    );
+  }
+
   return (
     <div className={styles.page}>
-      <PageHeader
-        actions={
-          <div className="flex items-center gap-2">
-            <Button aria-label="Mês anterior" onClick={goToPreviousMonth} type="button" variant="secondary">
-              <ChevronLeft size={18} />
-            </Button>
-            <span className="min-w-36 text-center text-sm font-semibold capitalize">
-              {monthFormatter.format(visibleMonth)}
-            </span>
-            <Button aria-label="Próximo mês" onClick={goToNextMonth} type="button" variant="secondary">
-              <ChevronRight size={18} />
-            </Button>
-          </div>
-        }
-        eyebrow="Visão temporal"
-        title="Calendário financeiro"
-      />
+      <div className="hidden sm:block">
+        <PageHeader
+          actions={<MonthNav />}
+          eyebrow="Visão temporal"
+          title="Calendário financeiro"
+        />
+      </div>
+      <div className={styles.mobileToolbar}>
+        <MonthNav />
+        <button
+          aria-controls="calendar-filter-list"
+          aria-expanded={filtersOpen}
+          aria-label={
+            activeFilters.size > 0
+              ? `Filtros (${activeFilters.size} ativos)`
+              : "Abrir filtros"
+          }
+          className={cn(styles.filtersIconButton, filtersOpen && styles.filtersIconButtonOpen)}
+          onClick={() => setFiltersOpen((current) => !current)}
+          type="button"
+        >
+          <ListFilter aria-hidden size={16} />
+          {activeFilters.size > 0 ? (
+            <span className={styles.filtersCount}>{activeFilters.size}</span>
+          ) : null}
+        </button>
+      </div>
 
       <section className={styles.filters}>
         <div className={styles.filtersLabel}>Filtrar por</div>
-        <div className={styles.filterList}>
+        <div
+          className={cn(styles.filterList, !filtersOpen && styles.filterListCollapsed)}
+          id="calendar-filter-list"
+        >
           {CALENDAR_FILTERS.map((filter) => {
             const isActive = activeFilters.has(filter.id);
             const Icon = filter.icon;
@@ -477,36 +514,69 @@ export function FinanceCalendar() {
                       {isPeriodStart || isPeriodEnd ? (
                         <span className={styles.periodTags}>
                           {isPeriodStart ? (
-                            <span className={styles.periodTag}>Início</span>
+                            <span aria-label="Início do período financeiro" className={styles.periodTag} title="Início">
+                              <span className={styles.periodTagFull}>Início</span>
+                              <span aria-hidden className={styles.periodTagShort}>
+                                I
+                              </span>
+                            </span>
                           ) : null}
                           {isPeriodEnd ? (
-                            <span className={cn(styles.periodTag, styles.periodTagEnd)}>Fim</span>
+                            <span
+                              aria-label="Fim do período financeiro"
+                              className={cn(styles.periodTag, styles.periodTagEnd)}
+                              title="Fim"
+                            >
+                              <span className={styles.periodTagFull}>Fim</span>
+                              <span aria-hidden className={styles.periodTagShort}>
+                                F
+                              </span>
+                            </span>
                           ) : null}
                         </span>
                       ) : null}
                     </div>
                     {summary ? (
-                      <ul className={styles.cellItems}>
-                        {summary.items.slice(0, MAX_CELL_ITEMS).map((item) => (
-                          <li
-                            className={cn(
-                              styles.cellItem,
-                              isExpenseType(item.type)
-                                ? styles.cellItemExpense
-                                : styles.cellItemIncome
-                            )}
-                            key={item.id}
-                          >
-                            <ItemLabel compact label={item.label} type={item.type} />
-                            <ItemAmount amount={item.amount} compact expense={isExpenseType(item.type)} />
-                          </li>
-                        ))}
-                        {summary.items.length > MAX_CELL_ITEMS ? (
-                          <li className={styles.cellItemMore}>
-                            +{summary.items.length - MAX_CELL_ITEMS} mais
-                          </li>
-                        ) : null}
-                      </ul>
+                      <>
+                        <ul className={styles.cellItems}>
+                          {summary.items.slice(0, MAX_CELL_ITEMS).map((item) => (
+                            <li
+                              className={cn(
+                                styles.cellItem,
+                                isExpenseType(item.type)
+                                  ? styles.cellItemExpense
+                                  : styles.cellItemIncome
+                              )}
+                              key={item.id}
+                            >
+                              <ItemLabel compact label={item.label} type={item.type} />
+                              <ItemAmount amount={item.amount} compact expense={isExpenseType(item.type)} />
+                            </li>
+                          ))}
+                          {summary.items.length > MAX_CELL_ITEMS ? (
+                            <li className={styles.cellItemMore}>
+                              +{summary.items.length - MAX_CELL_ITEMS} mais
+                            </li>
+                          ) : null}
+                        </ul>
+                        <div
+                          aria-hidden
+                          className={styles.cellDots}
+                        >
+                          {summary.items.slice(0, 4).map((item) => (
+                            <span
+                              className={cn(
+                                styles.cellDot,
+                                isExpenseType(item.type) ? styles.cellDotExpense : styles.cellDotIncome
+                              )}
+                              key={`dot-${item.id}`}
+                            />
+                          ))}
+                          {summary.items.length > 4 ? (
+                            <span className={styles.cellDotMore}>+{summary.items.length - 4}</span>
+                          ) : null}
+                        </div>
+                      </>
                     ) : null}
                   </button>
                 );

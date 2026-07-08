@@ -1,15 +1,18 @@
 import { useEffect, useMemo, useState } from "react";
-import { CalendarRange, Camera, LogOut } from "lucide-react";
+import { CalendarRange, Camera, Moon } from "lucide-react";
 import { authClient } from "@/lib/auth-client";
 import { apiUpload } from "@/lib/api-client";
 import { useApiDiscovery } from "@/context/ApiDiscoveryContext";
 import { notify } from "@/components/organismos/AppToast";
 import { computeFinanceScore } from "@/components/organismos/dashboard/FinanceScore";
-import { Button, IconButton } from "@/components/atoms/Button";
+import { Button } from "@/components/atoms/Button";
 import { Input } from "@/components/atoms/input";
 import { Skeleton } from "@/components/atoms/Skeleton";
+import { ProfileFinancialPreferencesForm } from "@/components/moleculas/ProfileFinancialPreferencesForm";
+import { ThemeToggle } from "@/components/moleculas/ThemeToggle";
 import { PageHeader } from "@/components/moleculas/PageHeader";
 import { ProfilePageSkeleton } from "@/components/moleculas/PageSkeletons";
+import { LogoutButton } from "@/components/organismos/UserAvatarButton";
 import { fetchResource } from "@/lib/hateoas-helpers";
 import { formatCurrency } from "@/lib/format";
 import { cn } from "@/lib/utils";
@@ -103,12 +106,10 @@ function ProfileMetrics({ advice, loading }: { advice: Advice | null; loading: b
 function ProfileHero({
   advice,
   metricsLoading,
-  onLogout,
   user,
 }: {
   advice: Advice | null;
   metricsLoading: boolean;
-  onLogout: () => void;
   user: { name: string; email: string; image?: string | null };
 }) {
   const [name, setName] = useState(user.name || "");
@@ -244,9 +245,7 @@ function ProfileHero({
                 Salvar
               </Button>
             ) : null}
-            <IconButton label="Sair da conta" onClick={onLogout} type="button" variant="secondary">
-              <LogOut size={18} />
-            </IconButton>
+            <LogoutButton />
           </div>
         </div>
       </form>
@@ -280,15 +279,6 @@ export function ProfilePage() {
 
   if (!session?.user) return null;
 
-  const handleLogout = async () => {
-    try {
-      await authClient.signOut();
-    } catch {
-      // ignore
-    }
-    window.location.href = "/auth/login";
-  };
-
   return (
     <div className="mx-auto grid w-full max-w-5xl gap-6">
       <PageHeader
@@ -300,11 +290,36 @@ export function ProfilePage() {
       <ProfileHero
         advice={advice}
         metricsLoading={metricsLoading}
-        onLogout={handleLogout}
         user={session.user}
       />
 
       <ProfileMetrics advice={advice} loading={metricsLoading} />
+
+      <ProfileFinancialPreferencesForm
+        onSaved={() => {
+          const dashboardLink = links?.dashboard;
+          if (!dashboardLink) return;
+          setMetricsLoading(true);
+          void fetchResource<Advice>(dashboardLink)
+            .then((response) => setAdvice(response?.data ?? null))
+            .catch(() => setAdvice(null))
+            .finally(() => setMetricsLoading(false));
+        }}
+      />
+
+      <section aria-labelledby="profile-appearance-title" className={styles.sectionCard}>
+        <div className={styles.sectionHeader}>
+          <div className={styles.sectionIcon}>
+            <Moon size={18} />
+          </div>
+          <h2 className={styles.sectionTitle} id="profile-appearance-title">
+            Aparência
+          </h2>
+        </div>
+        <div className={styles.sectionBody}>
+          <ThemeToggle variant="settings" />
+        </div>
+      </section>
     </div>
   );
 }

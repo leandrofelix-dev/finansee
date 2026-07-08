@@ -7,9 +7,27 @@ import { AppError } from "../../middleware/error-handler.js";
 import { getSessionUser } from "../../../infrastructure/auth/session.js";
 import {
   getUserFinancialPeriod,
-  updateUserFinancialPeriodStartDay,
+  getUserPreferences,
+  updateUserPreferences,
+  type UserPreferences,
 } from "../../../domain/user/preferences.js";
 import { openapiSpec } from "./openapi.js";
+
+function preferencesPayload(
+  preferences: UserPreferences,
+  period: Awaited<ReturnType<typeof getUserFinancialPeriod>>
+) {
+  return {
+    financialPeriodStartDay: preferences.financialPeriodStartDay,
+    emergencyReserveTargetMonths: preferences.emergencyReserveTargetMonths,
+    emergencyReserveMarginPercent: preferences.emergencyReserveMarginPercent,
+    periodLabel: period.label,
+    period: {
+      start: period.period.start.toISOString(),
+      end: period.period.end.toISOString(),
+    },
+  };
+}
 
 export const meRouter = Router();
 
@@ -44,23 +62,16 @@ meRouter.get(
   "/me/preferences",
   requireAuth,
   asyncHandler(async (req, res) => {
-    const period = await getUserFinancialPeriod(req.user!.id);
+    const [preferences, period] = await Promise.all([
+      getUserPreferences(req.user!.id),
+      getUserFinancialPeriod(req.user!.id),
+    ]);
     res.json(
-      resourceResponse(
-        serialize({
-          financialPeriodStartDay: period.startDay,
-          periodLabel: period.label,
-          period: {
-            start: period.period.start.toISOString(),
-            end: period.period.end.toISOString(),
-          },
-        }),
-        {
-          self: link("/api/v1/me/preferences"),
-          update: link("/api/v1/me/preferences", "PUT"),
-          me: link("/api/v1/me"),
-        }
-      )
+      resourceResponse(serialize(preferencesPayload(preferences, period)), {
+        self: link("/api/v1/me/preferences"),
+        update: link("/api/v1/me/preferences", "PUT"),
+        me: link("/api/v1/me"),
+      })
     );
   })
 );
@@ -69,27 +80,48 @@ meRouter.put(
   "/me/preferences",
   requireAuth,
   asyncHandler(async (req, res) => {
-    const { financialPeriodStartDay } = req.body;
-    if (financialPeriodStartDay === undefined) {
-      throw new AppError(400, "financialPeriodStartDay is required");
+    const { financialPeriodStartDay, emergencyReserveTargetMonths, emergencyReserveMarginPercent } =
+      req.body;
+
+    if (
+      financialPeriodStartDay === undefined &&
+      emergencyReserveTargetMonths === undefined &&
+      emergencyReserveMarginPercent === undefined
+    ) {
+      throw new AppError(
+        400,
+        "Informe financialPeriodStartDay, emergencyReserveTargetMonths e/ou emergencyReserveMarginPercent"
+      );
     }
 
     try {
-      const updated = await updateUserFinancialPeriodStartDay(
-        req.user!.id,
-        Number.parseInt(String(financialPeriodStartDay), 10)
-      );
+      const updated = await updateUserPreferences(req.user!.id, {
+        financialPeriodStartDay:
+          financialPeriodStartDay === undefined
+            ? undefined
+            : Number.parseInt(String(financialPeriodStartDay), 10),
+        emergencyReserveTargetMonths:
+          emergencyReserveTargetMonths === undefined
+            ? undefined
+            : Number.parseInt(String(emergencyReserveTargetMonths), 10),
+        emergencyReserveMarginPercent:
+          emergencyReserveMarginPercent === undefined
+            ? undefined
+            : Number.parseInt(String(emergencyReserveMarginPercent), 10),
+      });
       const period = await getUserFinancialPeriod(req.user!.id);
       res.json(
         resourceResponse(
-          serialize({
-            financialPeriodStartDay: updated.financialPeriodStartDay,
-            periodLabel: period.label,
-            period: {
-              start: period.period.start.toISOString(),
-              end: period.period.end.toISOString(),
-            },
-          }),
+          serialize(
+            preferencesPayload(
+              {
+                financialPeriodStartDay: updated.financialPeriodStartDay,
+                emergencyReserveTargetMonths: updated.emergencyReserveTargetMonths,
+                emergencyReserveMarginPercent: updated.emergencyReserveMarginPercent,
+              },
+              period
+            )
+          ),
           {
             self: link("/api/v1/me/preferences"),
             me: link("/api/v1/me"),

@@ -3,6 +3,7 @@ import {
   installmentNumberForMonth,
   toDateKey,
   toDateKeyFromLocal,
+  trimLeadingEmptyCashflowPoints,
 } from "../../src/domain/finance/finance.js";
 import {
   computeMiscAllowance,
@@ -14,12 +15,48 @@ import {
   invoiceRemainingForPeriod,
 } from "../../src/domain/finance/finance-period-helpers.js";
 import { getFinancialPeriodRange, isCalendarDateInPeriod } from "../../src/domain/finance/financial-period.js";
-import { installmentNumberForMonth } from "../../src/domain/finance/finance.js";
 
 describe("installmentNumberForMonth", () => {
   it("computes current installment from purchase month", () => {
     const dataInicio = new Date(2026, 0, 28);
     expect(installmentNumberForMonth(dataInicio, 1, new Date(2026, 2, 1))).toBe(3);
+  });
+});
+
+describe("trimLeadingEmptyCashflowPoints", () => {
+  it("keeps all periods when activity starts at the oldest month", () => {
+    const points = [
+      { month: "jul. de 25", income: 100, expense: 0 },
+      { month: "ago. de 25", income: 0, expense: 50 },
+      { month: "set. de 25", income: 0, expense: 0 },
+    ];
+
+    expect(trimLeadingEmptyCashflowPoints(points)).toEqual(points);
+  });
+
+  it("drops leading empty months until the first activity", () => {
+    const points = [
+      { month: "jul. de 25", income: 0, expense: 0 },
+      { month: "ago. de 25", income: 0, expense: 0 },
+      { month: "set. de 25", income: 200, expense: 80 },
+      { month: "out. de 25", income: 0, expense: 0 },
+      { month: "nov. de 25", income: 150, expense: 40 },
+    ];
+
+    expect(trimLeadingEmptyCashflowPoints(points)).toEqual([
+      { month: "set. de 25", income: 200, expense: 80 },
+      { month: "out. de 25", income: 0, expense: 0 },
+      { month: "nov. de 25", income: 150, expense: 40 },
+    ]);
+  });
+
+  it("returns empty when there is no activity in the window", () => {
+    expect(
+      trimLeadingEmptyCashflowPoints([
+        { month: "jul. de 25", income: 0, expense: 0 },
+        { month: "ago. de 25", income: 0, expense: 0 },
+      ])
+    ).toEqual([]);
   });
 });
 

@@ -52,6 +52,8 @@ model Usuario {
   emailVerified           Boolean   @default(false)
   image                   String?
   financialPeriodStartDay Int       @default(1)
+  emergencyReserveTargetMonths Int  @default(3)
+  emergencyReserveMarginPercent Int @default(20)
   createdAt               DateTime  @default(now())
   updatedAt               DateTime  @updatedAt
   sessions                Session[]

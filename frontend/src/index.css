@@ -724,10 +724,29 @@ button {
 }
 
 @media (max-width: 767px) {
+  :root {
+    /* Pill (~3rem) + dock padding + buffer so content never sits under the bar */
+    --bottom-dock-height: calc(5.75rem + env(safe-area-inset-bottom, 0px));
+  }
+
   html {
+    height: 100%;
+    overflow: hidden;
     touch-action: manipulation;
     -webkit-text-size-adjust: 100%;
     text-size-adjust: 100%;
+  }
+
+  body {
+    height: 100%;
+    max-height: 100%;
+    overflow: hidden;
+    overscroll-behavior: none;
+  }
+
+  #root {
+    height: 100%;
+    overflow: hidden;
   }
 
   input,
@@ -738,12 +757,9 @@ button {
 
   .app-shell {
     flex-direction: column;
-    height: 100vh;
-    height: 100dvh;
-    max-height: 100vh;
-    max-height: 100dvh;
-    min-height: 100vh;
-    min-height: 100dvh;
+    height: 100%;
+    max-height: 100%;
+    min-height: 100%;
     overflow: hidden;
   }
 
@@ -761,19 +777,23 @@ button {
     overscroll-behavior: contain;
     -webkit-overflow-scrolling: touch;
     padding: var(--finansee-grid-margin);
-    padding-bottom: calc(var(--finansee-grid-margin) + 0.5rem);
+    padding-bottom: calc(var(--finansee-grid-margin) + var(--bottom-dock-height));
   }
 
   .bottom-dock {
-    position: relative;
+    position: fixed;
+    right: 0;
+    bottom: 0;
+    left: 0;
     z-index: 50;
-    flex-shrink: 0;
     width: 100%;
-    padding: 0.5rem 1rem calc(0.75rem + env(safe-area-inset-bottom));
+    padding: 0.5rem 1rem calc(0.75rem + env(safe-area-inset-bottom, 0px));
     background: linear-gradient(
       to top,
       var(--finansee-bg) 72%,
       color-mix(in srgb, var(--finansee-bg) 88%, transparent) 100%
     );
+    /* Avoid iOS rubber-band / chrome resize from dragging the dock with scroll */
+    transform: translateZ(0);
   }
 }

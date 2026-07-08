@@ -21,18 +21,27 @@ export function FinancialPeriodNavigator({
 }: FinancialPeriodNavigatorProps) {
   return (
     <div className={dashboardStyles.periodNavigator}>
-      <div>
+      <div className={dashboardStyles.periodNavigatorInfo}>
         <div className={dashboardStyles.periodNavigatorEyebrow}>Período financeiro</div>
         <div className={dashboardStyles.periodNavigatorLabel}>{periodLabel}</div>
       </div>
       <div className={dashboardStyles.periodNavigatorActions}>
         {!isCurrentPeriod ? (
-          <Button disabled={loading} onClick={onReset} size="sm" type="button" variant="secondary">
-            Período atual
+          <Button
+            aria-label="Voltar ao período atual"
+            disabled={loading}
+            onClick={onReset}
+            size="sm"
+            type="button"
+            variant="secondary"
+          >
+            <span className={dashboardStyles.periodNavigatorResetLabelFull}>Período atual</span>
+            <span className={dashboardStyles.periodNavigatorResetLabelShort}>Atual</span>
           </Button>
         ) : null}
         <Button
           aria-label="Período anterior"
+          className="size-9 shrink-0 px-0"
           disabled={loading}
           onClick={onPrevious}
           size="sm"
@@ -43,6 +52,7 @@ export function FinancialPeriodNavigator({
         </Button>
         <Button
           aria-label="Próximo período"
+          className="size-9 shrink-0 px-0"
           disabled={loading}
           onClick={onNext}
           size="sm"
