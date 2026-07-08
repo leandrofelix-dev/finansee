@@ -598,6 +598,8 @@
 
   .weekdays {
     flex-shrink: 0;
+    gap: 2px;
+    margin-bottom: 6px;
   }
 
   .grid {
@@ -605,11 +607,6 @@
     min-height: 0;
     grid-auto-rows: minmax(0, 1fr);
     gap: 2px;
-  }
-
-  .weekdays {
-    gap: 2px;
-    margin-bottom: 6px;
   }
 
   .weekday {
