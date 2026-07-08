@@ -341,7 +341,7 @@
   flex-direction: column;
   justify-content: flex-start;
   align-items: stretch;
-  gap: 8px;
+  gap: 4px;
   min-height: 0;
   width: 100%;
   margin: 0;
@@ -355,22 +355,30 @@
 }
 
 .cellItem {
+  position: relative;
   display: flex;
   flex-shrink: 0;
   flex-direction: row;
-  align-items: baseline;
-  gap: 8px;
-  padding: 0;
-  font-size: 0.9rem;
+  align-items: center;
+  gap: 6px;
+  width: 100%;
+  min-height: 1.625rem;
+  padding: 3px 8px;
+  border-radius: 6px;
+  border: none;
+  background: transparent;
+  font-size: 0.72rem;
   font-weight: 600;
-  line-height: 1.35;
+  line-height: 1.2;
 }
 
 .cellItemIncome {
-  color: #6ee7b7;
+  background: color-mix(in srgb, #34d399 14%, transparent);
+  color: #86efac;
 }
 
 .cellItemExpense {
+  background: color-mix(in srgb, #f87171 14%, transparent);
   color: #fca5a5;
 }
 
@@ -398,27 +406,42 @@
 }
 
 :global(html.light) .cellItemIncome {
+  background: color-mix(in srgb, #059669 10%, transparent);
   color: #047857;
 }
 
 :global(html.light) .cellItemExpense {
+  background: color-mix(in srgb, #dc2626 10%, transparent);
   color: #b91c1c;
 }
 
 .cellItemLabel {
   overflow: hidden;
-  display: -webkit-box;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 2;
-  white-space: normal;
-  overflow-wrap: anywhere;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.cellItemIncome .itemAmount {
+  color: #6ee7b7;
+}
+
+.cellItemExpense .itemAmount {
+  color: #fca5a5;
+}
+
+:global(html.light) .cellItemIncome .itemAmount {
+  color: #059669;
+}
+
+:global(html.light) .cellItemExpense .itemAmount {
+  color: #dc2626;
 }
 
 .cellItem .itemAmount {
   flex-shrink: 0;
   margin-left: auto;
-  font-size: 0.84rem;
-  font-weight: 700;
+  font-size: 0.68rem;
+  font-weight: 650;
 }
 
 .itemLabel {
@@ -438,16 +461,46 @@
   font-variant-numeric: tabular-nums;
 }
 
+.cellItemIncome .itemTypeIcon {
+  background: color-mix(in srgb, #34d399 22%, transparent);
+  color: #86efac;
+}
+
+.cellItemExpense .itemTypeIcon {
+  background: color-mix(in srgb, #f87171 22%, transparent);
+  color: #fca5a5;
+}
+
+:global(html.light) .cellItemIncome .itemTypeIcon {
+  background: color-mix(in srgb, #059669 16%, transparent);
+  color: #047857;
+}
+
+:global(html.light) .cellItemExpense .itemTypeIcon {
+  background: color-mix(in srgb, #dc2626 16%, transparent);
+  color: #b91c1c;
+}
+
 .itemTypeIcon {
+  display: grid;
+  place-items: center;
+  width: 1.125rem;
+  height: 1.125rem;
+  border-radius: 999px;
   flex-shrink: 0;
-  opacity: 0.85;
+  opacity: 1;
 }
 
 .cellItemMore {
   flex-shrink: 0;
-  font-size: 0.8rem;
+  width: 100%;
+  padding: 3px 6px;
+  border-radius: 6px;
+  background: color-mix(in srgb, var(--finansee-muted) 10%, var(--finansee-surface-elevated));
+  font-size: 0.68rem;
   font-weight: 600;
   color: var(--finansee-muted);
+  text-align: center;
 }
 
 
