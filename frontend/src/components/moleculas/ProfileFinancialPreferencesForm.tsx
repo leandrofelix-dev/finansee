@@ -1,10 +1,11 @@
 import { useCallback, useEffect, useState } from "react";
-import { CalendarRange, Loader2, PiggyBank } from "lucide-react";
+import { CalendarRange, PiggyBank } from "lucide-react";
 import { apiFetchJson } from "@/lib/api-client";
 import { notify } from "@/components/organismos/AppToast";
 import { Button } from "@/components/atoms/Button";
 import { Input } from "@/components/atoms/input";
 import { Label } from "@/components/atoms/label";
+import { ProfilePreferencesSkeleton } from "@/components/moleculas/PageSkeletons";
 import styles from "@/pages/ProfilePage.module.css";
 
 type PreferencesPayload = {
@@ -77,11 +78,7 @@ export function ProfileFinancialPreferencesForm({ onSaved }: ProfileFinancialPre
   };
 
   if (loading) {
-    return (
-      <div className="flex justify-center py-10">
-        <Loader2 className="size-5 animate-spin text-primary" />
-      </div>
-    );
+    return <ProfilePreferencesSkeleton />;
   }
 
   return (

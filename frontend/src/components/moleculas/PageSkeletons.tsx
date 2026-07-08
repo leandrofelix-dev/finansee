@@ -1,4 +1,81 @@
+import type { ReactNode } from "react";
 import { Skeleton } from "@/components/atoms/Skeleton";
+import { cn } from "@/lib/utils";
+
+function PageHeaderSkeleton({
+  className,
+  withActions = true,
+}: {
+  className?: string;
+  withActions?: boolean;
+}) {
+  return (
+    <div
+      className={cn(
+        "grid min-w-0 gap-3 lg:grid-cols-[minmax(0,1.4fr)_auto] lg:items-start lg:gap-4",
+        className
+      )}
+    >
+      <div className="grid min-w-0 gap-2">
+        <Skeleton className="h-3 w-24" />
+        <Skeleton className="h-8 w-48 max-w-full sm:h-9 sm:w-64" />
+        <Skeleton className="hidden h-4 w-72 max-w-full sm:block" />
+      </div>
+      {withActions ? (
+        <div className="flex items-center gap-2 lg:justify-self-end">
+          <Skeleton className="size-10 rounded-[var(--finansee-radius-md,10px)]" />
+          <Skeleton className="h-5 w-20 sm:w-28" />
+          <Skeleton className="size-10 rounded-[var(--finansee-radius-md,10px)]" />
+        </div>
+      ) : null}
+    </div>
+  );
+}
+
+function PeriodNavigatorSkeleton() {
+  return (
+    <div className="mb-0 flex min-w-0 items-center justify-between gap-3 rounded-[var(--finansee-radius-lg)] border border-[var(--finansee-border)] bg-[var(--finansee-surface)] px-3 py-3 sm:px-4 sm:py-3">
+      <div className="min-w-0 flex-1 grid gap-2">
+        <Skeleton className="h-3 w-28" />
+        <Skeleton className="h-5 w-40 max-w-full sm:w-56" />
+      </div>
+      <div className="flex shrink-0 items-center gap-2">
+        <Skeleton className="hidden h-9 w-28 rounded-full sm:block" />
+        <Skeleton className="size-9 rounded-[var(--finansee-radius-md,10px)]" />
+        <Skeleton className="size-9 rounded-[var(--finansee-radius-md,10px)]" />
+      </div>
+    </div>
+  );
+}
+
+function CardSkeleton({
+  children,
+  className,
+  meta = true,
+}: {
+  children?: ReactNode;
+  className?: string;
+  meta?: boolean;
+}) {
+  return (
+    <article
+      className={cn(
+        "min-w-0 overflow-hidden rounded-[var(--finansee-radius-lg)] bg-[var(--finansee-surface)]",
+        "border border-transparent [html.light_&]:border-[var(--finansee-border)]",
+        className
+      )}
+    >
+      <div className="flex items-center justify-between gap-3 px-4 pt-4 sm:px-5 sm:pt-[18px]">
+        <div className="grid min-w-0 flex-1 gap-2">
+          <Skeleton className="h-5 w-36 max-w-full" />
+          {meta ? <Skeleton className="h-3 w-28 max-w-full" /> : null}
+        </div>
+        <Skeleton className="hidden h-8 w-24 rounded-full sm:block" />
+      </div>
+      <div className="p-4 sm:px-5 sm:pb-5 sm:pt-4">{children}</div>
+    </article>
+  );
+}
 
 export function AppLoadingScreen() {
   return (
@@ -10,41 +87,113 @@ export function AppLoadingScreen() {
 
 export function DashboardOverviewSkeleton() {
   return (
-    <div className="grid gap-4">
-      <Skeleton className="min-h-[220px] w-full rounded-[var(--finansee-radius-xl)]" />
-      <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
-        {Array.from({ length: 4 }).map((_, index) => (
-          <Skeleton key={index} className="min-h-[108px]" />
-        ))}
-      </div>
-      <Skeleton className="min-h-[280px] w-full" />
-      <div className="grid gap-4 lg:grid-cols-2">
-        <Skeleton className="min-h-[320px]" />
-        <Skeleton className="min-h-[320px]" />
+    <div className="grid min-w-0 gap-5" role="status" aria-label="Carregando dashboard">
+      <PeriodNavigatorSkeleton />
+
+      {/* topRow: hero | score | metrics — stacks at ≤1180px */}
+      <section className="grid min-w-0 items-stretch gap-3 xl:grid-cols-[minmax(240px,0.85fr)_minmax(240px,360px)_minmax(0,2.15fr)]">
+        <div className="grid min-w-0 gap-3">
+          <div className="grid min-h-[180px] gap-3 rounded-[var(--finansee-radius-lg)] bg-[var(--finansee-surface)] p-4 sm:min-h-[220px]">
+            <div className="flex items-center justify-between gap-2">
+              <Skeleton className="h-4 w-40" />
+              <Skeleton className="size-8 rounded-full sm:hidden" />
+            </div>
+            <Skeleton className="h-9 w-44 max-w-full sm:h-11 sm:w-52" />
+            <Skeleton className="mt-2 h-2 w-full rounded-full" />
+            <Skeleton className="hidden h-3 w-48 max-w-full sm:block" />
+            <Skeleton className="mt-auto hidden h-9 w-full rounded-full sm:block" />
+          </div>
+          <div className="flex gap-2 overflow-hidden">
+            <Skeleton className="h-8 w-24 rounded-full" />
+            <Skeleton className="h-8 w-28 rounded-full" />
+          </div>
+        </div>
+
+        <div className="grid min-h-[220px] place-content-center gap-3 rounded-[var(--finansee-radius-lg)] border border-[var(--finansee-border)] bg-[var(--finansee-surface)] p-4 sm:min-h-[280px]">
+          <Skeleton className="mx-auto h-4 w-40" />
+          <Skeleton className="mx-auto aspect-[200/156] w-full max-w-[180px] rounded-full" />
+          <Skeleton className="mx-auto h-5 w-24" />
+          <Skeleton className="mx-auto h-3 w-28" />
+        </div>
+
+        <div className="grid min-w-0 gap-3 md:grid-cols-2">
+          <Skeleton className="min-h-[100px] rounded-[var(--finansee-radius-lg)]" />
+          <Skeleton className="min-h-[100px] rounded-[var(--finansee-radius-lg)]" />
+          <Skeleton className="min-h-[120px] rounded-[var(--finansee-radius-lg)] md:col-span-2" />
+        </div>
+      </section>
+
+      <div className="grid min-w-0 gap-4">
+        <CardSkeleton>
+          <Skeleton className="h-[200px] w-full sm:h-[260px]" />
+        </CardSkeleton>
+
+        <section className="grid min-w-0 gap-4 xl:grid-cols-[minmax(0,1.4fr)_minmax(280px,0.9fr)]">
+          <CardSkeleton>
+            <Skeleton className="h-[200px] w-full sm:h-[240px]" />
+          </CardSkeleton>
+          <CardSkeleton>
+            <div className="flex flex-col items-center gap-4 sm:flex-row sm:items-start">
+              <Skeleton className="size-[160px] shrink-0 rounded-full sm:size-[180px]" />
+              <div className="grid w-full flex-1 gap-2">
+                {Array.from({ length: 4 }).map((_, index) => (
+                  <Skeleton key={index} className="h-5 w-full" />
+                ))}
+              </div>
+            </div>
+          </CardSkeleton>
+        </section>
+
+        <CardSkeleton>
+          <div className="grid gap-2">
+            {Array.from({ length: 5 }).map((_, index) => (
+              <Skeleton key={index} className="h-11 w-full rounded-md" />
+            ))}
+          </div>
+        </CardSkeleton>
       </div>
     </div>
   );
 }
 
-export function CrudPageSkeleton() {
+export function CrudPageSkeleton({ withPeriodNavigator = false }: { withPeriodNavigator?: boolean } = {}) {
   return (
-    <div className="overflow-hidden rounded-[8px] border border-border bg-card">
-      <div className="flex items-center justify-between gap-3 border-b border-border px-5 py-4">
-        <div className="grid flex-1 gap-2">
-          <Skeleton className="h-5 w-36" />
+    <div className="grid min-w-0 gap-5" role="status" aria-label="Carregando lista">
+      {withPeriodNavigator ? <PeriodNavigatorSkeleton /> : null}
+      <div className="overflow-hidden rounded-[var(--finansee-radius-lg)] border border-[var(--finansee-border)] bg-[var(--finansee-surface)]">
+      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--finansee-border)] px-4 py-4 sm:px-5">
+        <div className="grid min-w-0 flex-1 gap-2">
+          <Skeleton className="h-5 w-36 max-w-full" />
           <Skeleton className="h-4 w-56 max-w-full" />
         </div>
-        <Skeleton className="h-9 w-24 rounded-full" />
+        <Skeleton className="h-9 w-28 rounded-full" />
       </div>
-      <div className="grid gap-3 border-b border-border px-5 py-4 md:grid-cols-[1fr_auto_auto]">
+
+      <div className="grid gap-3 border-b border-[var(--finansee-border)] px-4 py-4 sm:px-5 md:grid-cols-2 xl:grid-cols-4">
+        <Skeleton className="h-10 w-full md:col-span-2 xl:col-span-2" />
         <Skeleton className="h-10 w-full" />
-        <Skeleton className="h-10 w-24 rounded-full" />
-        <Skeleton className="h-10 w-24 rounded-full" />
+        <Skeleton className="h-10 w-full max-w-[8rem] justify-self-start rounded-full xl:justify-self-end" />
       </div>
-      <div className="grid gap-2 px-5 py-4">
-        {Array.from({ length: 6 }).map((_, index) => (
-          <Skeleton key={index} className="h-12 w-full rounded-md" />
+
+      <div className="hidden gap-2 border-b border-[var(--finansee-border)] px-5 py-3 md:grid md:grid-cols-[1.2fr_0.8fr_0.7fr_0.6fr]">
+        {Array.from({ length: 4 }).map((_, index) => (
+          <Skeleton key={index} className="h-4 w-20" />
         ))}
+      </div>
+
+      <div className="grid gap-2 px-4 py-4 sm:px-5">
+        {Array.from({ length: 7 }).map((_, index) => (
+          <Skeleton key={index} className="h-14 w-full rounded-md sm:h-12" />
+        ))}
+      </div>
+
+      <div className="flex items-center justify-between gap-3 border-t border-[var(--finansee-border)] px-4 py-3 sm:px-5">
+        <Skeleton className="h-4 w-28" />
+        <div className="flex gap-2">
+          <Skeleton className="size-9 rounded-[var(--finansee-radius-md,10px)]" />
+          <Skeleton className="size-9 rounded-[var(--finansee-radius-md,10px)]" />
+        </div>
+      </div>
       </div>
     </div>
   );
@@ -52,95 +201,205 @@ export function CrudPageSkeleton() {
 
 export function CalendarPageSkeleton() {
   return (
-    <div className="grid gap-4">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <Skeleton className="h-8 w-48" />
-        <Skeleton className="h-10 w-40 rounded-full" />
+    <div className="flex min-h-[calc(100dvh-5.5rem)] flex-col gap-4 sm:gap-5" role="status" aria-label="Carregando calendário">
+      {/* Desktop header */}
+      <div className="hidden sm:block">
+        <PageHeaderSkeleton />
       </div>
-      <div className="flex flex-wrap gap-2">
+
+      {/* Mobile: month nav + filter icon */}
+      <div className="flex items-center justify-between gap-2 sm:hidden">
+        <div className="inline-flex items-center gap-2">
+          <Skeleton className="size-10 rounded-[var(--finansee-radius-md,10px)]" />
+          <Skeleton className="h-5 w-20" />
+          <Skeleton className="size-10 rounded-[var(--finansee-radius-md,10px)]" />
+        </div>
+        <Skeleton className="size-10 rounded-[var(--finansee-radius-md,10px)]" />
+      </div>
+
+      {/* Desktop filter chips */}
+      <div className="hidden gap-2 sm:flex sm:flex-wrap">
+        <Skeleton className="h-3 w-16 self-center" />
         {Array.from({ length: 5 }).map((_, index) => (
-          <Skeleton key={index} className="h-9 w-24 rounded-full" />
+          <Skeleton key={index} className="h-8 w-28 rounded-full" />
         ))}
       </div>
-      <div className="overflow-hidden rounded-[var(--finansee-radius-lg)] border border-border bg-card p-4">
-        <div className="mb-3 grid grid-cols-7 gap-2">
+
+      <section className="flex min-h-0 flex-1 flex-col overflow-hidden rounded-[var(--finansee-radius-lg)] border border-[var(--finansee-border)] bg-[var(--finansee-surface)] p-2 sm:p-4">
+        <div className="mb-2 grid grid-cols-7 gap-1 sm:mb-3 sm:gap-2">
           {Array.from({ length: 7 }).map((_, index) => (
-            <Skeleton key={index} className="mx-auto h-4 w-8" />
+            <Skeleton key={index} className="mx-auto h-3 w-6 sm:h-4 sm:w-8" />
           ))}
         </div>
-        <div className="grid grid-cols-7 gap-2">
+        <div className="grid min-h-0 flex-1 grid-cols-7 grid-rows-5 gap-1 sm:gap-2">
           {Array.from({ length: 35 }).map((_, index) => (
-            <Skeleton key={index} className="aspect-square min-h-[72px] rounded-lg" />
+            <Skeleton
+              key={index}
+              className="min-h-[3.25rem] rounded-[10px] sm:min-h-[7rem]"
+            />
           ))}
         </div>
-      </div>
+      </section>
     </div>
   );
 }
 
 export function TimelinePageSkeleton() {
   return (
-    <div className="grid gap-4">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <Skeleton className="h-8 w-56" />
-        <Skeleton className="h-10 w-32 rounded-full" />
+    <div className="grid min-w-0 gap-4 sm:gap-5" role="status" aria-label="Carregando timeline">
+      <PageHeaderSkeleton />
+
+      {/* Mobile summary toggle */}
+      <div className="flex items-center justify-between gap-3 rounded-[var(--finansee-radius-lg)] border border-[var(--finansee-border)] bg-[var(--finansee-surface)] px-3 py-3 md:hidden">
+        <div className="flex items-center gap-2">
+          <Skeleton className="size-4 rounded-sm" />
+          <Skeleton className="h-4 w-28" />
+        </div>
+        <Skeleton className="h-4 w-32 max-w-[40%]" />
       </div>
-      <div className="grid gap-3 sm:grid-cols-3">
+
+      {/* Desktop metrics */}
+      <div className="hidden gap-3 md:grid md:grid-cols-3">
         {Array.from({ length: 3 }).map((_, index) => (
-          <Skeleton key={index} className="min-h-[96px]" />
-        ))}
-      </div>
-      <div className="flex flex-wrap gap-2">
-        {Array.from({ length: 4 }).map((_, index) => (
-          <Skeleton key={index} className="h-10 w-28 rounded-full" />
-        ))}
-      </div>
-      <div className="overflow-hidden rounded-[var(--finansee-radius-lg)] border border-border bg-card p-4">
-        <Skeleton className="mb-4 h-10 w-full" />
-        {Array.from({ length: 5 }).map((_, index) => (
-          <div className="mb-3 grid grid-cols-[140px_1fr] items-center gap-3" key={index}>
-            <Skeleton className="h-12" />
-            <Skeleton className="h-10" style={{ width: `${40 + index * 12}%` }} />
+          <div
+            key={index}
+            className="grid gap-2 rounded-[var(--finansee-radius-lg)] border border-[var(--finansee-border)] bg-[var(--finansee-surface)] p-4"
+          >
+            <Skeleton className="h-4 w-28" />
+            <Skeleton className="h-8 w-24" />
+            <Skeleton className="h-3 w-36" />
           </div>
         ))}
       </div>
+
+      <section className="overflow-hidden rounded-[var(--finansee-radius-lg)] border border-[var(--finansee-border)] bg-[var(--finansee-surface)]">
+        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--finansee-border)] px-4 py-4">
+          <Skeleton className="h-5 w-40" />
+          <Skeleton className="h-8 w-36 rounded-full" />
+        </div>
+        <div className="grid gap-3 border-b border-[var(--finansee-border)] px-4 py-4 md:grid-cols-[1fr_auto_auto_auto]">
+          <Skeleton className="h-10 w-full" />
+          <Skeleton className="h-10 w-full md:w-32" />
+          <Skeleton className="h-10 w-full md:w-32" />
+          <Skeleton className="h-10 w-20 rounded-full" />
+        </div>
+        <div className="space-y-3 overflow-x-auto p-4">
+          <Skeleton className="mb-2 h-8 min-w-[520px] w-full" />
+          {Array.from({ length: 6 }).map((_, index) => (
+            <div className="grid min-w-[520px] grid-cols-[minmax(120px,180px)_1fr] items-center gap-3" key={index}>
+              <Skeleton className="h-12 w-full" />
+              <Skeleton className="h-10" style={{ width: `${36 + ((index * 11) % 50)}%` }} />
+            </div>
+          ))}
+        </div>
+      </section>
     </div>
   );
 }
 
 export function ProfilePageSkeleton() {
   return (
-    <div className="mx-auto grid w-full max-w-5xl gap-6">
-      <div className="grid gap-2">
-        <Skeleton className="h-4 w-20" />
-        <Skeleton className="h-8 w-32" />
-        <Skeleton className="h-4 w-64 max-w-full" />
+    <div className="mx-auto grid w-full max-w-5xl gap-6" role="status" aria-label="Carregando perfil">
+      <PageHeaderSkeleton withActions={false} />
+
+      <div className="rounded-[var(--finansee-radius-lg)] bg-[var(--finansee-surface)] p-4 sm:p-5">
+        <div className="flex flex-wrap items-center justify-between gap-4">
+          <div className="flex min-w-0 flex-wrap items-center gap-4">
+            <Skeleton className="size-[72px] shrink-0 rounded-full sm:size-[88px]" />
+            <div className="grid min-w-0 gap-2">
+              <Skeleton className="h-6 w-40 max-w-full" />
+              <Skeleton className="h-4 w-52 max-w-full" />
+            </div>
+          </div>
+          <Skeleton className="h-10 w-28 rounded-full" />
+        </div>
       </div>
-      <Skeleton className="min-h-[220px] w-full rounded-[var(--finansee-radius-xl)]" />
+
       <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
         {Array.from({ length: 4 }).map((_, index) => (
-          <Skeleton key={index} className="min-h-[108px]" />
+          <Skeleton key={index} className="min-h-[108px] rounded-[var(--finansee-radius-lg)]" />
         ))}
       </div>
+
+      <ProfilePreferencesSkeleton />
+
+      <div className="rounded-[var(--finansee-radius-lg)] border border-[var(--finansee-border)] bg-[var(--finansee-surface)] p-4 sm:p-5">
+        <div className="mb-4 flex items-center gap-3">
+          <Skeleton className="size-9 rounded-[var(--finansee-radius-md,10px)]" />
+          <Skeleton className="h-5 w-28" />
+        </div>
+        <div className="flex flex-wrap gap-2">
+          {Array.from({ length: 3 }).map((_, index) => (
+            <Skeleton key={index} className="h-10 w-28 rounded-full" />
+          ))}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+export function ProfilePreferencesSkeleton() {
+  return (
+    <div className="grid gap-5" role="status" aria-label="Carregando preferências">
+      <div className="grid gap-4 md:grid-cols-2">
+        {Array.from({ length: 2 }).map((_, index) => (
+          <div
+            key={index}
+            className="rounded-[var(--finansee-radius-lg)] border border-[var(--finansee-border)] bg-[var(--finansee-surface)] p-4 sm:p-5"
+          >
+            <div className="mb-4 flex items-center gap-3">
+              <Skeleton className="size-9 rounded-[var(--finansee-radius-md,10px)]" />
+              <Skeleton className="h-5 w-40 max-w-full" />
+            </div>
+            <div className="grid gap-3">
+              <Skeleton className="h-4 w-32" />
+              <Skeleton className="h-10 w-full" />
+              <Skeleton className="h-3 w-48 max-w-full" />
+              {index === 1 ? (
+                <>
+                  <Skeleton className="mt-2 h-4 w-28" />
+                  <Skeleton className="h-10 w-full" />
+                </>
+              ) : null}
+            </div>
+          </div>
+        ))}
+      </div>
+      <Skeleton className="h-10 w-40 justify-self-start rounded-full" />
     </div>
   );
 }
 
 export function PatrimonyPageSkeleton() {
   return (
-    <div className="grid gap-5">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="grid gap-2">
-          <Skeleton className="h-4 w-24" />
-          <Skeleton className="h-8 w-56 max-w-full" />
-          <Skeleton className="h-4 w-72 max-w-full" />
+    <div className="grid min-w-0 gap-5" role="status" aria-label="Carregando patrimônio">
+      <PageHeaderSkeleton withActions={false} />
+
+      <div className="grid min-w-0 gap-4">
+        <div className="grid min-h-[180px] gap-3 rounded-[var(--finansee-radius-lg)] bg-[var(--finansee-surface)] p-4 sm:min-h-[200px]">
+          <div className="flex items-center justify-between gap-2">
+            <Skeleton className="h-4 w-44" />
+            <Skeleton className="size-8 rounded-full sm:hidden" />
+          </div>
+          <Skeleton className="h-9 w-48 max-w-full sm:h-11" />
+          <Skeleton className="h-2 w-full rounded-full" />
+          <Skeleton className="hidden h-3 w-52 max-w-full sm:block" />
+          <div className="mt-auto hidden gap-2 sm:flex">
+            <Skeleton className="h-9 flex-1 rounded-full" />
+            <Skeleton className="h-9 flex-1 rounded-full" />
+          </div>
         </div>
-        <Skeleton className="h-10 w-40 rounded-full" />
+        <div className="flex flex-wrap gap-2">
+          <Skeleton className="h-3 w-16 self-center" />
+          <Skeleton className="h-8 w-24 rounded-full" />
+          <Skeleton className="h-8 w-28 rounded-full" />
+        </div>
       </div>
-      <div className="grid gap-3 sm:grid-cols-2">
-        <Skeleton className="min-h-[108px]" />
-        <Skeleton className="min-h-[108px]" />
-      </div>
+
+      <CardSkeleton>
+        <Skeleton className="h-[200px] w-full sm:h-[260px]" />
+      </CardSkeleton>
+
       <CrudPageSkeleton />
     </div>
   );

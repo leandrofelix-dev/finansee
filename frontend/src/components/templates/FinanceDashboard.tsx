@@ -915,7 +915,11 @@ export function FinanceDashboard({ initialTab = "overview" }: { initialTab?: Tab
   if (loading && !shouldShowFormScreen) {
     return (
       <div className={styles.page}>
-        {activeTab === "overview" ? <DashboardOverviewSkeleton /> : <CrudPageSkeleton />}
+        {activeTab === "overview" ? (
+          <DashboardOverviewSkeleton />
+        ) : (
+          <CrudPageSkeleton withPeriodNavigator={activeTab === "incomes"} />
+        )}
       </div>
     );
   }
