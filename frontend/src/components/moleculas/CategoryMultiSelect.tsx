@@ -6,6 +6,7 @@ import { getCategoryIcon } from "@/lib/category-icons";
 import { joinCategoryIds, parseCategoryIds } from "@/lib/collection-filters";
 import { dropdownMenuItemClassName, dropdownMenuPanelClassName } from "@/lib/dropdown-menu-styles";
 import { resolveColorGradient } from "@/lib/color-gradient";
+import { fieldControlTriggerClassName } from "@/lib/field-control-styles";
 import { cn } from "@/lib/utils";
 
 type CategoryOption = {
@@ -51,10 +52,11 @@ export function CategoryMultiSelect({
       <PopoverTrigger
         nativeButton={false}
         className={cn(
-          "flex w-full cursor-pointer justify-between gap-2 rounded-[8px] border border-border bg-card px-3 text-sm font-normal transition-[border-color,box-shadow] outline-none select-none hover:bg-card focus-visible:border-primary focus-visible:ring-2 focus-visible:ring-primary/20 aria-expanded:border-primary aria-expanded:ring-2 aria-expanded:ring-primary/20 dark:border-input dark:bg-card",
+          fieldControlTriggerClassName,
+          "cursor-pointer justify-between select-none dark:border-input dark:bg-card",
           selectedCategories.length > 0
-            ? "min-h-10 items-start py-1.5"
-            : "min-h-10 items-center py-2 text-muted-foreground"
+            ? "min-h-10 h-auto items-start py-1.5"
+            : "items-center text-muted-foreground"
         )}
       >
         {selectedCategories.length > 0 ? (

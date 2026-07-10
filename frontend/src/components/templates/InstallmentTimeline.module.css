@@ -15,11 +15,27 @@
 }
 
 .summarySection {
-  display: contents;
+  display: flex;
+  flex-direction: column;
+  flex-shrink: 0;
+  gap: 10px;
+  width: 100%;
+  min-width: 0;
 }
 
 .summaryToggle {
-  display: none;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  border: 1px solid var(--finansee-border);
+  border-radius: var(--finansee-radius-lg);
+  background: var(--finansee-surface);
+  box-shadow: var(--shadow-card);
+  padding: 12px 14px;
+  cursor: pointer;
+  text-align: left;
+  color: inherit;
 }
 
 .summaryToggleLabel {
@@ -49,6 +65,10 @@
 
 .summaryChevronOpen {
   transform: rotate(180deg);
+}
+
+.summaryCollapsed {
+  display: none;
 }
 
 .metric {
@@ -330,14 +350,49 @@
   min-height: 0;
   overflow-x: auto;
   overflow-y: auto;
-  padding: 0 20px 20px;
+  /* No left padding: sticky label column must sit flush so bars can't peek through */
+  padding: 0 20px 20px 0;
   scrollbar-gutter: stable;
 }
 
 .ganttWrapper {
   position: relative;
+  display: flex;
+  flex-direction: column;
   width: max-content;
   min-width: 100%;
+}
+
+.headerRow,
+.dataRow {
+  display: flex;
+  align-items: stretch;
+  width: max-content;
+  min-width: 100%;
+}
+
+.headerRow {
+  position: sticky;
+  top: 0;
+  z-index: 6;
+  background: var(--finansee-surface);
+}
+
+.monthHeads,
+.rowTrack {
+  display: grid;
+  position: relative;
+  flex: 1 0 auto;
+  align-items: stretch;
+}
+
+.rowLabelSpacer {
+  flex: 0 0 var(--label-column-width, 280px);
+  width: var(--label-column-width, 280px);
+  min-width: var(--label-column-width, 280px);
+  border-right: 1px solid var(--finansee-border);
+  border-bottom: 1px solid var(--finansee-border);
+  background: var(--finansee-surface);
 }
 
 .currentMonthLine {
@@ -356,32 +411,24 @@
   transform: translateX(-50%);
 }
 
-.gantt {
-  display: grid;
-  width: max-content;
-  min-width: 100%;
-  align-items: stretch;
-  gap: 0;
-  isolation: isolate;
-}
-
-.gantt,
-.gantt * {
-  box-sizing: border-box;
-}
-
 .cornerCell {
   position: sticky;
   top: 0;
-  z-index: 6;
+  left: 0;
+  z-index: 7;
+  flex: 0 0 var(--label-column-width, 280px);
+  width: var(--label-column-width, 280px);
+  min-width: var(--label-column-width, 280px);
   display: grid;
   gap: 2px;
   align-content: end;
   padding: 12px 14px;
   border-right: 1px solid var(--finansee-border);
   border-bottom: 1px solid var(--finansee-border);
-  background: var(--finansee-surface);
-  box-shadow: 0 1px 0 color-mix(in srgb, var(--finansee-border) 80%, transparent);
+  background-color: var(--finansee-surface);
+  box-shadow:
+    1px 0 0 color-mix(in srgb, var(--finansee-border) 90%, transparent),
+    0 1px 0 color-mix(in srgb, var(--finansee-border) 80%, transparent);
 }
 
 .cornerIcon {
@@ -405,8 +452,7 @@
 }
 
 .monthHead {
-  position: sticky;
-  top: 0;
+  position: relative;
   z-index: 5;
   display: grid;
   gap: 2px;
@@ -482,8 +528,12 @@
 }
 
 .rowLabel {
-  position: relative;
+  position: sticky;
+  left: 0;
   z-index: 4;
+  flex: 0 0 var(--label-column-width, 280px);
+  width: var(--label-column-width, 280px);
+  min-width: var(--label-column-width, 280px);
   display: grid;
   gap: 3px;
   align-content: center;
@@ -493,13 +543,15 @@
   border: 0;
   border-right: 1px solid var(--finansee-border);
   border-bottom: 1px solid var(--finansee-border);
-  background: var(--finansee-surface);
+  background-color: var(--finansee-surface);
+  box-shadow: 1px 0 0 color-mix(in srgb, var(--finansee-border) 90%, transparent);
   text-align: left;
   cursor: pointer;
 }
 
 .rowLabel:hover,
 .rowLabelSelected {
+  z-index: 5;
   background: color-mix(in srgb, var(--finansee-accent) 6%, var(--finansee-surface));
 }
 
@@ -631,39 +683,31 @@
   }
 }
 
+/* Mobile: keep previous behavior — no sticky left column */
 @media (max-width: 767px) {
+  .cornerCell,
+  .rowLabel {
+    position: relative;
+    left: auto;
+    box-shadow: none;
+  }
+
+  .cornerCell {
+    position: sticky;
+    top: 0;
+    box-shadow: 0 1px 0 color-mix(in srgb, var(--finansee-border) 80%, transparent);
+  }
+
+  .headerRow {
+    position: sticky;
+    top: 0;
+  }
+
   .page {
     flex: none;
     width: 100%;
     max-width: 100%;
     overflow-x: clip;
-  }
-
-  .summarySection {
-    display: flex;
-    flex-direction: column;
-    flex-shrink: 0;
-    gap: 10px;
-    width: 100%;
-    min-width: 0;
-  }
-
-  .summaryToggle {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    width: 100%;
-    border: 1px solid var(--finansee-border);
-    border-radius: var(--finansee-radius-lg);
-    background: var(--finansee-surface);
-    box-shadow: var(--shadow-card);
-    padding: 12px 14px;
-    cursor: pointer;
-    text-align: left;
-  }
-
-  .summaryCollapsed {
-    display: none;
   }
 
   .panel {

@@ -70,28 +70,51 @@ describe("installment-timeline", () => {
     const range = getTimelineRange(installments, 2026);
     const months = getTimelineMonths(range.startMonth, range.endMonth);
 
-    expect(range.startMonth).toEqual(new Date(2025, 10, 1));
-    expect(range.endMonth).toEqual(new Date(2027, 2, 1));
-    expect(months).toHaveLength(17);
-    expect(months[0]).toMatchObject({ month: 11, year: 2025, fullName: "Novembro 2025" });
+    // Parcel span Nov/2025–Mar/2027, plus 6 months of padding on each side
+    expect(range.startMonth).toEqual(new Date(2025, 4, 1));
+    expect(range.endMonth).toEqual(new Date(2027, 8, 1));
+    expect(months).toHaveLength(29);
+    expect(months[0]).toMatchObject({ month: 5, year: 2025, fullName: "Maio 2025" });
     expect(months[months.length - 1]).toMatchObject({
-      month: 3,
+      month: 9,
       year: 2027,
-      fullName: "Março 2027",
+      fullName: "Setembro 2027",
     });
 
     const sofaSpan = getInstallmentSpan(installments[0]);
     const sofaLayout = layoutInstallmentInTimeline(sofaSpan, months, installments[0].parcelas);
 
     expect(sofaLayout.visible).toBe(true);
-    expect(sofaLayout.bar.colStart).toBe(1);
-    expect(sofaLayout.bar.colEnd).toBe(4);
+    expect(sofaLayout.bar.colStart).toBe(7);
+    expect(sofaLayout.bar.colEnd).toBe(10);
 
     const phoneSpan = getInstallmentSpan(installments[2]);
     const phoneLayout = layoutInstallmentInTimeline(phoneSpan, months, installments[2].parcelas);
 
     expect(phoneLayout.visible).toBe(true);
-    expect(phoneLayout.bar.colStart).toBe(17);
-    expect(phoneLayout.bar.colEnd).toBe(18);
+    expect(phoneLayout.bar.colStart).toBe(23);
+    expect(phoneLayout.bar.colEnd).toBe(24);
+  });
+
+  it("pads six empty months before and after the installment span", () => {
+    const installments = [
+      {
+        ...mouseInstallment,
+        id: "short",
+        parcelas: [
+          { numero: 1, mes: 8, ano: 2026, pago: false },
+          { numero: 2, mes: 9, ano: 2026, pago: false },
+        ],
+      },
+    ];
+
+    const range = getTimelineRange(installments, 2026);
+    const months = getTimelineMonths(range.startMonth, range.endMonth);
+
+    expect(range.startMonth).toEqual(new Date(2026, 1, 1));
+    expect(range.endMonth).toEqual(new Date(2027, 2, 1));
+    expect(months).toHaveLength(14);
+    expect(months[0]).toMatchObject({ month: 2, year: 2026 });
+    expect(months[months.length - 1]).toMatchObject({ month: 3, year: 2027 });
   });
 });

@@ -185,11 +185,15 @@ export function getInstallmentSpan(installment: InstallmentTimelineItem): Instal
   };
 }
 
+export const TIMELINE_RANGE_PADDING_MONTHS = 6;
+
 export function getTimelineRange(installments: InstallmentTimelineItem[], anchorYear: number) {
   if (installments.length === 0) {
+    const now = new Date();
+    const anchor = new Date(anchorYear, now.getMonth(), 1);
     return {
-      startMonth: new Date(anchorYear, 0, 1),
-      endMonth: new Date(anchorYear, 11, 1),
+      startMonth: new Date(anchor.getFullYear(), anchor.getMonth() - TIMELINE_RANGE_PADDING_MONTHS, 1),
+      endMonth: new Date(anchor.getFullYear(), anchor.getMonth() + TIMELINE_RANGE_PADDING_MONTHS, 1),
     };
   }
 
@@ -202,9 +206,16 @@ export function getTimelineRange(installments: InstallmentTimelineItem[], anchor
     endIndex = Math.max(endIndex, monthIndex(span.lastMonth));
   }
 
+  const firstMonth = new Date(Math.floor(startIndex / 12), startIndex % 12, 1);
+  const lastMonth = new Date(Math.floor(endIndex / 12), endIndex % 12, 1);
+
   return {
-    startMonth: new Date(Math.floor(startIndex / 12), startIndex % 12, 1),
-    endMonth: new Date(Math.floor(endIndex / 12), endIndex % 12, 1),
+    startMonth: new Date(
+      firstMonth.getFullYear(),
+      firstMonth.getMonth() - TIMELINE_RANGE_PADDING_MONTHS,
+      1
+    ),
+    endMonth: new Date(lastMonth.getFullYear(), lastMonth.getMonth() + TIMELINE_RANGE_PADDING_MONTHS, 1),
   };
 }
 

@@ -1,7 +1,7 @@
 import { apiFetchJson, followLink } from "@/lib/api-client";
 import { useApiDiscovery } from "@/context/ApiDiscoveryContext";
 import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from "react";
-import { Link as RouterLink, useNavigate, useSearchParams } from "react-router-dom";
+import { useNavigate, useSearchParams } from "react-router-dom";
 import {
   CalendarDays,
   CheckCircle2,
@@ -45,6 +45,9 @@ import { CardForm } from "@/components/moleculas/forms/CardForm";
 import { CategoryForm } from "@/components/moleculas/forms/CategoryForm";
 import { DebtForm } from "@/components/moleculas/forms/DebtForm";
 import { FixedExpenseForm } from "@/components/moleculas/forms/FixedExpenseForm";
+import { FixedExpensesOverview } from "@/components/organismos/dashboard/FixedExpensesOverview";
+import { InstallmentsOverview } from "@/components/organismos/dashboard/InstallmentsOverview";
+import { TransactionsOverview } from "@/components/organismos/dashboard/TransactionsOverview";
 import { InvoiceForm } from "@/components/moleculas/forms/InvoiceForm";
 import { TransactionForm } from "@/components/moleculas/forms/TransactionForm";
 import { installmentFilterShowCard } from "@finances/shared-types";
@@ -1146,6 +1149,7 @@ export function FinanceDashboard({ initialTab = "overview" }: { initialTab?: Tab
           query={transactionsFilter.q}
           title="Gastos avulsos"
         >
+          <TransactionsOverview transactions={transactionsSource} />
           <TransactionsTable
             collectionLinks={collectionLinks.transactions}
             transactions={transactionsPagination.pageItems}
@@ -1209,15 +1213,6 @@ export function FinanceDashboard({ initialTab = "overview" }: { initialTab?: Tab
       ) : null}
 
       {activeTab === "installments" ? (
-        <div className={styles.unifiedStack}>
-          <div className={styles.installmentsToolbar}>
-            <p className={styles.installmentsToolbarHint}>
-              Cartão e dinheiro (PIX, débito, boleto…) na mesma visão.
-            </p>
-            <RouterLink className={styles.installmentsTimelineLink} to="/installments/timeline">
-              Ver timeline anual
-            </RouterLink>
-          </div>
           <CrudPanel
           canCreate={canCreateResource("installments")}
           extraFilters={
@@ -1288,6 +1283,7 @@ export function FinanceDashboard({ initialTab = "overview" }: { initialTab?: Tab
           }
           title="Parcelamentos"
         >
+          <InstallmentsOverview installments={installmentsSource} />
           <InstallmentsTable
             collectionLinks={collectionLinks.installments}
             emptyMessage={
@@ -1304,7 +1300,6 @@ export function FinanceDashboard({ initialTab = "overview" }: { initialTab?: Tab
             sort={installmentsPagination.sort}
           />
         </CrudPanel>
-        </div>
       ) : null}
 
       {activeTab === "fixed" ? (
@@ -1327,6 +1322,7 @@ export function FinanceDashboard({ initialTab = "overview" }: { initialTab?: Tab
           query={fixedFilter.q}
           title="Fixos"
         >
+          <FixedExpensesOverview expenses={fixedSource} />
           <FixedExpensesTable
             collectionLinks={collectionLinks.fixed}
             expenses={fixedPagination.pageItems}

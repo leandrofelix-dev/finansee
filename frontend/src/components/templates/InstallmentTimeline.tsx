@@ -1,4 +1,4 @@
-import { Fragment, useCallback, useEffect, useMemo, useState, type CSSProperties } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import {
   Banknote,
   CalendarClock,
@@ -109,12 +109,10 @@ function TimelineRowLabel({
   installment,
   layout,
   onOpen,
-  gridRow,
 }: {
   installment: InstallmentTimelineItem;
   layout: YearBarLayout;
   onOpen: () => void;
-  gridRow: number;
 }) {
   const finished = installmentIsFinished(installment);
   const CategoryIcon = getCategoryIcon(layout.span.categoria.icone);
@@ -123,7 +121,6 @@ function TimelineRowLabel({
     <button
       className={styles.rowLabel}
       onClick={onOpen}
-      style={{ gridColumn: 1, gridRow }}
       title={`Abrir ${layout.span.descricao} na lista de parcelamentos`}
       type="button"
     >
@@ -149,12 +146,10 @@ function GanttBar({
   installment,
   layout,
   onOpen,
-  gridRow,
 }: {
   installment: InstallmentTimelineItem;
   layout: YearBarLayout;
   onOpen: () => void;
-  gridRow: number;
 }) {
   const { span, bar, progressLabel } = layout;
   const finished = installmentIsFinished(installment);
@@ -166,8 +161,8 @@ function GanttBar({
       className={styles.bar}
       onClick={onOpen}
       style={{
-        gridColumn: `${bar.colStart + 1} / ${bar.colEnd + 1}`,
-        gridRow,
+        gridColumn: `${bar.colStart} / ${bar.colEnd}`,
+        gridRow: 1,
         backgroundImage: barGradient,
       }}
       title={`${span.descricao} · ${progressLabel} · Abrir na lista de parcelamentos`}
@@ -195,8 +190,12 @@ export function InstallmentTimeline() {
   const [categories, setCategories] = useState<Categoria[]>([]);
   const [financialPeriod, setFinancialPeriod] = useState<Advice["periodo"] | null>(null);
   const [showFinishedInstallments, setShowFinishedInstallments] = useState(false);
-  const [summaryExpanded, setSummaryExpanded] = useState(false);
+  const [summaryExpanded, setSummaryExpanded] = useState(() =>
+    typeof window !== "undefined" ? window.matchMedia("(min-width: 768px)").matches : true
+  );
   const [loading, setLoading] = useState(true);
+  const scrollRef = useRef<HTMLDivElement>(null);
+  const centeredRangeKeyRef = useRef<string | null>(null);
 
   const openInstallmentInList = useCallback(
     (layout: YearBarLayout) => {
@@ -318,6 +317,38 @@ export function InstallmentTimeline() {
     return index >= 0 ? index + 0.5 : null;
   }, [timelineMonths]);
   const monthColumnCount = timelineMonths.length;
+  const currentMonthIndex = useMemo(
+    () => timelineMonths.findIndex((month) => month.isCurrent),
+    [timelineMonths]
+  );
+
+  useEffect(() => {
+    if (loading || layouts.length === 0 || currentMonthIndex < 0) return;
+
+    const rangeKey = `${timelineRange.startMonth.getTime()}:${timelineRange.endMonth.getTime()}:${currentMonthIndex}`;
+    if (centeredRangeKeyRef.current === rangeKey) return;
+
+    let cancelled = false;
+    const frame = requestAnimationFrame(() => {
+      requestAnimationFrame(() => {
+        if (cancelled) return;
+        const scroller = scrollRef.current;
+        if (!scroller) return;
+
+        const monthCenter =
+          LABEL_COLUMN_WIDTH + currentMonthIndex * MONTH_COLUMN_WIDTH + MONTH_COLUMN_WIDTH / 2;
+        const maxScroll = Math.max(0, scroller.scrollWidth - scroller.clientWidth);
+        const nextLeft = Math.min(maxScroll, Math.max(0, monthCenter - scroller.clientWidth / 2));
+        scroller.scrollTo({ left: nextLeft, behavior: "auto" });
+        centeredRangeKeyRef.current = rangeKey;
+      });
+    });
+
+    return () => {
+      cancelled = true;
+      cancelAnimationFrame(frame);
+    };
+  }, [loading, layouts.length, currentMonthIndex, timelineRange]);
 
   function clearFilters() {
     setPaymentMethodFilter("");
@@ -528,7 +559,7 @@ export function InstallmentTimeline() {
             )}
           </div>
         ) : (
-          <div className={styles.scroll}>
+          <div className={styles.scroll} ref={scrollRef}>
             <div
               className={styles.ganttWrapper}
               style={
@@ -542,66 +573,71 @@ export function InstallmentTimeline() {
               }
             >
               {currentMonthLine !== null ? <div aria-hidden className={styles.currentMonthLine} /> : null}
-              <div
-                className={styles.gantt}
-                style={{
-                  gridTemplateColumns: `${LABEL_COLUMN_WIDTH}px repeat(${monthColumnCount}, ${MONTH_COLUMN_WIDTH}px)`,
-                }}
-              >
-                <div className={styles.cornerCell} style={{ gridColumn: 1, gridRow: 1 }}>
+
+              <div className={styles.headerRow}>
+                <div className={styles.cornerCell}>
                   <CalendarDays aria-hidden className={styles.cornerIcon} size={16} />
                   <span className={styles.cornerEyebrow}>Parcelamento</span>
                   <span className={styles.cornerYear}>{timelineRangeLabel}</span>
                 </div>
+                <div
+                  className={styles.monthHeads}
+                  style={{
+                    gridTemplateColumns: `repeat(${monthColumnCount}, ${MONTH_COLUMN_WIDTH}px)`,
+                  }}
+                >
+                  {timelineMonths.map((month) => (
+                    <div
+                      className={`${styles.monthHead} ${month.index % 2 === 0 ? styles.monthColumnAlt : ""} ${month.isCurrent ? styles.monthHeadCurrent : ""}`}
+                      key={`${month.year}-${month.month}`}
+                    >
+                      <span className={styles.monthIndex}>{String(month.month).padStart(2, "0")}</span>
+                      <span className={styles.monthFull}>{month.fullName}</span>
+                    </div>
+                  ))}
+                </div>
+              </div>
 
-                {timelineMonths.map((month) => (
-                  <div
-                    className={`${styles.monthHead} ${month.index % 2 === 0 ? styles.monthColumnAlt : ""} ${month.isCurrent ? styles.monthHeadCurrent : ""}`}
-                    key={`${month.year}-${month.month}`}
-                    style={{ gridColumn: month.index + 2, gridRow: 1 }}
-                  >
-                    <span className={styles.monthIndex}>{String(month.month).padStart(2, "0")}</span>
-                    <span className={styles.monthFull}>{month.fullName}</span>
-                  </div>
-                ))}
+              {layouts.map((layout) => {
+                const installment =
+                  filteredInstallments.find((item) => item.id === layout.span.id) ?? null;
 
-                {layouts.map((layout, index) => {
-                  const gridRow = index + 2;
-                  const installment =
-                    filteredInstallments.find((item) => item.id === layout.span.id) ?? null;
-
-                  return (
-                    <Fragment key={layout.span.id}>
-                      {installment ? (
-                        <TimelineRowLabel
-                          gridRow={gridRow}
-                          installment={installment}
-                          layout={layout}
-                          onOpen={() => openInstallmentInList(layout)}
-                        />
-                      ) : null}
-
+                return (
+                  <div className={styles.dataRow} key={layout.span.id}>
+                    {installment ? (
+                      <TimelineRowLabel
+                        installment={installment}
+                        layout={layout}
+                        onOpen={() => openInstallmentInList(layout)}
+                      />
+                    ) : (
+                      <div className={styles.rowLabelSpacer} />
+                    )}
+                    <div
+                      className={styles.rowTrack}
+                      style={{
+                        gridTemplateColumns: `repeat(${monthColumnCount}, ${MONTH_COLUMN_WIDTH}px)`,
+                      }}
+                    >
                       {timelineMonths.map((month) => (
                         <div
                           aria-hidden
                           className={`${styles.monthBgCell} ${month.index % 2 === 0 ? styles.monthColumnAlt : ""}`}
                           key={`${month.year}-${month.month}`}
-                          style={{ gridColumn: month.index + 2, gridRow }}
+                          style={{ gridColumn: month.index + 1, gridRow: 1 }}
                         />
                       ))}
-
                       {installment ? (
                         <GanttBar
-                          gridRow={gridRow}
                           installment={installment}
                           layout={layout}
                           onOpen={() => openInstallmentInList(layout)}
                         />
                       ) : null}
-                    </Fragment>
-                  );
-                })}
-              </div>
+                    </div>
+                  </div>
+                );
+              })}
             </div>
           </div>
         )}
