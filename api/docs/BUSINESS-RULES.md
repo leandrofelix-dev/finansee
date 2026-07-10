@@ -139,3 +139,15 @@ Fixos com `reservaEmergencia = true` aparecem como passo prioritário no checkli
 | RN-154 | Dívida recorrente paga via `PagamentoDivida` no snapshot |
 | RN-155 | Última parcela absorve centavos remanescentes do arredondamento |
 | RN-156 | Re-sync parcelas ao mudar `diaFechamento`/`cartaoId`; recalcular faturas do cartão antigo e novo |
+
+## Notificações (RN-160 – RN-164)
+
+| ID | Regra |
+|----|-------|
+| RN-160 | Sync sob demanda em `GET /notifications` e `GET /notifications/unread-count` (sem cron); upsert idempotente preserva `lida`/`dispensada` |
+| RN-161 | Débitos (despesa fixa, fatura não paga, parcela DINHEIRO, dívida): notificar no **dia anterior** (`ANTECIPADO`) e no **dia do vencimento** (`NO_DIA`) |
+| RN-162 | Recebimentos (`Entrada`): notificar **somente no dia** (`RECEBIMENTO` / `NO_DIA`) |
+| RN-163 | Não gerar aviso se o item já estiver pago (fixo no período financeiro, fatura `PAGA`, parcela/`PagamentoParcela` pago, dívida paga) |
+| RN-164 | Inbox: `lida` / `dispensada`; listagem padrão exclui dispensadas; badge conta não lidas ativas |
+| RN-165 | Web Push: novas notificações criadas no sync disparam push para `InscricaoPush` do usuário (VAPID); 404/410 remove inscrição |
+| RN-166 | Job periódico sincroniza usuários com inscrição push (intervalo `PUSH_SYNC_INTERVAL_MS`) para alertas com o PWA fechado |

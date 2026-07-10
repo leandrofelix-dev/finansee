@@ -17,6 +17,17 @@ export type TipoMovimentacaoApi = "ENTRADA" | "SAIDA";
 
 export type StatusFaturaApi = "ABERTA" | "FECHADA" | "PAGA";
 
+export type TipoNotificacaoApi = "PAGAMENTO" | "RECEBIMENTO";
+
+export type MomentoNotificacaoApi = "ANTECIPADO" | "NO_DIA";
+
+export type NotificationRecursoTipoApi =
+  | "income"
+  | "fixed_expense"
+  | "invoice"
+  | "installment"
+  | "debt";
+
 export type Categoria = {
   id: string;
   nome: string;
@@ -128,6 +139,25 @@ export type Movimentacao = {
   cartao?: Cartao | null;
   compraParceladaId?: string | null;
   usuarioId: string;
+  criadoEm: string;
+  atualizadoEm: string;
+};
+
+export type Notificacao = {
+  id: string;
+  usuarioId: string;
+  tipo: TipoNotificacaoApi;
+  momento: MomentoNotificacaoApi;
+  titulo: string;
+  mensagem: string;
+  recursoTipo: NotificationRecursoTipoApi;
+  recursoId: string;
+  dataReferencia: string;
+  valor?: number | null;
+  href?: string | null;
+  lida: boolean;
+  lidaEm?: string | null;
+  dispensada: boolean;
   criadoEm: string;
   atualizadoEm: string;
 };

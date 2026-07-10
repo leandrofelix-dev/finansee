@@ -54,6 +54,16 @@ export declare const StatusFatura: {
     readonly PAGA: "PAGA";
 };
 export type StatusFatura = (typeof StatusFatura)[keyof typeof StatusFatura];
+export declare const TipoNotificacao: {
+    readonly PAGAMENTO: "PAGAMENTO";
+    readonly RECEBIMENTO: "RECEBIMENTO";
+};
+export type TipoNotificacao = (typeof TipoNotificacao)[keyof typeof TipoNotificacao];
+export declare const MomentoNotificacao: {
+    readonly ANTECIPADO: "ANTECIPADO";
+    readonly NO_DIA: "NO_DIA";
+};
+export type MomentoNotificacao = (typeof MomentoNotificacao)[keyof typeof MomentoNotificacao];
 export declare const TipoPatrimonio: {
     readonly RESERVA_EMERGENCIA: "RESERVA_EMERGENCIA";
     readonly OUTRO_INVESTIMENTO: "OUTRO_INVESTIMENTO";

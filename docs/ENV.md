@@ -19,8 +19,21 @@ cd api && cp .env.example .env
 | `BETTER_AUTH_URL` | `http://localhost:3001` | URL pública da API (deve bater com `PORT`) |
 | `BETTER_AUTH_TRUSTED_ORIGINS` | `http://localhost:5173` | Origens do frontend (vírgula) |
 | `CORS_ORIGIN` | `http://localhost:5173` | Origin permitida pelo CORS |
+| `VAPID_PUBLIC_KEY` | — | Chave pública Web Push (opcional; sem ela o push fica desligado) |
+| `VAPID_PRIVATE_KEY` | — | Chave privada Web Push |
+| `VAPID_SUBJECT` | `mailto:noreply@finansee.local` | Subject VAPID (`mailto:` ou URL HTTPS) |
+| `PUSH_SYNC_INTERVAL_MS` | `3600000` | Intervalo do job que sincroniza avisos e envia push (1h) |
 
 Validação em [`api/src/config/env.ts`](../api/src/config/env.ts).
+
+### Web Push (PWA / iOS)
+
+1. Gere chaves: `cd api && npx web-push generate-vapid-keys --json`
+2. Preencha `VAPID_*` no `.env` da API (e reinicie)
+3. No iPhone: Safari → Compartilhar → **Adicionar à Tela de Início** → abra o ícone → sino → **Ativar notificações**
+4. Produção exige **HTTPS**
+
+O job periódico (`PUSH_SYNC_INTERVAL_MS`) cria avisos e dispara push para usuários com inscrição ativa, mesmo com o app fechado.
 
 ### PostgreSQL (Docker)
 

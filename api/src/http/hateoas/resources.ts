@@ -26,6 +26,8 @@ export function rootLinks(): Record<string, ReturnType<typeof link>> {
     dashboard: link(apiPath("/dashboard")),
     calendar: link(apiPath("/calendar")),
     search: link(apiPath("/search")),
+    notificacoes: link(apiPath("/notifications")),
+    push: link(apiPath("/push/vapid-public-key")),
     upload: link(apiPath("/upload"), "POST"),
   };
 }
@@ -216,6 +218,41 @@ export function searchResultLinks(resource: string, id: string) {
   };
   const path = map[resource];
   return path ? { self: link(apiPath(path)) } : { self: link(apiPath("")) };
+}
+
+export function notificationLinks() {
+  return {
+    self: link(apiPath("/notifications")),
+    unreadCount: link(apiPath("/notifications/unread-count")),
+    readAll: link(apiPath("/notifications/read-all"), "POST"),
+  };
+}
+
+export function notificationResource(id: string, state: { lida: boolean; dispensada: boolean }) {
+  const self = apiPath(`/notifications/${id}`);
+  const links: Record<string, ReturnType<typeof link>> = {
+    self: link(self),
+    collection: link(apiPath("/notifications")),
+  };
+  const actions: Action[] = [];
+
+  if (!state.lida && !state.dispensada) {
+    actions.push({
+      name: "mark-read",
+      href: apiPath(`/notifications/${id}/read`),
+      method: "PUT",
+    });
+  }
+
+  if (!state.dispensada) {
+    actions.push({
+      name: "dismiss",
+      href: apiPath(`/notifications/${id}/dismiss`),
+      method: "PUT",
+    });
+  }
+
+  return { links, actions };
 }
 
 export const defaultMeta = { locale: "pt-BR", currency: "BRL" };

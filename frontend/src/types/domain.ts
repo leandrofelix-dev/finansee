@@ -1,9 +1,9 @@
-import type { TipoMovimentacao, TipoRecorrencia, StatusFatura, FormaPagamento } from "@finances/shared-types";
+import type { TipoMovimentacao, TipoRecorrencia, StatusFatura, FormaPagamento, TipoNotificacao, MomentoNotificacao } from "@finances/shared-types";
 import type { CashflowPoint } from "@/components/organismos/dashboard/CashflowChart";
 import type { InstallmentParcel } from "@/lib/installment-progress";
 import type { PaymentMethod } from "@/lib/payment-method";
 import type { CrudResourceKey } from "@finances/shared-types";
-import type { Link } from "@/types/hateoas";
+import type { Action, Link } from "@/types/hateoas";
 
 export type Categoria = {
   id: string;
@@ -303,4 +303,25 @@ export const emptyCollectionLinks: CollectionLinksState = {
   invoices: {},
   debts: {},
   patrimony: {},
+};
+
+export type Notificacao = {
+  id: string;
+  usuarioId: string;
+  tipo: TipoNotificacao;
+  momento: MomentoNotificacao;
+  titulo: string;
+  mensagem: string;
+  recursoTipo: "income" | "fixed_expense" | "invoice" | "installment" | "debt";
+  recursoId: string;
+  dataReferencia: string;
+  valor?: number | null;
+  href?: string | null;
+  lida: boolean;
+  lidaEm?: string | null;
+  dispensada: boolean;
+  criadoEm: string;
+  atualizadoEm: string;
+  _links?: Record<string, Link>;
+  _actions?: Action[];
 };

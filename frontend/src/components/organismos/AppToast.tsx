@@ -81,6 +81,10 @@ export function dismissToast(id?: string) {
 export function AppToaster() {
   return (
     <Toaster
+      containerStyle={{
+        top: "calc(0.75rem + env(safe-area-inset-top, 0px))",
+        right: "calc(0.75rem + env(safe-area-inset-right, 0px))",
+      }}
       gutter={10}
       position="top-right"
       toastOptions={{

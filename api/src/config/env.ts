@@ -8,6 +8,10 @@ const envSchema = z.object({
   BETTER_AUTH_URL: z.string().url().default("http://localhost:3001"),
   BETTER_AUTH_TRUSTED_ORIGINS: z.string().optional(),
   CORS_ORIGIN: z.string().default("http://localhost:5173"),
+  VAPID_PUBLIC_KEY: z.string().optional(),
+  VAPID_PRIVATE_KEY: z.string().optional(),
+  VAPID_SUBJECT: z.string().default("mailto:noreply@finansee.local"),
+  PUSH_SYNC_INTERVAL_MS: z.coerce.number().int().positive().default(3_600_000),
 });
 
 export type Env = z.infer<typeof envSchema>;

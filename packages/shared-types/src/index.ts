@@ -70,6 +70,20 @@ export const StatusFatura = {
 
 export type StatusFatura = (typeof StatusFatura)[keyof typeof StatusFatura];
 
+export const TipoNotificacao = {
+  PAGAMENTO: "PAGAMENTO",
+  RECEBIMENTO: "RECEBIMENTO",
+} as const;
+
+export type TipoNotificacao = (typeof TipoNotificacao)[keyof typeof TipoNotificacao];
+
+export const MomentoNotificacao = {
+  ANTECIPADO: "ANTECIPADO",
+  NO_DIA: "NO_DIA",
+} as const;
+
+export type MomentoNotificacao = (typeof MomentoNotificacao)[keyof typeof MomentoNotificacao];
+
 export const TipoPatrimonio = {
   RESERVA_EMERGENCIA: "RESERVA_EMERGENCIA",
   OUTRO_INVESTIMENTO: "OUTRO_INVESTIMENTO",

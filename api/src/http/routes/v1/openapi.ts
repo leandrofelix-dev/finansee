@@ -19,6 +19,7 @@ export const openapiSpec = {
     { name: "Installments" },
     { name: "Invoices" },
     { name: "Debts" },
+    { name: "Notifications" },
     { name: "Aggregates" },
     { name: "Upload" },
   ],
@@ -96,6 +97,32 @@ export const openapiSpec = {
     "/debts/{id}": {
       put: { tags: ["Debts"], summary: "Update debt" },
       delete: { tags: ["Debts"], summary: "Delete debt" },
+    },
+    "/notifications": {
+      get: {
+        tags: ["Notifications"],
+        summary: "Sync + list notifications",
+        parameters: [{ name: "unreadOnly", in: "query", schema: { type: "boolean" } }],
+      },
+    },
+    "/notifications/unread-count": {
+      get: { tags: ["Notifications"], summary: "Unread notification count (syncs first)" },
+    },
+    "/notifications/read-all": {
+      post: { tags: ["Notifications"], summary: "Mark all active notifications as read" },
+    },
+    "/notifications/{id}/read": {
+      put: { tags: ["Notifications"], summary: "Mark notification as read" },
+    },
+    "/notifications/{id}/dismiss": {
+      put: { tags: ["Notifications"], summary: "Dismiss notification" },
+    },
+    "/push/vapid-public-key": {
+      get: { tags: ["Notifications"], summary: "VAPID public key for Web Push" },
+    },
+    "/push/subscriptions": {
+      post: { tags: ["Notifications"], summary: "Register Web Push subscription" },
+      delete: { tags: ["Notifications"], summary: "Remove Web Push subscription" },
     },
     "/dashboard": { get: { tags: ["Aggregates"], summary: "Financial snapshot + cashflow" } },
     "/calendar": { get: { tags: ["Aggregates"], summary: "Calendar month", parameters: [{ name: "year", in: "query" }, { name: "month", in: "query" }] } },

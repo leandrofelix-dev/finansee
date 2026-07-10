@@ -8,6 +8,7 @@ import {
   ThemeProvider,
 } from "@/hooks/useTheme";
 import { scheduleSplashDismiss } from "@/lib/splash-screen";
+import { registerServiceWorker } from "@/lib/web-push";
 import "@/index.css";
 
 const LEGACY_THEME_KEY = "fynix-theme";
@@ -30,3 +31,4 @@ createRoot(document.getElementById("root")!).render(
 );
 
 scheduleSplashDismiss();
+void registerServiceWorker().catch(() => undefined);

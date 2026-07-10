@@ -42,6 +42,16 @@ enum TipoMovimentoPatrimonio {
   AJUSTE_INICIAL
 }
 
+enum TipoNotificacao {
+  PAGAMENTO
+  RECEBIMENTO
+}
+
+enum MomentoNotificacao {
+  ANTECIPADO
+  NO_DIA
+}
+
 // -------------------------------------------------
 // Autenticação (better-auth)
 // -------------------------------------------------
@@ -69,6 +79,8 @@ model Usuario {
   faturasCartao      FaturaCartao[] @relation("UsuarioFaturasCartao")
   posicoesPatrimoniais PosicaoPatrimonial[]
   movimentosPatrimoniais MovimentoPatrimonial[]
+  notificacoes       Notificacao[]
+  inscricoesPush     InscricaoPush[]
 
   @@map("user")
 }
@@ -392,4 +404,44 @@ model Verification {
 
   @@index([identifier])
   @@map("verification")
+}
+
+model Notificacao {
+  id             String              @id @default(uuid())
+  usuarioId      String              @map("usuario_id")
+  usuario        Usuario             @relation(fields: [usuarioId], references: [id], onDelete: Cascade)
+  tipo           TipoNotificacao
+  momento        MomentoNotificacao
+  titulo         String
+  mensagem       String
+  recursoTipo    String              @map("recurso_tipo")
+  recursoId      String              @map("recurso_id")
+  dataReferencia DateTime            @map("data_referencia")
+  valor          Decimal?            @db.Decimal(15, 2) @map("valor")
+  href           String?
+  lida           Boolean             @default(false)
+  lidaEm         DateTime?           @map("lida_em")
+  dispensada     Boolean             @default(false)
+  criadoEm       DateTime            @default(now()) @map("criado_em")
+  atualizadoEm   DateTime            @updatedAt @map("atualizado_em")
+
+  @@unique([usuarioId, tipo, momento, recursoTipo, recursoId, dataReferencia])
+  @@index([usuarioId, lida, dispensada])
+  @@map("notificacao")
+}
+
+model InscricaoPush {
+  id        String   @id @default(uuid())
+  usuarioId String   @map("usuario_id")
+  usuario   Usuario  @relation(fields: [usuarioId], references: [id], onDelete: Cascade)
+  endpoint  String
+  p256dh    String
+  auth      String
+  userAgent String?  @map("user_agent")
+  criadoEm  DateTime @default(now()) @map("criado_em")
+  atualizadoEm DateTime @updatedAt @map("atualizado_em")
+
+  @@unique([endpoint])
+  @@index([usuarioId])
+  @@map("inscricao_push")
 }

@@ -727,6 +727,7 @@ button {
   :root {
     /* Pill (~3rem) + dock padding + buffer so content never sits under the bar */
     --bottom-dock-height: calc(5.75rem + env(safe-area-inset-bottom, 0px));
+    --safe-area-top: env(safe-area-inset-top, 0px);
   }
 
   html {
@@ -767,6 +768,11 @@ button {
     flex: 1;
     min-height: 0;
     overflow: hidden;
+  }
+
+  .app-header {
+    /* Keep blur under the notch; push controls below the safe area */
+    padding-top: calc(0.75rem + var(--safe-area-top));
   }
 
   .app-content {

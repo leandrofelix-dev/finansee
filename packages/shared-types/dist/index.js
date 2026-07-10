@@ -18,6 +18,14 @@ export const StatusFatura = {
     FECHADA: "FECHADA",
     PAGA: "PAGA",
 };
+export const TipoNotificacao = {
+    PAGAMENTO: "PAGAMENTO",
+    RECEBIMENTO: "RECEBIMENTO",
+};
+export const MomentoNotificacao = {
+    ANTECIPADO: "ANTECIPADO",
+    NO_DIA: "NO_DIA",
+};
 export const TipoPatrimonio = {
     RESERVA_EMERGENCIA: "RESERVA_EMERGENCIA",
     OUTRO_INVESTIMENTO: "OUTRO_INVESTIMENTO",
