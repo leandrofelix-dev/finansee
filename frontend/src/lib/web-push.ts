@@ -14,6 +14,15 @@ export function isStandaloneDisplay() {
   return media || iosStandalone;
 }
 
+/** iPhone/iPad — Web Push só funciona no PWA da Tela de Início. */
+export function isIosDevice() {
+  if (typeof window === "undefined") return false;
+  const ua = window.navigator.userAgent;
+  const iOS = /iPad|iPhone|iPod/.test(ua);
+  const iPadOs = window.navigator.platform === "MacIntel" && window.navigator.maxTouchPoints > 1;
+  return iOS || iPadOs;
+}
+
 export function isPushSupported() {
   return (
     typeof window !== "undefined" &&
@@ -21,6 +30,13 @@ export function isPushSupported() {
     "PushManager" in window &&
     "Notification" in window
   );
+}
+
+/** Pode pedir permissão agora (desktop/Android, ou iOS já instalado como PWA). */
+export function canRequestPushPermission() {
+  if (!isPushSupported()) return false;
+  if (isIosDevice()) return isStandaloneDisplay();
+  return true;
 }
 
 export async function registerServiceWorker() {

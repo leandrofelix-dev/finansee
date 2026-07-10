@@ -22,8 +22,10 @@ import { Button } from "@/components/atoms/Button";
 import { useNotifications } from "@/hooks/useNotifications";
 import { formatCurrency, formatDate } from "@/lib/format";
 import {
+  canRequestPushPermission,
   getPushPermission,
   hasActivePushSubscription,
+  isIosDevice,
   isPushSupported,
   isStandaloneDisplay,
   subscribeToPush,
@@ -123,10 +125,11 @@ function PushEnableBanner({
 }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const standalone = isStandaloneDisplay();
-  const supported = isPushSupported();
+  const canEnable = canRequestPushPermission();
+  const needsIosInstall = isIosDevice() && !isStandaloneDisplay() && isPushSupported();
 
-  if (!supported) return null;
+  // Desktop/Android: botão de ativar. iOS no Safari: só instrução de instalar o PWA.
+  if (!canEnable && !needsIosInstall) return null;
 
   const handleEnable = async () => {
     setBusy(true);
@@ -148,14 +151,16 @@ function PushEnableBanner({
           <Smartphone size={14} />
         </span>
         <div className="min-w-0 flex-1">
-          <p className="text-xs font-semibold text-foreground">Alertas no celular</p>
+          <p className="text-xs font-semibold text-foreground">
+            {needsIosInstall ? "Alertas no iPhone" : "Alertas push"}
+          </p>
           <p className="mt-0.5 text-[11px] leading-relaxed text-muted-foreground">
-            {standalone
-              ? "Ative para receber avisos de pagamento e recebimento mesmo com o app fechado."
-              : "No iPhone: Compartilhar → Adicionar à Tela de Início, abra o ícone e ative os alertas aqui."}
+            {needsIosInstall
+              ? "Compartilhar → Adicionar à Tela de Início, abra o ícone e ative os alertas aqui."
+              : "Ative para receber avisos de pagamento e recebimento mesmo com o app fechado."}
           </p>
           {error ? <p className="mt-1 text-[11px] text-destructive">{error}</p> : null}
-          {standalone ? (
+          {canEnable ? (
             <Button
               className="mt-2 h-7 rounded-sm px-2 text-xs"
               loading={busy}
