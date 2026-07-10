@@ -8,7 +8,7 @@ import {
   ThemeProvider,
 } from "@/hooks/useTheme";
 import { scheduleSplashDismiss } from "@/lib/splash-screen";
-import { registerServiceWorker } from "@/lib/web-push";
+import { registerServiceWorker } from "@/lib/pwa";
 import "@/index.css";
 
 const LEGACY_THEME_KEY = "fynix-theme";

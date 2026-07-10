@@ -1,4 +1,5 @@
 import { apiGet, apiRequest } from "@/lib/api-client";
+import { registerServiceWorker } from "@/lib/pwa";
 
 const SW_PATH = "/sw.js";
 
@@ -39,10 +40,7 @@ export function canRequestPushPermission() {
   return true;
 }
 
-export async function registerServiceWorker() {
-  if (!isPushSupported()) return null;
-  return navigator.serviceWorker.register(SW_PATH);
-}
+export { registerServiceWorker };
 
 function urlBase64ToUint8Array(base64String: string) {
   const padding = "=".repeat((4 - (base64String.length % 4)) % 4);
