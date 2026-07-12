@@ -117,7 +117,7 @@ describe("buildPeriodOutflowReceipts", () => {
     expect(totalOutflowsForPeriod(receipts)).toBe(3270);
   });
 
-  it("includes only invoices from the period payment month", () => {
+  it("includes only invoices whose due date falls in the period", () => {
     const julyPeriod = periodRangeFromAdvice({
       inicio: "2026-07-12",
       fim: "2026-08-11",
@@ -162,16 +162,33 @@ describe("buildPeriodOutflowReceipts", () => {
             cor: "#820ad1",
           },
         },
+        {
+          id: "inv-early-due",
+          cartaoId: "card-2",
+          mes: 8,
+          ano: 2026,
+          valorReal: 400,
+          valorRealManual: true,
+          status: "ABERTA",
+          cartao: {
+            id: "card-2",
+            nome: "Inter",
+            limite: 3000,
+            diaFechamento: 25,
+            diaVencimento: 5,
+            cor: "#ff7a00",
+          },
+        },
       ],
       transactions: [],
       period: julyPeriod,
       periodo: { inicio: "2026-07-12" },
     });
 
-    expect(receipts).toHaveLength(1);
-    expect(receipts[0]?.kind).toBe("fatura");
-    expect(receipts[0]?.amount).toBe(900);
-    expect(receipts[0]?.detailLabel).toBe("Fatura 07/2026");
+    expect(receipts).toHaveLength(2);
+    expect(receipts.map((receipt) => receipt.resourceId).sort()).toEqual(["inv-early-due", "inv-jul"]);
+    expect(receipts.find((receipt) => receipt.resourceId === "inv-jul")?.amount).toBe(900);
+    expect(receipts.find((receipt) => receipt.resourceId === "inv-early-due")?.amount).toBe(400);
   });
 
   it("counts monthly fixed expenses only once when period end is encoded as ISO", () => {
@@ -210,6 +227,48 @@ describe("buildPeriodOutflowReceipts", () => {
     expect(receipts[0]?.date.getMonth()).toBe(6);
     expect(receipts[0]?.date.getDate()).toBe(12);
   });
+
+  it("includes paid invoices in the period breakdown with their bill amount", () => {
+    const julyPeriod = periodRangeFromAdvice({
+      inicio: "2026-07-12",
+      fim: "2026-08-11",
+    })!;
+
+    const receipts = buildPeriodOutflowReceipts({
+      fixedExpenses: [],
+      installments: [],
+      debts: [],
+      invoices: [
+        {
+          id: "inv-paid",
+          cartaoId: "card-1",
+          mes: 7,
+          ano: 2026,
+          valorReal: 746.25,
+          valorEsperado: 696.25,
+          valorRealManual: true,
+          status: "PAGA",
+          cartao: {
+            id: "card-1",
+            nome: "Mercado Pago",
+            limite: 5000,
+            diaFechamento: 11,
+            diaVencimento: 16,
+            cor: "#00bcd4",
+          },
+        },
+      ],
+      transactions: [],
+      period: julyPeriod,
+      periodo: { inicio: "2026-07-12" },
+    });
+
+    expect(receipts).toHaveLength(1);
+    expect(receipts[0]?.kind).toBe("fatura");
+    expect(receipts[0]?.amount).toBe(746.25);
+    expect(receipts[0]?.paid).toBe(true);
+    expect(receipts[0]?.detailLabel).toBe("Fatura 07/2026");
+  });
 });
 
 describe("groupPeriodOutflowReceipts", () => {
@@ -221,6 +280,7 @@ describe("groupPeriodOutflowReceipts", () => {
         amount: 500,
         kind: "fatura",
         detailLabel: "Fatura 07/2026",
+        paid: false,
         resourceId: "inv-1",
         href: "/invoices?invoiceId=inv-1&month=7&year=2026",
       },
@@ -229,6 +289,7 @@ describe("groupPeriodOutflowReceipts", () => {
         date: new Date(2026, 6, 15),
         amount: 480,
         kind: "fixo",
+        paid: true,
         resourceId: "fix-1",
         href: "/fixed",
       },
@@ -238,6 +299,7 @@ describe("groupPeriodOutflowReceipts", () => {
         amount: 300,
         kind: "parcela",
         detailLabel: "Parcela 2/7",
+        paid: false,
         resourceId: "inst-1",
         href: "/installments",
       },

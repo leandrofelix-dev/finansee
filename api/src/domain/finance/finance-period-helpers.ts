@@ -4,7 +4,7 @@ import {
   calendarDateOnOrBefore,
   getFinancialPeriodRange,
   getMonthRange,
-  getPeriodPaymentKey,
+  isCalendarDateInPeriod,
   isInRange,
   startOfDay,
   type DateRange,
@@ -237,10 +237,9 @@ export function invoiceDueDate(invoice: InvoiceRecord) {
   );
 }
 
-/** One fatura per período financeiro: mes/ano = mês de início do período (pagamento). */
+/** Fatura pertence ao período se o vencimento (diaVencimento no mês da fatura) cair no intervalo. */
 export function invoiceIsDueInPeriod(invoice: InvoiceRecord, period: DateRange) {
-  const { month, year } = getPeriodPaymentKey(period);
-  return invoice.mes === month && invoice.ano === year;
+  return isCalendarDateInPeriod(invoiceDueDate(invoice), period);
 }
 
 export function invoiceRemainingForPeriod(
@@ -267,7 +266,13 @@ export function invoiceRemainingForPeriod(
 
 export function invoiceEffectiveTotalForPeriod(invoices: InvoiceRecord[], period: DateRange) {
   return invoices
-    .filter((invoice) => invoice.status !== "PAGA" && invoiceIsDueInPeriod(invoice, period))
+    .filter((invoice) => invoiceIsDueInPeriod(invoice, period))
+    .reduce((sum, invoice) => sum + invoiceEffectiveAmount(invoice), 0);
+}
+
+export function invoicePaidTotalForPeriod(invoices: InvoiceRecord[], period: DateRange) {
+  return invoices
+    .filter((invoice) => invoice.status === "PAGA" && invoiceIsDueInPeriod(invoice, period))
     .reduce((sum, invoice) => sum + invoiceEffectiveAmount(invoice), 0);
 }
 
@@ -288,26 +293,16 @@ export function iterateFinancialPeriods(
   return periods;
 }
 
-/** RN-022 — pool disponível para gastos extras após compromissos do período. */
+/** RN-022 — folga do período após todas as saídas (inclui faturas pagas) ÷ dias. */
 export function computeMiscAllowance(params: {
   spendableIncome: number;
-  fixedRemaining: number;
-  remainingInstallment: number;
-  debtProjected: number;
-  invoiceProjected: number;
-  miscOutflowInPeriod: number;
+  periodOutflows: number;
   inflowTransactions: number;
   periodDays: number;
 }) {
   const availableForMisc = Math.max(
     0,
-    params.spendableIncome -
-      params.fixedRemaining -
-      params.remainingInstallment -
-      params.debtProjected -
-      params.invoiceProjected -
-      params.miscOutflowInPeriod +
-      params.inflowTransactions
+    params.spendableIncome + params.inflowTransactions - params.periodOutflows
   );
 
   return {

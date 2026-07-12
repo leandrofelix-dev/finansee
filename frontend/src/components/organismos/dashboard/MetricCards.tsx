@@ -35,6 +35,7 @@ import {
   type PeriodIncomeReceipt,
   type PeriodIncomeSection,
 } from "@/lib/income-receipts";
+import { computePeriodMetricTotals } from "@/lib/period-metrics";
 import {
   buildPeriodOutflowReceipts,
   groupPeriodOutflowReceipts,
@@ -47,6 +48,7 @@ import {
   MetaBadge,
   SearchResultItemContent,
 } from "@/components/moleculas/search-result-item";
+import { debtStatusTone } from "@/components/moleculas/TableColumns";
 import { cn } from "@/lib/utils";
 import { FinanceScoreContent } from "@/components/organismos/dashboard/FinanceScore";
 import { DashboardSectionTitle } from "@/components/moleculas/DashboardSectionTitle";
@@ -123,7 +125,7 @@ function CollapsibleBreakdownSection({
   total,
   amountClass,
   meta,
-  defaultOpen = true,
+  defaultOpen = false,
   children,
 }: {
   title: string;
@@ -177,6 +179,7 @@ function BreakdownReceiptRow({
   amount,
   amountTone,
   detailLabel,
+  paid,
   meta,
   href,
   resourceId,
@@ -187,6 +190,7 @@ function BreakdownReceiptRow({
   amount: number;
   amountTone: "success" | "danger";
   detailLabel?: string;
+  paid?: boolean;
   meta: BreakdownSectionMeta;
   href: string;
   resourceId: string;
@@ -212,6 +216,9 @@ function BreakdownReceiptRow({
         title={description}
         meta={
           <>
+            {paid !== undefined ? (
+              <MetaBadge tone={debtStatusTone(paid)}>{paid ? "Pago" : "Pendente"}</MetaBadge>
+            ) : null}
             {detailLabel ? <MetaBadge className="px-0">{detailLabel}</MetaBadge> : null}
             <DateMetaBadge className="px-0" date={date} />
           </>
@@ -308,6 +315,7 @@ function OutflowReceiptRow({
       href={receipt.href}
       meta={meta}
       onNavigate={onNavigate}
+      paid={receipt.paid}
       resourceId={receipt.resourceId}
     />
   );
@@ -472,20 +480,45 @@ export function MetricCards({
       transactions,
     });
   }, [debts, fixedExpenses, installments, invoices, period, transactions]);
+  const metrics = useMemo(() => {
+    if (!periodRangeFromAdvice(period)) {
+      return {
+        incomeTotal: income,
+        expenseTotal: expense,
+        projectedTotal: projected,
+        dailyAllowance: dailySpendingAllowance,
+      };
+    }
+
+    return computePeriodMetricTotals({
+      incomeReceipts,
+      expenseReceipts,
+      periodDays,
+    });
+  }, [
+    dailySpendingAllowance,
+    expense,
+    expenseReceipts,
+    income,
+    incomeReceipts,
+    period,
+    periodDays,
+    projected,
+  ]);
 
   return (
     <>
       <Card className="h-full w-full rounded-[var(--finansee-radius-lg)]">
         <CardContent className="flex h-full flex-col justify-center p-4">
           <FinanceScoreContent
-            dailySpendingAllowance={dailySpendingAllowance}
+            dailySpendingAllowance={metrics.dailyAllowance}
             label={financeScore.label}
             periodDays={periodDays}
             periodLabel={periodLabel}
-            projected={projected}
+            projected={metrics.projectedTotal}
             reserveAmount={reserveAmount}
             score={financeScore.score}
-            spendableIncome={income}
+            spendableIncome={metrics.incomeTotal}
           />
         </CardContent>
       </Card>
@@ -507,8 +540,9 @@ export function MetricCards({
                   </DashboardSectionTitle>
                   <Info aria-hidden className="size-4 shrink-0 text-muted-foreground" />
                 </div>
-                <div className="text-xl font-bold tracking-tight amount-positive">{formatCurrency(income)}</div>
-                <div className="text-sm text-muted-foreground">Período {periodLabel}</div>
+                <div className="text-xl font-bold tracking-tight amount-positive">
+                  {formatCurrency(metrics.incomeTotal)}
+                </div>
                 <span className="inline-flex items-center gap-1.5 text-xs font-medium text-primary">
                   <ArrowUpRight aria-hidden size={12} />
                   Ver recebimentos previstos
@@ -533,9 +567,8 @@ export function MetricCards({
                   </DashboardSectionTitle>
                   <Info aria-hidden className="size-4 shrink-0 text-muted-foreground" />
                 </div>
-                <div className="text-xl font-bold tracking-tight amount-negative">{formatCurrency(expense)}</div>
-                <div className="text-sm text-muted-foreground">
-                  Período {periodLabel} · fixos, parcelas cash/PIX, dívidas e faturas
+                <div className="text-xl font-bold tracking-tight amount-negative">
+                  {formatCurrency(metrics.expenseTotal)}
                 </div>
                 <span className="inline-flex items-center gap-1.5 text-xs font-medium text-primary">
                   <ArrowDownLeft aria-hidden size={12} />
@@ -548,22 +581,27 @@ export function MetricCards({
             className={cn(
               "rounded-[var(--finansee-radius-lg)] md:col-span-2",
               dashboardStyles.projectionCard,
-              projected < 0 && dashboardStyles.projectionCardNegative
+              metrics.projectedTotal < 0 && dashboardStyles.projectionCardNegative
             )}
           >
             <CardContent className={cn("grid gap-1.5 p-4", dashboardStyles.projectionCardContent)}>
               <div className={dashboardStyles.projectionCardLabel}>
                 <TrendingUp aria-hidden className={dashboardStyles.projectionCardLabelIcon} size={15} />
-                Projeção para o fim do período
+                Projeção após investimentos, gasto e faturas.
               </div>
-              <div className={cn(dashboardStyles.projectionCardValue, projectedClass(projected))}>
-                {formatCurrency(projected)}
+              <div
+                className={cn(
+                  dashboardStyles.projectionCardValue,
+                  projectedClass(metrics.projectedTotal)
+                )}
+              >
+                {formatCurrency(metrics.projectedTotal)}
               </div>
-              {dailySpendingAllowance > 0 ? (
+              {metrics.dailyAllowance > 0 ? (
                 <p className={dashboardStyles.projectionCardHint}>
                   Com base no que sobra após fixos, faturas e parcelas em dinheiro, dá uma média de{" "}
                   <span className={dashboardStyles.projectionCardHintStrong}>
-                    {formatCurrency(dailySpendingAllowance)}
+                    {formatCurrency(metrics.dailyAllowance)}
                   </span>{" "}
                   em gastos por dia nos {periodDays} {periodDays === 1 ? "dia" : "dias"} do período.
                 </p>
@@ -579,7 +617,7 @@ export function MetricCards({
 
       {showExpenseDetail ? (
         <ExpenseBreakdownDialog
-          expenseTotal={expense}
+          expenseTotal={metrics.expenseTotal}
           onClose={() => setShowExpenseDetail(false)}
           periodLabel={periodLabel}
           receipts={expenseReceipts}
@@ -588,7 +626,7 @@ export function MetricCards({
 
       {showIncomeDetail ? (
         <IncomeBreakdownDialog
-          incomeTotal={income}
+          incomeTotal={metrics.incomeTotal}
           onClose={() => setShowIncomeDetail(false)}
           periodLabel={periodLabel}
           receipts={incomeReceipts}

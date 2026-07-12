@@ -20,16 +20,20 @@ Documento **fonte da verdade** para LLMs. Cada regra tem ID único. Implementaç
 | ID | Regra |
 |----|-------|
 | RN-020 | `spendableIncome` = soma das ocorrências de entrada no mês |
-| RN-021 | `balanceNow` = `incomeToDate + inflowTransactionsToDate - outflowToDate - fixedPaid` |
-| RN-021a | `saidasAteHoje` (`outflowsToDate`) = `outflowToDate + fixedPaid + parcelas DINHEIRO pagas via PagamentoParcela` (sem duplicar movimentação da parcela inicial) |
-| RN-022 | `healthyDailySpend` = `(spendableIncome - fixedRemaining - remainingInstallment - debtProjected - invoiceProjected - nonInstallmentOutflow + inflowTransactions) / diasDoPeriodo` |
+| RN-021 | `balanceNow` = `incomeToDate + inflowTransactionsToDate - outflowToDate - fixedPaid - invoicePaidInPeriod` |
+| RN-021a | `saidasAteHoje` (`outflowsToDate`) = `outflowToDate + fixedPaid + parcelas DINHEIRO pagas via PagamentoParcela + faturas PAGA do período` (sem duplicar movimentação da parcela inicial) |
+| RN-021b | `saldoFimMes` / projeção = `spendableIncome + inflowTransactions − saidasPeriodo` (mesma base das saídas do período) |
+| RN-022 | `healthyDailySpend` = `max(0, spendableIncome + inflowTransactions − saidasPeriodo) / diasDoPeriodo` (saídas incluem faturas pagas) |
 | RN-022a | `diasDoPeriodo` = dias corridos inclusivos entre início e fim do período financeiro, mínimo 1 |
 | RN-023 | `daysRemaining` = dias até fim do período, mínimo 1 |
 | RN-024 | Alocação: `target = limiteMaximo ?? (percentualAlocacao * spendableIncome / 100)` |
 | RN-025 | `spent` por categoria = gastos diretos + fixos + parcelas + dívidas comprometidas |
 | RN-026 | Parcela do mês (legado calendário): `installmentNumber = parcelaInicial + monthsBetween(dataInicio, month)` |
 | RN-026a | Parcela em cartão → fatura: data da cobrança até `diaFechamento` do mês → fatura desse mês; após fechamento → fatura do mês seguinte |
-| RN-027 | Fatura restante (snapshot): `max(0, valorReal - cardOutflowsNoMês)` se status ≠ `PAGA` |
+| RN-027 | Fatura restante (projeção): `max(0, valorEfetivo - cardOutflowsNoPeríodo)` se status ≠ `PAGA`; valor efetivo = `valorReal` se manual, senão `valorEsperado ?? valorReal` |
+| RN-027a | Fatura pertence ao período financeiro se a **data de vencimento** (`diaVencimento` no mês/ano da fatura) cair no intervalo do período |
+| RN-027b | Total de saídas do período (`saidasPeriodo`) inclui o valor efetivo das faturas do período **mesmo se `PAGA`** |
+| RN-027c | Faturas `PAGA` do período entram no saldo atual (`balanceNow`) e em `saidasAteHoje`, pois marcar como paga não gera `Movimentacao` |
 
 ## Calendário (RN-050 – RN-065)
 

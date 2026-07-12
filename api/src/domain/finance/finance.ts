@@ -13,6 +13,8 @@ import {
   incomeOccursOnDayInPeriod,
   invoiceIsDueInPeriod,
   invoiceRemainingForPeriod,
+  invoiceEffectiveTotalForPeriod,
+  invoicePaidTotalForPeriod,
   iterateFinancialPeriods,
   fixedExpenseOccursOnDayInPeriod,
   fixedExpenseAmount as fixedExpenseEffectiveAmount,
@@ -470,7 +472,6 @@ export async function getFinancialSnapshot(userId: string, referenceDate = new D
     (sum, income) => sum + incomeAmountToDateForPeriod(income, period, today),
     0
   );
-  const incomeRemaining = Math.max(0, spendableIncome - incomeToDate);
   const fixedProjected = fixedExpenses.reduce(
     (sum, expense) => sum + fixedExpenseAmountForPeriod(expense, period),
     0
@@ -524,14 +525,18 @@ export async function getFinancialSnapshot(userId: string, referenceDate = new D
         transaction.tipo === "SAIDA" && isCalendarDateOnOrBefore(transaction.data, today)
     )
     .reduce((sum, transaction) => sum + moneyAmount(transaction.valor), 0);
-  const outflowsToDate = computeOutflowsToDate({
-    outflowToDate,
-    fixedPaid,
-    installments,
-    transactions,
-    period,
-    today,
-  });
+  const invoiceProjected = invoiceRemainingForPeriod(invoices, transactions, period);
+  const invoicePeriodTotal = invoiceEffectiveTotalForPeriod(invoices, period);
+  const invoicePaidInPeriod = invoicePaidTotalForPeriod(invoices, period);
+  const outflowsToDate =
+    computeOutflowsToDate({
+      outflowToDate,
+      fixedPaid,
+      installments,
+      transactions,
+      period,
+      today,
+    }) + invoicePaidInPeriod;
   const inflowTransactions = transactions
     .filter((transaction) => transaction.tipo === "ENTRADA")
     .reduce((sum, transaction) => sum + moneyAmount(transaction.valor), 0);
@@ -541,11 +546,9 @@ export async function getFinancialSnapshot(userId: string, referenceDate = new D
         transaction.tipo === "ENTRADA" && isCalendarDateOnOrBefore(transaction.data, today)
     )
     .reduce((sum, transaction) => sum + moneyAmount(transaction.valor), 0);
-  const inflowTransactionsRemaining = Math.max(0, inflowTransactions - inflowTransactionsToDate);
 
   const installmentPaid = installmentPaidToDate(transactions, today);
   const remainingInstallment = Math.max(0, installmentProjected - installmentPaid);
-  const invoiceProjected = invoiceRemainingForPeriod(invoices, transactions, period);
   const invoicesNeedingReal = invoices.filter(
     (invoice) =>
       invoice.status !== "PAGA" && !invoice.valorRealManual && invoiceIsDueInPeriod(invoice, period)
@@ -560,22 +563,17 @@ export async function getFinancialSnapshot(userId: string, referenceDate = new D
         !transaction.cartaoId
     )
     .reduce((sum, transaction) => sum + moneyAmount(transaction.valor), 0);
-  const miscFutureInPeriod = Math.max(0, miscOutflowInPeriod - miscSpentToDate);
   const periodOutflows =
     fixedProjected +
     cashInstallmentProjected +
     debtProjected +
-    invoiceProjected +
+    invoicePeriodTotal +
     miscOutflowInPeriod;
   const daysRemaining = Math.max(1, Math.ceil((period.end.getTime() - today.getTime()) / MS_PER_DAY));
   const periodDays = countDaysInPeriod(period);
   const { availableForMisc, miscDailyAllowance } = computeMiscAllowance({
     spendableIncome,
-    fixedRemaining,
-    remainingInstallment,
-    debtProjected,
-    invoiceProjected,
-    miscOutflowInPeriod,
+    periodOutflows,
     inflowTransactions,
     periodDays,
   });
@@ -618,16 +616,9 @@ export async function getFinancialSnapshot(userId: string, referenceDate = new D
     };
   });
 
-  const balanceNow = incomeToDate + inflowTransactionsToDate - outflowToDate - fixedPaid;
-  const projectedMonthEnd =
-    balanceNow +
-    incomeRemaining +
-    inflowTransactionsRemaining -
-    fixedRemaining -
-    remainingInstallment -
-    debtProjected -
-    invoiceProjected -
-    miscFutureInPeriod;
+  const balanceNow =
+    incomeToDate + inflowTransactionsToDate - outflowToDate - fixedPaid - invoicePaidInPeriod;
+  const projectedMonthEnd = spendableIncome + inflowTransactions - periodOutflows;
 
   const workflowSteps = buildWorkflowSteps({
     incomeToDate: incomeToDate + inflowTransactionsToDate,

@@ -99,7 +99,7 @@ export function FinanceScoreContent({
   return (
     <>
       <div className="grid gap-2">
-        <FinanceHealthGauge label={label} periodLabel={periodLabel} score={score} />
+        <FinanceHealthGauge label={label} score={score} />
         <button
           className="inline-flex items-center justify-center gap-1.5 pt-3 text-xs font-medium text-primary"
           onClick={() => setShowDetails(true)}

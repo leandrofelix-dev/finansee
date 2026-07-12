@@ -98,11 +98,10 @@ export function getFinanceHealthZoneColor(score: number) {
 type FinanceHealthGaugeProps = {
   score: number;
   label: string;
-  periodLabel?: string;
   className?: string;
 };
 
-export function FinanceHealthGauge({ score, label, periodLabel, className }: FinanceHealthGaugeProps) {
+export function FinanceHealthGauge({ score, label, className }: FinanceHealthGaugeProps) {
   const clampedScore = Math.max(0, Math.min(100, score));
   const animatedScore = useAnimatedScore(clampedScore);
   const needleAngle = scoreToAngle(animatedScore);
@@ -129,9 +128,6 @@ export function FinanceHealthGauge({ score, label, periodLabel, className }: Fin
         >
           Saúde financeira do período
         </DashboardSectionTitle>
-        {periodLabel ? (
-          <div className="text-xs text-muted-foreground/80">{periodLabel}</div>
-        ) : null}
       </div>
 
       <svg

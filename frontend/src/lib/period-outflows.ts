@@ -16,6 +16,7 @@ export type PeriodOutflowReceipt = {
   amount: number;
   kind: PeriodOutflowKind;
   detailLabel?: string;
+  paid: boolean;
   resourceId: string;
   href: string;
 };
@@ -203,9 +204,8 @@ function fixedExpenseOccurrenceDatesForPeriod(expense: DespesaFixa, period: Date
   ).filter((date) => !dataFim || calendarDateOnOrBefore(date, dataFim));
 }
 
-function invoiceIsDueInPeriod(invoice: Fatura, periodo?: { inicio: string } | null) {
-  const { mes, ano } = getFinancialPeriodPaymentKey(periodo);
-  return invoice.mes === mes && invoice.ano === ano;
+function invoiceIsDueInPeriod(invoice: Fatura, period: DateRange) {
+  return isInRange(invoiceDueDate(invoice), period);
 }
 
 function invoiceEffectiveAmount(invoice: Fatura) {
@@ -231,10 +231,9 @@ function invoiceDueDate(invoice: Fatura) {
 function invoiceRemainingForPeriod(
   invoice: Fatura,
   transactions: Movimentacao[],
-  period: DateRange,
-  periodo?: { inicio: string } | null
+  period: DateRange
 ) {
-  if (invoice.status === "PAGA" || !invoiceIsDueInPeriod(invoice, periodo)) {
+  if (invoice.status === "PAGA" || !invoiceIsDueInPeriod(invoice, period)) {
     return 0;
   }
 
@@ -249,6 +248,22 @@ function invoiceRemainingForPeriod(
     .reduce((total, transaction) => total + moneyAmount(transaction.valor), 0);
 
   return Math.max(0, effective - cardOutflows);
+}
+
+function invoicePeriodAmount(
+  invoice: Fatura,
+  transactions: Movimentacao[],
+  period: DateRange
+) {
+  if (!invoiceIsDueInPeriod(invoice, period)) {
+    return 0;
+  }
+
+  if (invoice.status === "PAGA") {
+    return invoiceEffectiveAmount(invoice);
+  }
+
+  return invoiceRemainingForPeriod(invoice, transactions, period);
 }
 
 function debtDueDateInPeriod(debt: Divida, periodo?: { inicio: string } | null) {
@@ -280,7 +295,20 @@ function debtIsInPeriod(debt: Divida, period: DateRange) {
   return data <= period.end && (!dataFim || dataFim >= period.start);
 }
 
-function cashInstallmentReceipts(installments: CompraParcelada[], period: DateRange) {
+function fixedExpenseIsPaidForPeriod(
+  expense: DespesaFixa,
+  periodo?: { inicio: string } | null
+) {
+  const { mes, ano } = getFinancialPeriodPaymentKey(periodo);
+  return Boolean(
+    expense.pagamentos?.some((payment) => payment.mes === mes && payment.ano === ano && payment.pago)
+  );
+}
+
+function cashInstallmentReceipts(
+  installments: CompraParcelada[],
+  period: DateRange
+): PeriodOutflowReceipt[] {
   const receipts: PeriodOutflowReceipt[] = [];
 
   for (const installment of installments) {
@@ -301,12 +329,15 @@ function cashInstallmentReceipts(installments: CompraParcelada[], period: DateRa
       continue;
     }
 
+    const parcel = installment.parcelas?.find((item) => item.numero === installmentNumber);
+
     receipts.push({
       description: installment.descricao,
       date: chargeDateForInstallmentNumber(dataInicio, installment.parcelaInicial, installmentNumber),
       amount: moneyAmount(installment.valorParcela),
       kind: "parcela",
       detailLabel: `Parcela ${installmentNumber}/${installment.quantidadeParcelas}`,
+      paid: Boolean(parcel?.pago),
       resourceId: installment.id,
       href: hrefForOutflowKind("parcela"),
     });
@@ -330,12 +361,14 @@ export function buildPeriodOutflowReceipts(
 
   for (const expense of input.fixedExpenses) {
     const amount = fixedExpenseAmount(expense);
+    const paid = fixedExpenseIsPaidForPeriod(expense, input.periodo);
     for (const date of fixedExpenseOccurrenceDatesForPeriod(expense, input.period)) {
       receipts.push({
         description: expense.descricao,
         date,
         amount,
         kind: "fixo",
+        paid,
         resourceId: expense.id,
         href: hrefForOutflowKind("fixo"),
       });
@@ -354,13 +387,14 @@ export function buildPeriodOutflowReceipts(
       date: debtDueDateInPeriod(debt, input.periodo),
       amount: moneyAmount(debt.valor),
       kind: "divida",
+      paid: Boolean(debt.pago),
       resourceId: debt.id,
       href: hrefForOutflowKind("divida"),
     });
   }
 
   for (const invoice of input.invoices) {
-    const amount = invoiceRemainingForPeriod(invoice, input.transactions, input.period, input.periodo);
+    const amount = invoicePeriodAmount(invoice, input.transactions, input.period);
     if (amount <= 0) {
       continue;
     }
@@ -371,6 +405,7 @@ export function buildPeriodOutflowReceipts(
       amount,
       kind: "fatura",
       detailLabel: `Fatura ${formatMonthYear(invoice.mes, invoice.ano)}`,
+      paid: invoice.status === "PAGA",
       resourceId: invoice.id,
       href: hrefForOutflowKind("fatura", invoice),
     });
@@ -395,6 +430,7 @@ export function buildPeriodOutflowReceipts(
       date,
       amount: moneyAmount(transaction.valor),
       kind: "avulso",
+      paid: true,
       resourceId: transaction.id,
       href: hrefForOutflowKind("avulso"),
     });

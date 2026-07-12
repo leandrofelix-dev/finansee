@@ -12,6 +12,7 @@ import {
   incomeAmountForPeriod,
   invoiceEffectiveTotalForPeriod,
   invoiceIsDueInPeriod,
+  invoicePaidTotalForPeriod,
   invoiceRemainingForPeriod,
 } from "../../src/domain/finance/finance-period-helpers.js";
 import { getFinancialPeriodRange, isCalendarDateInPeriod } from "../../src/domain/finance/financial-period.js";
@@ -159,11 +160,14 @@ describe("finance period helpers", () => {
     ];
 
     expect(invoiceRemainingForPeriod(invoices, [], period)).toBe(0);
+    expect(invoiceEffectiveTotalForPeriod(invoices, period)).toBe(900);
+    expect(invoicePaidTotalForPeriod(invoices, period)).toBe(900);
   });
 
-  it("includes only the invoice for the period payment month (mes/ano), not every calendar month touched", () => {
+  it("includes only the invoice whose due date falls in the financial period", () => {
     const periodEndingBeforeDueDay = getFinancialPeriodRange(12, new Date(2026, 6, 5));
-    const juneInvoice = {
+    // Period: 12/06 – 11/07
+    const juneInvoiceDueInPeriod = {
       cartaoId: "card-1",
       valorReal: 500,
       valorEsperado: 500,
@@ -174,11 +178,22 @@ describe("finance period helpers", () => {
       cartao: { diaVencimento: 17 },
     };
 
-    expect(invoiceIsDueInPeriod(juneInvoice, periodEndingBeforeDueDay)).toBe(true);
-    expect(invoiceRemainingForPeriod([juneInvoice], [], periodEndingBeforeDueDay)).toBe(500);
+    expect(invoiceIsDueInPeriod(juneInvoiceDueInPeriod, periodEndingBeforeDueDay)).toBe(true);
+    expect(invoiceRemainingForPeriod([juneInvoiceDueInPeriod], [], periodEndingBeforeDueDay)).toBe(500);
 
-    const julyInvoice = { ...juneInvoice, mes: 7 };
-    expect(invoiceIsDueInPeriod(julyInvoice, periodEndingBeforeDueDay)).toBe(false);
+    const julyInvoiceDueAfterPeriod = { ...juneInvoiceDueInPeriod, mes: 7 };
+    expect(invoiceIsDueInPeriod(julyInvoiceDueAfterPeriod, periodEndingBeforeDueDay)).toBe(false);
+
+    const juneInvoiceDueBeforePeriod = { ...juneInvoiceDueInPeriod, cartao: { diaVencimento: 5 } };
+    expect(invoiceIsDueInPeriod(juneInvoiceDueBeforePeriod, periodEndingBeforeDueDay)).toBe(false);
+
+    const julyInvoiceDueInPeriod = {
+      ...juneInvoiceDueInPeriod,
+      mes: 7,
+      cartao: { diaVencimento: 5 },
+    };
+    expect(invoiceIsDueInPeriod(julyInvoiceDueInPeriod, periodEndingBeforeDueDay)).toBe(true);
+    expect(invoiceRemainingForPeriod([julyInvoiceDueInPeriod], [], periodEndingBeforeDueDay)).toBe(500);
   });
 
   it("counts only cash/PIX installments for period totals, not card installments", () => {
@@ -232,11 +247,7 @@ describe("computeMiscAllowance", () => {
   it("spreads remaining discretionary budget across days (RN-022)", () => {
     const result = computeMiscAllowance({
       spendableIncome: 5000,
-      fixedRemaining: 0,
-      remainingInstallment: 0,
-      debtProjected: 0,
-      invoiceProjected: 4346.66,
-      miscOutflowInPeriod: 0,
+      periodOutflows: 4346.66,
       inflowTransactions: 0,
       periodDays: 30,
     });
@@ -245,14 +256,10 @@ describe("computeMiscAllowance", () => {
     expect(result.miscDailyAllowance).toBeCloseTo(21.78, 2);
   });
 
-  it("subtracts fixed, cash installments and debts before computing daily allowance", () => {
+  it("subtracts all period outflows before computing daily allowance", () => {
     const result = computeMiscAllowance({
       spendableIncome: 6000,
-      fixedRemaining: 1200,
-      remainingInstallment: 300,
-      debtProjected: 200,
-      invoiceProjected: 1500,
-      miscOutflowInPeriod: 100,
+      periodOutflows: 1200 + 300 + 200 + 1500 + 100,
       inflowTransactions: 0,
       periodDays: 15,
     });
