@@ -5,6 +5,7 @@ import {
   ArrowDownLeft,
   ArrowUpRight,
   ChevronDown,
+  CalendarDays,
   Coins,
   CreditCard,
   Info,
@@ -603,36 +604,53 @@ export function MetricCards({
               metrics.projectedTotal < 0 && dashboardStyles.projectionCardNegative
             )}
           >
-            <CardContent className={cn("grid gap-1.5 p-4", dashboardStyles.projectionCardContent)}>
-              <div className={dashboardStyles.projectionCardLabel}>
-                <TrendingUp aria-hidden className={dashboardStyles.projectionCardLabelIcon} size={15} />
-                Projeção após investimentos, gasto e faturas.
+            <CardContent className={cn("p-4", dashboardStyles.projectionCardContent)}>
+              <div className="grid gap-1">
+                <div className={dashboardStyles.projectionCardLabel}>
+                  <TrendingUp aria-hidden className={dashboardStyles.projectionCardLabelIcon} size={15} />
+                  {metrics.projectedTotal < 0 ? "Déficit previsto no período" : "Sobra prevista no período"}
+                </div>
+                <div
+                  className={cn(
+                    dashboardStyles.projectionCardValue,
+                    projectedClass(metrics.projectedTotal)
+                  )}
+                >
+                  {formatCurrency(metrics.projectedTotal)}
+                </div>
               </div>
-              <div
-                className={cn(
-                  dashboardStyles.projectionCardValue,
-                  projectedClass(metrics.projectedTotal)
-                )}
-              >
-                {formatCurrency(metrics.projectedTotal)}
-              </div>
+
               {metrics.dailyAllowance > 0 ? (
-                <p className={dashboardStyles.projectionCardHint}>
-                  Após gastos pré-definidos, ainda sobra{" "}
-                  <span className={dashboardStyles.projectionCardHintStrong}>
-                    {formatCurrency(Math.max(0, metrics.projectedTotal))}
-                  </span>
-                  . Dá uma média de{" "}
-                  <span className={dashboardStyles.projectionCardHintStrong}>
-                    {formatCurrency(metrics.dailyAllowance)}
-                  </span>{" "}
-                  por dia nos {daysRemaining}{" "}
-                  {daysRemaining === 1 ? "dia restante" : "dias restantes"}.
-                </p>
+                <>
+                  <div className={dashboardStyles.projectionCardMeta}>
+                    <div className={dashboardStyles.projectionCardMetaItem}>
+                      <span className={dashboardStyles.projectionCardMetaLabel}>Média diária</span>
+                      <span className={cn(dashboardStyles.projectionCardMetaValue, "tabular-nums")}>
+                        {formatCurrency(metrics.dailyAllowance)}
+                      </span>
+                    </div>
+                    <div className={dashboardStyles.projectionCardMetaItem}>
+                      <span className={dashboardStyles.projectionCardMetaLabel}>
+                        <span className="inline-flex items-center gap-1">
+                          <CalendarDays aria-hidden size={11} />
+                          Dias restantes
+                        </span>
+                      </span>
+                      <span className={cn(dashboardStyles.projectionCardMetaValue, "tabular-nums")}>
+                        {daysRemaining}
+                      </span>
+                    </div>
+                  </div>
+                  <p className={dashboardStyles.projectionCardHint}>
+                    Depois de fixos, faturas, parcelas e avulsos já feitos, esse é o teto médio por dia até o
+                    fim do período.
+                  </p>
+                </>
               ) : (
                 <p className={dashboardStyles.projectionCardHint}>
-                  Sem margem diária para gastos extras neste período após fixos, faturas, parcelas e
-                  avulsos já registrados.
+                  {metrics.projectedTotal < 0
+                    ? "A projeção está negativa. Não há margem diária para gastos extras neste período."
+                    : "Sem margem diária para gastos extras após fixos, faturas, parcelas e avulsos já registrados."}
                 </p>
               )}
             </CardContent>

@@ -163,7 +163,7 @@ describe("MetricCards", () => {
     const entradasCard = screen.getByText("Entradas").closest("button")!;
     const saidasCard = screen.getByText("Saídas").closest("button")!;
     const projectionCard = screen
-      .getByText(/Projeção após investimentos/i)
+      .getByText(/Sobra prevista no período/i)
       .closest("[data-slot=card-content]") as HTMLElement;
 
     expect(within(entradasCard).getByText("R$ 5.000,00")).toBeTruthy();
@@ -172,11 +172,12 @@ describe("MetricCards", () => {
     expect(within(saidasCard).getByText(/Ver saídas previstas/)).toBeTruthy();
     expect(within(saidasCard).queryByText(/Período 12\/07/)).toBeNull();
     expect(within(entradasCard).queryByText(/Período 12\/07/)).toBeNull();
-    expect(within(projectionCard).getAllByText("R$ 2.500,00").length).toBeGreaterThanOrEqual(1);
+    expect(within(projectionCard).getByText("R$ 2.500,00")).toBeTruthy();
     expect(within(projectionCard).getByText("R$ 80,65")).toBeTruthy();
-    expect(within(projectionCard).getByText(/ainda sobra/i)).toBeTruthy();
-    expect(within(projectionCard).getByText(/média de/i)).toBeTruthy();
-    expect(within(projectionCard).getByText(/dias restantes/i)).toBeTruthy();
+    expect(within(projectionCard).getByText(/Média diária/i)).toBeTruthy();
+    expect(within(projectionCard).getByText(/Dias restantes/i)).toBeTruthy();
+    expect(within(projectionCard).getByText("31")).toBeTruthy();
+    expect(within(projectionCard).getByText(/teto médio por dia/i)).toBeTruthy();
   });
 
   it("opens expense breakdown with collapsed sections and paid tags", () => {

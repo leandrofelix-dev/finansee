@@ -402,6 +402,8 @@
 .projectionCardContent {
   position: relative;
   z-index: 1;
+  display: grid;
+  gap: 0.75rem;
 }
 
 .projectionCardLabel {
@@ -423,22 +425,58 @@
 }
 
 .projectionCardValue {
-  margin-top: 4px;
-  font-size: 24px;
+  font-size: 1.75rem;
   font-weight: 800;
   letter-spacing: -0.04em;
+  line-height: 1.1;
+}
+
+.projectionCardMeta {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.75rem;
+  padding-top: 0.75rem;
+  border-top: 1px solid color-mix(in srgb, var(--finansee-text) 12%, transparent);
+}
+
+.projectionCardMetaItem {
+  display: grid;
+  gap: 0.2rem;
+  min-width: 0;
+}
+
+.projectionCardMetaLabel {
+  font-size: 0.7rem;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: color-mix(in srgb, var(--finansee-text) 58%, var(--finansee-muted));
+}
+
+.projectionCardMetaValue {
+  font-size: 1.05rem;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  color: var(--finansee-text);
+  font-variant-numeric: tabular-nums;
 }
 
 .projectionCardHint {
-  margin-top: 4px;
   font-size: 0.8125rem;
-  line-height: 1.35;
+  line-height: 1.4;
   color: color-mix(in srgb, var(--finansee-text) 68%, var(--finansee-muted));
 }
 
 .projectionCardHintStrong {
   font-weight: 600;
   color: var(--finansee-text);
+}
+
+@media (max-width: 640px) {
+  .projectionCardMeta {
+    grid-template-columns: 1fr;
+    gap: 0.65rem;
+  }
 }
 
 .balanceButton,
