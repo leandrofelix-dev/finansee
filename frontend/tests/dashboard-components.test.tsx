@@ -244,6 +244,10 @@ describe("MetricCards", () => {
 
     fireEvent.click(screen.getByText("Ver recebimentos previstos"));
     expect(screen.getByText("Entradas do período")).toBeTruthy();
+
+    const incomeToggle = screen.getByRole("button", { name: /Recorrentes/i });
+    expect(incomeToggle.getAttribute("aria-expanded")).toBe("false");
+    fireEvent.click(incomeToggle);
     expect(screen.getByText("Salário")).toBeTruthy();
   });
 });
@@ -392,7 +396,7 @@ describe("InstallmentsOverview", () => {
             id: "inst-1",
             descricao: "Teclado",
             valorTotal: 500,
-            quantidadeParcelas: 10,
+            quantidadeParcelas: 3,
             parcelaInicial: 1,
             valorParcela: 50,
             dataInicio: "2026-07-12",
@@ -411,7 +415,7 @@ describe("InstallmentsOverview", () => {
 
     expect(screen.getByLabelText("Distribuição dos parcelamentos por categoria")).toBeTruthy();
     expect(screen.getByText("Moradia")).toBeTruthy();
-    // 2 remaining parcels × 50
+    // remaining = 3 − 1 pago → 2 × R$ 50
     expect(screen.getByText(/100% · R\$\s*100,00/)).toBeTruthy();
   });
 });
