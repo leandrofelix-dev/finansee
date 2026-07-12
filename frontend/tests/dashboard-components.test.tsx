@@ -164,7 +164,7 @@ describe("MetricCards", () => {
     const saidasCard = screen.getByText("Saídas").closest("button")!;
     const projectionCard = screen
       .getByText(/Projeção após investimentos/i)
-      .closest("[data-slot=card-content]")!;
+      .closest("[data-slot=card-content]") as HTMLElement;
 
     expect(within(entradasCard).getByText("R$ 5.000,00")).toBeTruthy();
     expect(within(entradasCard).getByText(/Ver recebimentos previstos/)).toBeTruthy();
