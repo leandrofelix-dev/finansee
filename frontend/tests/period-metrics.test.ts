@@ -49,12 +49,12 @@ describe("computePeriodMetricTotals", () => {
     const metrics = computePeriodMetricTotals({
       incomeReceipts,
       expenseReceipts,
-      periodDays: 31,
+      daysRemaining: 18,
     });
 
     expect(metrics.incomeTotal).toBeCloseTo(6846.9, 2);
     expect(metrics.expenseTotal).toBeCloseTo(5274.55, 2);
     expect(metrics.projectedTotal).toBeCloseTo(1572.35, 2);
-    expect(metrics.dailyAllowance).toBeCloseTo(1572.35 / 31, 2);
+    expect(metrics.dailyAllowance).toBeCloseTo(1572.35 / 18, 2);
   });
 });

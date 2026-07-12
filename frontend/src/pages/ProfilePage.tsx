@@ -57,13 +57,35 @@ function MetricTile({
 function ProfileMetrics({ advice, loading }: { advice: Advice | null; loading: boolean }) {
   const totals = advice?.totais;
   const financeScore = useMemo(() => {
-    if (!advice) return { score: 0, label: "—", hint: "" };
-    return computeFinanceScore(
-      totals?.saldoFimMes ?? 0,
-      totals?.reservaEmergencia ?? 0,
-      totals?.rendaDisponivel ?? 0
-    );
-  }, [advice, totals?.rendaDisponivel, totals?.reservaEmergencia, totals?.saldoFimMes]);
+    if (!advice) return { score: 0, label: "—", hint: "", topics: [] };
+    return computeFinanceScore({
+      availableForMisc: totals?.disponivelDiversos ?? 0,
+      committedOutflows:
+        (totals?.fixosProjetados ?? 0) +
+        (totals?.faturasProjetadas ?? 0) +
+        (totals?.parcelamentosProjetados ?? 0) +
+        (totals?.dividasProjetadas ?? 0),
+      daysRemaining: advice.diasRestantes ?? 1,
+      miscSpentToDate: totals?.diversosGastosAteHoje ?? 0,
+      periodDays: advice.diasPeriodo ?? advice.diasRestantes ?? 1,
+      projected: totals?.saldoFimMes ?? 0,
+      reserveAmount: totals?.reservaEmergencia ?? 0,
+      reserveTargetAmount: totals?.metaReservaValor ?? null,
+      spendableIncome: totals?.rendaDisponivel ?? 0,
+    });
+  }, [
+    advice,
+    totals?.disponivelDiversos,
+    totals?.diversosGastosAteHoje,
+    totals?.dividasProjetadas,
+    totals?.faturasProjetadas,
+    totals?.fixosProjetados,
+    totals?.metaReservaValor,
+    totals?.parcelamentosProjetados,
+    totals?.rendaDisponivel,
+    totals?.reservaEmergencia,
+    totals?.saldoFimMes,
+  ]);
 
   const projected = totals?.saldoFimMes ?? 0;
 

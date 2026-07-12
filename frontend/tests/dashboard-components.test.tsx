@@ -150,7 +150,7 @@ describe("MetricCards", () => {
           installments={installments}
           invoices={invoices}
           period={period}
-          periodDays={31}
+          daysRemaining={31}
           periodLabel="12/07 – 11/08"
           projected={999}
           reserveAmount={0}
@@ -172,9 +172,11 @@ describe("MetricCards", () => {
     expect(within(saidasCard).getByText(/Ver saídas previstas/)).toBeTruthy();
     expect(within(saidasCard).queryByText(/Período 12\/07/)).toBeNull();
     expect(within(entradasCard).queryByText(/Período 12\/07/)).toBeNull();
-    expect(within(projectionCard).getByText("R$ 2.500,00")).toBeTruthy();
+    expect(within(projectionCard).getAllByText("R$ 2.500,00").length).toBeGreaterThanOrEqual(1);
     expect(within(projectionCard).getByText("R$ 80,65")).toBeTruthy();
+    expect(within(projectionCard).getByText(/ainda sobra/i)).toBeTruthy();
     expect(within(projectionCard).getByText(/média de/i)).toBeTruthy();
+    expect(within(projectionCard).getByText(/dias restantes/i)).toBeTruthy();
   });
 
   it("opens expense breakdown with collapsed sections and paid tags", () => {
@@ -191,7 +193,7 @@ describe("MetricCards", () => {
           installments={installments}
           invoices={invoices}
           period={period}
-          periodDays={31}
+          daysRemaining={31}
           periodLabel="12/07 – 11/08"
           projected={0}
           reserveAmount={0}
@@ -233,7 +235,7 @@ describe("MetricCards", () => {
           installments={installments}
           invoices={invoices}
           period={period}
-          periodDays={31}
+          daysRemaining={31}
           periodLabel="12/07 – 11/08"
           projected={0}
           reserveAmount={0}

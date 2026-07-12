@@ -244,12 +244,12 @@ describe("finance period helpers", () => {
 });
 
 describe("computeMiscAllowance", () => {
-  it("spreads remaining discretionary budget across days (RN-022)", () => {
+  it("spreads remaining discretionary budget across remaining days (RN-022)", () => {
     const result = computeMiscAllowance({
       spendableIncome: 5000,
       periodOutflows: 4346.66,
       inflowTransactions: 0,
-      periodDays: 30,
+      daysRemaining: 30,
     });
 
     expect(result.availableForMisc).toBeCloseTo(653.34, 2);
@@ -261,10 +261,30 @@ describe("computeMiscAllowance", () => {
       spendableIncome: 6000,
       periodOutflows: 1200 + 300 + 200 + 1500 + 100,
       inflowTransactions: 0,
-      periodDays: 15,
+      daysRemaining: 15,
     });
 
     expect(result.availableForMisc).toBe(2700);
     expect(result.miscDailyAllowance).toBe(180);
+  });
+
+  it("recalculates daily allowance after misc spend using days remaining", () => {
+    const before = computeMiscAllowance({
+      spendableIncome: 5000,
+      periodOutflows: 4500,
+      inflowTransactions: 0,
+      daysRemaining: 30,
+    });
+    const after = computeMiscAllowance({
+      spendableIncome: 5000,
+      periodOutflows: 4550,
+      inflowTransactions: 0,
+      daysRemaining: 29,
+    });
+
+    expect(before.availableForMisc).toBe(500);
+    expect(before.miscDailyAllowance).toBeCloseTo(500 / 30, 2);
+    expect(after.availableForMisc).toBe(450);
+    expect(after.miscDailyAllowance).toBeCloseTo(450 / 29, 2);
   });
 });

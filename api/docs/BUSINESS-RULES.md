@@ -23,7 +23,7 @@ Documento **fonte da verdade** para LLMs. Cada regra tem ID único. Implementaç
 | RN-021 | `balanceNow` = `incomeToDate + inflowTransactionsToDate - outflowToDate - fixedPaid - invoicePaidInPeriod` |
 | RN-021a | `saidasAteHoje` (`outflowsToDate`) = `outflowToDate + fixedPaid + parcelas DINHEIRO pagas via PagamentoParcela + faturas PAGA do período` (sem duplicar movimentação da parcela inicial) |
 | RN-021b | `saldoFimMes` / projeção = `spendableIncome + inflowTransactions − saidasPeriodo` (mesma base das saídas do período) |
-| RN-022 | `healthyDailySpend` = `max(0, spendableIncome + inflowTransactions − saidasPeriodo) / diasDoPeriodo` (saídas incluem faturas pagas) |
+| RN-022 | `healthyDailySpend` = `max(0, spendableIncome + inflowTransactions − saidasPeriodo) / daysRemaining` (saídas incluem faturas pagas e avulsos já registrados; meta diária recalcula conforme o gasto avulso e os dias que faltam) |
 | RN-022a | `diasDoPeriodo` = dias corridos inclusivos entre início e fim do período financeiro, mínimo 1 |
 | RN-023 | `daysRemaining` = dias até fim do período, mínimo 1 |
 | RN-024 | Alocação: `target = limiteMaximo ?? 0` (meta em R$ por categoria; sem meta = 0) |
@@ -86,7 +86,7 @@ Documento **fonte da verdade** para LLMs. Cada regra tem ID único. Implementaç
 | RN-122 | `valorEsperado` da fatura = soma de `valorParcela` de parcelamentos `CARTAO` cuja cobrança cai no ciclo de faturamento `(mes, ano)` conforme `cartao.diaFechamento` |
 | RN-123 | `valorReal` informado pelo usuário prevalece na projeção quando `valorRealManual = true`; recalcular só atualiza `valorEsperado` nesse caso |
 | RN-124 | Gastos avulsos = `Movimentacao` com `compraParceladaId IS NULL`; listagem via `GET /transactions?miscOnly=true` |
-| RN-125 | Disponível avulsos = renda do período − fixos comprometidos − faturas (real ou esperado) − gastos avulsos já registrados; meta diária = restante ÷ dias do período |
+| RN-125 | Disponível avulsos = renda do período − fixos comprometidos − faturas (real ou esperado) − gastos avulsos já registrados; meta diária = restante ÷ dias restantes do período |
 
 Pagamentos de fixos (`PagamentoDespesaFixa`) usam chave `(mes, ano)` do **início** do período financeiro atual, não do mês calendário.
 

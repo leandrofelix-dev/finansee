@@ -613,12 +613,35 @@ export function FinanceDashboard({ initialTab = "overview" }: { initialTab?: Tab
   const totals = data.advice?.totais;
   const financeScore = useMemo(
     () =>
-      computeFinanceScore(
-        totals?.saldoFimMes ?? 0,
-        totals?.reservaEmergencia ?? 0,
-        totals?.rendaDisponivel ?? 0
-      ),
-    [totals?.rendaDisponivel, totals?.reservaEmergencia, totals?.saldoFimMes]
+      computeFinanceScore({
+        availableForMisc: totals?.disponivelDiversos ?? 0,
+        committedOutflows:
+          (totals?.fixosProjetados ?? 0) +
+          (totals?.faturasProjetadas ?? 0) +
+          (totals?.parcelamentosProjetados ?? 0) +
+          (totals?.dividasProjetadas ?? 0),
+        daysRemaining: data.advice?.diasRestantes ?? 1,
+        miscSpentToDate: totals?.diversosGastosAteHoje ?? 0,
+        periodDays: data.advice?.diasPeriodo ?? data.advice?.diasRestantes ?? 1,
+        projected: totals?.saldoFimMes ?? 0,
+        reserveAmount: totals?.reservaEmergencia ?? 0,
+        reserveTargetAmount: totals?.metaReservaValor ?? null,
+        spendableIncome: totals?.rendaDisponivel ?? 0,
+      }),
+    [
+      data.advice?.diasPeriodo,
+      data.advice?.diasRestantes,
+      totals?.disponivelDiversos,
+      totals?.diversosGastosAteHoje,
+      totals?.dividasProjetadas,
+      totals?.faturasProjetadas,
+      totals?.fixosProjetados,
+      totals?.metaReservaValor,
+      totals?.parcelamentosProjetados,
+      totals?.rendaDisponivel,
+      totals?.reservaEmergencia,
+      totals?.saldoFimMes,
+    ]
   );
   const reserveTargetProgress = useMemo(
     () =>
@@ -982,7 +1005,7 @@ export function FinanceDashboard({ initialTab = "overview" }: { initialTab?: Tab
           <MetricCards
             debts={data.debts}
             dailySpendingAllowance={data.advice?.gastoDiarioSaudavel ?? totals.limiteDiarioDiversos ?? 0}
-            periodDays={data.advice?.diasPeriodo ?? data.advice?.diasRestantes ?? 1}
+            daysRemaining={data.advice?.diasRestantes ?? 1}
             expense={totals.saidasPeriodo}
             financeScore={financeScore}
             fixedExpenses={data.fixedExpenses}
@@ -991,10 +1014,19 @@ export function FinanceDashboard({ initialTab = "overview" }: { initialTab?: Tab
             installments={data.installments}
             invoices={data.invoices}
             period={data.advice?.periodo}
+            periodDays={data.advice?.diasPeriodo ?? data.advice?.diasRestantes ?? 1}
             periodLabel={data.advice?.periodo?.rotulo ?? "atual"}
             projected={totals.saldoFimMes}
             reserveAmount={totals.reservaEmergencia ?? 0}
             reserveTarget={reserveTargetProgress}
+            availableForMisc={totals.disponivelDiversos ?? 0}
+            committedOutflows={
+              (totals.fixosProjetados ?? 0) +
+              (totals.faturasProjetadas ?? 0) +
+              (totals.parcelamentosProjetados ?? 0) +
+              (totals.dividasProjetadas ?? 0)
+            }
+            miscSpentToDate={totals.diversosGastosAteHoje ?? 0}
             transactions={data.transactions}
           />
         </section>

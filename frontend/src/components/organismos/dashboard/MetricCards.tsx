@@ -51,6 +51,7 @@ import {
 import { debtStatusTone } from "@/components/moleculas/TableColumns";
 import { cn } from "@/lib/utils";
 import { FinanceScoreContent } from "@/components/organismos/dashboard/FinanceScore";
+import type { FinanceHealthTopic } from "@/components/organismos/dashboard/FinanceScore";
 import { DashboardSectionTitle } from "@/components/moleculas/DashboardSectionTitle";
 import dashboardStyles from "@/components/organismos/dashboard/dashboard.module.css";
 import type { ReserveTargetProgress } from "@/components/organismos/dashboard/PatrimonyOverviewHeader";
@@ -71,11 +72,16 @@ type MetricCardsProps = {
     score: number;
     label: string;
     hint: string;
+    topics?: FinanceHealthTopic[];
   };
   projected: number;
   reserveAmount: number;
-  periodDays: number;
+  daysRemaining: number;
+  periodDays?: number;
   dailySpendingAllowance: number;
+  availableForMisc?: number;
+  miscSpentToDate?: number;
+  committedOutflows?: number;
   reserveTarget?: ReserveTargetProgress | null;
 };
 
@@ -453,8 +459,12 @@ export function MetricCards({
   periodLabel,
   projected,
   reserveAmount,
-  periodDays,
+  daysRemaining,
+  periodDays = daysRemaining,
   dailySpendingAllowance,
+  availableForMisc = 0,
+  miscSpentToDate = 0,
+  committedOutflows = 0,
   reserveTarget = null,
 }: MetricCardsProps) {
   const [showIncomeDetail, setShowIncomeDetail] = useState(false);
@@ -496,16 +506,16 @@ export function MetricCards({
     return computePeriodMetricTotals({
       incomeReceipts,
       expenseReceipts,
-      periodDays,
+      daysRemaining,
     });
   }, [
     dailySpendingAllowance,
+    daysRemaining,
     expense,
     expenseReceipts,
     income,
     incomeReceipts,
     period,
-    periodDays,
     projected,
   ]);
 
@@ -514,8 +524,12 @@ export function MetricCards({
       <Card className="h-full w-full rounded-[var(--finansee-radius-lg)]">
         <CardContent className="flex h-full flex-col justify-center p-4">
           <FinanceScoreContent
+            availableForMisc={availableForMisc}
+            committedOutflows={committedOutflows}
             dailySpendingAllowance={metrics.dailyAllowance}
+            daysRemaining={daysRemaining}
             label={financeScore.label}
+            miscSpentToDate={miscSpentToDate}
             periodDays={periodDays}
             periodLabel={periodLabel}
             projected={metrics.projectedTotal}
@@ -523,6 +537,7 @@ export function MetricCards({
             reserveTarget={reserveTarget}
             score={financeScore.score}
             spendableIncome={metrics.incomeTotal}
+            topics={financeScore.topics}
           />
         </CardContent>
       </Card>
@@ -603,16 +618,21 @@ export function MetricCards({
               </div>
               {metrics.dailyAllowance > 0 ? (
                 <p className={dashboardStyles.projectionCardHint}>
-                  Com base no que sobra após fixos, faturas e parcelas em dinheiro, dá uma média de{" "}
+                  Após gastos pré-definidos, ainda sobra{" "}
+                  <span className={dashboardStyles.projectionCardHintStrong}>
+                    {formatCurrency(Math.max(0, metrics.projectedTotal))}
+                  </span>
+                  . Dá uma média de{" "}
                   <span className={dashboardStyles.projectionCardHintStrong}>
                     {formatCurrency(metrics.dailyAllowance)}
                   </span>{" "}
-                  em gastos por dia nos {periodDays} {periodDays === 1 ? "dia" : "dias"} do período.
+                  por dia nos {daysRemaining}{" "}
+                  {daysRemaining === 1 ? "dia restante" : "dias restantes"}.
                 </p>
               ) : (
                 <p className={dashboardStyles.projectionCardHint}>
-                  Sem margem diária para gastos extras neste período após fixos, faturas e parcelas em
-                  dinheiro.
+                  Sem margem diária para gastos extras neste período após fixos, faturas, parcelas e
+                  avulsos já registrados.
                 </p>
               )}
             </CardContent>

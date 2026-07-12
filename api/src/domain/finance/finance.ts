@@ -575,7 +575,7 @@ export async function getFinancialSnapshot(userId: string, referenceDate = new D
     spendableIncome,
     periodOutflows,
     inflowTransactions,
-    periodDays,
+    daysRemaining,
   });
   const healthyDailySpend = miscDailyAllowance;
 

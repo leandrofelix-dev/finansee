@@ -293,12 +293,12 @@ export function iterateFinancialPeriods(
   return periods;
 }
 
-/** RN-022 — folga do período após todas as saídas (inclui faturas pagas) ÷ dias. */
+/** RN-022 — folga após saídas (inclui avulsos já registrados) ÷ dias restantes. */
 export function computeMiscAllowance(params: {
   spendableIncome: number;
   periodOutflows: number;
   inflowTransactions: number;
-  periodDays: number;
+  daysRemaining: number;
 }) {
   const availableForMisc = Math.max(
     0,
@@ -307,7 +307,7 @@ export function computeMiscAllowance(params: {
 
   return {
     availableForMisc,
-    miscDailyAllowance: availableForMisc / Math.max(1, params.periodDays),
+    miscDailyAllowance: availableForMisc / Math.max(1, params.daysRemaining),
   };
 }
 

@@ -160,7 +160,7 @@ describe("dashboard period summary (single source of truth)", () => {
   const metrics = computePeriodMetricTotals({
     incomeReceipts,
     expenseReceipts,
-    periodDays: 31,
+    daysRemaining: 18,
   });
 
   it("includes paid invoices and paid/unpaid fixed expenses in outflows", () => {
@@ -205,7 +205,7 @@ describe("dashboard period summary (single source of truth)", () => {
     expect(metrics.expenseTotal).toBeCloseTo(expenseTotal, 2);
     expect(metrics.incomeTotal).toBe(5000);
     expect(metrics.projectedTotal).toBeCloseTo(5000 - expenseTotal, 2);
-    expect(metrics.dailyAllowance).toBeCloseTo(metrics.projectedTotal / 31, 2);
+    expect(metrics.dailyAllowance).toBeCloseTo(metrics.projectedTotal / 18, 2);
     expect(metrics.projectedTotal).toBe(metrics.incomeTotal - metrics.expenseTotal);
   });
 });

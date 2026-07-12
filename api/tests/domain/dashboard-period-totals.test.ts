@@ -80,12 +80,12 @@ describe("dashboard period totals (API source of truth)", () => {
       spendableIncome,
       periodOutflows,
       inflowTransactions: 0,
-      periodDays: 31,
+      daysRemaining: 18,
     });
 
     expect(periodOutflows).toBeCloseTo(1540.9 + 50 + 200 + 1246.25 + 80, 2);
     expect(projectedMonthEnd).toBeCloseTo(spendableIncome - periodOutflows, 2);
     expect(allowance.availableForMisc).toBeCloseTo(Math.max(0, projectedMonthEnd), 2);
-    expect(allowance.miscDailyAllowance).toBeCloseTo(allowance.availableForMisc / 31, 2);
+    expect(allowance.miscDailyAllowance).toBeCloseTo(allowance.availableForMisc / 18, 2);
   });
 });
