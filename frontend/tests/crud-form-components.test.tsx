@@ -123,7 +123,6 @@ describe("CRUD form components", () => {
             nome: "Alimentação",
             cor: "#10b981",
             icone: "CircleDollarSign",
-            percentualAlocacao: 20,
             limiteMaximo: 900,
           }}
           onCancel={() => {}}

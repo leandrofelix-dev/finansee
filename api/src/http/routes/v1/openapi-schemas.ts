@@ -84,7 +84,6 @@ export const openapiSchemas = {
       nome: { type: "string" },
       cor: { type: "string", description: "Cor hex (#RRGGBB)" },
       icone: { type: "string" },
-      percentualAlocacao: { type: ["number", "null"], format: "double" },
       limiteMaximo: { type: ["number", "null"], format: "double" },
       usuarioId: uuid,
       criadoEm: isoDateTime,

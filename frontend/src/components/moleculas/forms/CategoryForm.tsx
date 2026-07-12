@@ -4,11 +4,9 @@ import { Button } from "@/components/atoms/Button";
 import { ColorPicker } from "@/components/moleculas/ColorPicker";
 import {
   Field,
-  FieldGroup,
   Form,
   FormActions,
   MoneyInput,
-  PercentInput,
   StyledInput,
 } from "@/components/moleculas/FormControls";
 import { categoryColorOptions } from "@/components/moleculas/forms/category-colors";
@@ -83,14 +81,9 @@ export function CategoryForm(props: {
           <span>Preview da categoria</span>
         </div>
       </div>
-      <FieldGroup>
-        <Field label="Ideal">
-          <PercentInput name="percentualAlocacao" step="0.1" defaultValue={numberText(editing, "percentualAlocacao")} />
-        </Field>
-        <Field label="Limite">
-          <MoneyInput name="limiteMaximo" step="0.01" defaultValue={numberText(editing, "limiteMaximo")} />
-        </Field>
-      </FieldGroup>
+      <Field label="Meta (valor máximo)">
+        <MoneyInput name="limiteMaximo" step="0.01" defaultValue={numberText(editing, "limiteMaximo")} />
+      </Field>
       <FormActions editing={Boolean(props.editing)} onCancel={props.onCancel} />
     </Form>
   );

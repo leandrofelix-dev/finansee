@@ -278,7 +278,6 @@ describe("CRUD form payload normalization", () => {
         nome: "Transporte",
         cor: "#2563eb",
         icone: "Car",
-        percentualAlocacao: "15",
         limiteMaximo: "800",
       };
 

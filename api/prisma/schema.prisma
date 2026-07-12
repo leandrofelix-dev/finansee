@@ -90,7 +90,6 @@ model Categoria {
   nome                 String
   cor                  String
   icone                String
-  percentualAlocacao   Float?   @map("percentual_alocacao")
   limiteMaximo         Float?   @map("limite_maximo")
   usuarioId            String   @map("usuario_id")
   usuario              Usuario  @relation(fields: [usuarioId], references: [id])

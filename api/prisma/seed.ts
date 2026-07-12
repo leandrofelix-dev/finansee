@@ -28,22 +28,22 @@ async function main() {
 
   console.log("Criando categorias...");
   const catBills = await prisma.categoria.create({
-    data: { nome: "Contas Fixas", cor: "#eebefa", icone: "Home", percentualAlocacao: 40.0, usuarioId: user.id },
+    data: { nome: "Contas Fixas", cor: "#eebefa", icone: "Home", limiteMaximo: 2000, usuarioId: user.id },
   });
   const catFood = await prisma.categoria.create({
-    data: { nome: "Alimentação", cor: "#ffc9c9", icone: "Utensils", percentualAlocacao: 25.0, usuarioId: user.id },
+    data: { nome: "Alimentação", cor: "#ffc9c9", icone: "Utensils", limiteMaximo: 1250, usuarioId: user.id },
   });
   const catLeisure = await prisma.categoria.create({
-    data: { nome: "Lazer", cor: "#ffd8a8", icone: "Smile", percentualAlocacao: 15.0, usuarioId: user.id },
+    data: { nome: "Lazer", cor: "#ffd8a8", icone: "Smile", limiteMaximo: 750, usuarioId: user.id },
   });
   const catReserve = await prisma.categoria.create({
-    data: { nome: "Investimentos/Reserva", cor: "#b2f2bb", icone: "TrendingUp", percentualAlocacao: 20.0, usuarioId: user.id },
+    data: { nome: "Investimentos/Reserva", cor: "#b2f2bb", icone: "TrendingUp", limiteMaximo: 1000, usuarioId: user.id },
   });
   const catShopping = await prisma.categoria.create({
-    data: { nome: "Compras", cor: "#d0ebff", icone: "ShoppingBag", percentualAlocacao: 0.0, usuarioId: user.id },
+    data: { nome: "Compras", cor: "#d0ebff", icone: "ShoppingBag", limiteMaximo: null, usuarioId: user.id },
   });
   const catOthers = await prisma.categoria.create({
-    data: { nome: "Outros", cor: "#e9ecef", icone: "DollarSign", percentualAlocacao: 0.0, usuarioId: user.id },
+    data: { nome: "Outros", cor: "#e9ecef", icone: "DollarSign", limiteMaximo: null, usuarioId: user.id },
   });
 
   console.log("Criando cartões...");

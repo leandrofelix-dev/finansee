@@ -21,7 +21,7 @@ import {
   type LucideIcon,
 } from "lucide-react";
 
-import { TableCell, TableHead } from "@/components/atoms/table";
+import { TableCell, TableFooter, TableHead, TableRow } from "@/components/atoms/table";
 import { formatCurrency, formatDate, formatDateTime, formatDueDay, formatMonthYear } from "@/lib/format";
 import type { SortDirection, TableSortBinding } from "@/lib/table-sort";
 import { resolveColorGradient, colorGradientStyle } from "@/lib/color-gradient";
@@ -174,6 +174,41 @@ export function ColumnHead({
 
 export function EmptyTableState({ message = "Nenhum registro ainda." }: { message?: string }) {
   return <div className="py-3 text-sm text-muted-foreground">{message}</div>;
+}
+
+/** Footer row with count label and a money total aligned to the money column. */
+export function TableMoneyFooter({
+  countLabel,
+  total,
+  labelColSpan = 1,
+  trailingColSpan = 0,
+  tone = "default",
+}: {
+  countLabel: string;
+  total: number;
+  labelColSpan?: number;
+  trailingColSpan?: number;
+  tone?: "default" | "positive" | "negative";
+}) {
+  return (
+    <TableFooter>
+      <TableRow>
+        <TableCell className="font-semibold text-foreground" colSpan={labelColSpan}>
+          Total · {countLabel}
+        </TableCell>
+        <TableCell
+          className={cn(
+            "text-base font-bold tabular-nums",
+            tone === "positive" && "amount-positive",
+            tone === "negative" && "amount-negative"
+          )}
+        >
+          {formatCurrency(total)}
+        </TableCell>
+        {trailingColSpan > 0 ? <TableCell colSpan={trailingColSpan} /> : null}
+      </TableRow>
+    </TableFooter>
+  );
 }
 
 export function DescriptionCell({

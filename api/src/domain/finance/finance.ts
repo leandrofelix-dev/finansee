@@ -599,8 +599,7 @@ export async function getFinancialSnapshot(userId: string, referenceDate = new D
       .reduce((sum, debt) => sum + moneyAmount(debt.valor), 0);
     const committed = committedFixed + committedInstallments + committedDebts;
     const spent = directSpent + committed;
-    const target =
-      category.limiteMaximo ?? (category.percentualAlocacao ? spendableIncome * (category.percentualAlocacao / 100) : 0);
+    const target = category.limiteMaximo ?? 0;
     const remaining = target > 0 ? target - spent : null;
 
     return {

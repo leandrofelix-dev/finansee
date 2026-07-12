@@ -33,7 +33,6 @@ const categoryRecord = {
   nome: "Alimentação",
   cor: "#10b981",
   icone: "CircleDollarSign",
-  percentualAlocacao: 20,
   limiteMaximo: 900,
 };
 
@@ -58,7 +57,6 @@ describe("categories routes", () => {
       nome: "Alimentação",
       cor: "#10b981",
       icone: "CircleDollarSign",
-      percentualAlocacao: 20,
       limiteMaximo: 900,
     });
 

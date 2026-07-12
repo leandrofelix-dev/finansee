@@ -36,6 +36,7 @@ import {
   formatCurrency,
   MoneyCell,
   StatusCell,
+  TableMoneyFooter,
   TextCell,
 } from "@/components/moleculas/TableColumns";
 import { formatDate } from "@/lib/format";
@@ -65,7 +66,6 @@ import {
   Table,
   TableBody,
   TableCell,
-  TableFooter,
   TableHeader,
   TableRow,
 } from "@/components/atoms/table";
@@ -620,6 +620,25 @@ export function FinanceDashboard({ initialTab = "overview" }: { initialTab?: Tab
       ),
     [totals?.rendaDisponivel, totals?.reservaEmergencia, totals?.saldoFimMes]
   );
+  const reserveTargetProgress = useMemo(
+    () =>
+      totals?.metaReservaValor
+        ? {
+            marginPercent: totals.metaReservaMargemPercent ?? 20,
+            months: totals.metaReservaMeses ?? 3,
+            progress: totals.metaReservaProgresso ?? 0,
+            remaining: totals.metaReservaFaltante ?? 0,
+            targetAmount: totals.metaReservaValor,
+          }
+        : null,
+    [
+      totals?.metaReservaFaltante,
+      totals?.metaReservaMargemPercent,
+      totals?.metaReservaMeses,
+      totals?.metaReservaProgresso,
+      totals?.metaReservaValor,
+    ]
+  );
 
   const activeFormResource = editing?.resource ?? creating;
   const shouldShowFormScreen = Boolean(activeFormResource);
@@ -957,17 +976,7 @@ export function FinanceDashboard({ initialTab = "overview" }: { initialTab?: Tab
             }
             investmentsAmount={totals.outrosInvestimentos ?? 0}
             reserveAmount={totals.reservaEmergencia ?? 0}
-            reserveTarget={
-              totals.metaReservaValor
-                ? {
-                    marginPercent: totals.metaReservaMargemPercent ?? 20,
-                    months: totals.metaReservaMeses ?? 3,
-                    progress: totals.metaReservaProgresso ?? 0,
-                    remaining: totals.metaReservaFaltante ?? 0,
-                    targetAmount: totals.metaReservaValor,
-                  }
-                : null
-            }
+            reserveTarget={reserveTargetProgress}
             showViewToggle={false}
           />
           <MetricCards
@@ -985,6 +994,7 @@ export function FinanceDashboard({ initialTab = "overview" }: { initialTab?: Tab
             periodLabel={data.advice?.periodo?.rotulo ?? "atual"}
             projected={totals.saldoFimMes}
             reserveAmount={totals.reservaEmergencia ?? 0}
+            reserveTarget={reserveTargetProgress}
             transactions={data.transactions}
           />
         </section>
@@ -1460,6 +1470,7 @@ function CardsTable({
   sort?: TableSortBinding;
 }) {
   if (!cards.length) return <EmptyTableState />;
+  const totalLimit = cards.reduce((sum, card) => sum + card.limite, 0);
   return (
     <Table>
       <TableHeader>
@@ -1489,6 +1500,12 @@ function CardsTable({
           </TableRow>
         ))}
       </TableBody>
+      <TableMoneyFooter
+        countLabel={`${cards.length} ${cards.length === 1 ? "cartão" : "cartões"}`}
+        labelColSpan={1}
+        total={totalLimit}
+        trailingColSpan={3}
+      />
     </Table>
   );
 }
@@ -1509,12 +1526,13 @@ function CategoriesTable({
   sort?: TableSortBinding;
 }) {
   if (!categories.length) return <EmptyTableState />;
+  const totalMeta = categories.reduce((sum, category) => sum + (category.limiteMaximo ?? 0), 0);
   return (
     <Table>
       <TableHeader>
         <TableRow>
           <ColumnHead kind="category" sort={sort} sortKey="category" />
-          <ColumnHead kind="percent" sort={sort} sortKey="target" />
+          <ColumnHead kind="money" label="Meta" sort={sort} sortKey="target" />
           <ColumnHead icon={columnIcons.remaining} kind="money" label="Restante" sort={sort} sortKey="remaining" />
           <ColumnHead kind="money" label="Diário" sort={sort} sortKey="daily" />
           <ColumnHead kind="actions" />
@@ -1529,7 +1547,11 @@ function CategoriesTable({
               <TextCell>
                 <CategoryTag color={category.cor} icon={CategoryIcon} name={category.nome} />
               </TextCell>
-              <TextCell>{category.limiteMaximo ? formatCurrency(category.limiteMaximo) : `${category.percentualAlocacao ?? 0}%`}</TextCell>
+              <TextCell>
+                {category.limiteMaximo != null && category.limiteMaximo > 0
+                  ? formatCurrency(category.limiteMaximo)
+                  : "—"}
+              </TextCell>
               {allocation?.restante == null ? (
                 <TextCell className="text-muted-foreground">-</TextCell>
               ) : (
@@ -1556,6 +1578,12 @@ function CategoriesTable({
           );
         })}
       </TableBody>
+      <TableMoneyFooter
+        countLabel={`${categories.length} ${categories.length === 1 ? "categoria" : "categorias"}`}
+        labelColSpan={1}
+        total={totalMeta}
+        trailingColSpan={3}
+      />
     </Table>
   );
 }
@@ -1722,6 +1750,11 @@ function IncomesTable({
   sort?: TableSortBinding;
 }) {
   if (!incomes.length) return <EmptyTableState message={emptyMessage} />;
+  const total = incomes.reduce(
+    (sum, income) =>
+      sum + (incomeIsInstallmentPlan(income) ? incomeInstallmentPlanTotal(income) : income.valor),
+    0
+  );
   return (
     <Table>
       <TableHeader>
@@ -1753,6 +1786,13 @@ function IncomesTable({
           )
         )}
       </TableBody>
+      <TableMoneyFooter
+        countLabel={`${incomes.length} ${incomes.length === 1 ? "entrada" : "entradas"}`}
+        labelColSpan={1}
+        tone="positive"
+        total={total}
+        trailingColSpan={2}
+      />
     </Table>
   );
 }
@@ -1773,6 +1813,10 @@ function TransactionsTable({
   sort?: TableSortBinding;
 }) {
   if (!transactions.length) return <EmptyTableState />;
+  const total = transactions.reduce((sum, transaction) => {
+    const amount = Math.abs(transaction.valor);
+    return sum + (transaction.tipo === "ENTRADA" ? amount : -amount);
+  }, 0);
   return (
     <Table>
       <TableHeader>
@@ -1828,6 +1872,13 @@ function TransactionsTable({
           </TableRow>
         ))}
       </TableBody>
+      <TableMoneyFooter
+        countLabel={`${transactions.length} ${transactions.length === 1 ? "movimentação" : "movimentações"}`}
+        labelColSpan={3}
+        tone={total >= 0 ? "positive" : "negative"}
+        total={Math.abs(total)}
+        trailingColSpan={1}
+      />
     </Table>
   );
 }
@@ -1945,17 +1996,13 @@ function FixedExpensesTable({
           );
         })}
       </TableBody>
-      <TableFooter>
-        <TableRow>
-          <TableCell className="font-semibold text-foreground" colSpan={2}>
-            Total · {count} {count === 1 ? "gasto" : "gastos"}
-          </TableCell>
-          <TableCell className="amount-negative text-base font-bold tabular-nums">
-            {formatCurrency(total)}
-          </TableCell>
-          <TableCell colSpan={3} />
-        </TableRow>
-      </TableFooter>
+      <TableMoneyFooter
+        countLabel={`${count} ${count === 1 ? "gasto" : "gastos"}`}
+        labelColSpan={2}
+        tone="negative"
+        total={total}
+        trailingColSpan={3}
+      />
     </Table>
   );
 }
@@ -1979,6 +2026,7 @@ function DebtsTable({
   sort?: TableSortBinding;
 }) {
   if (!debts.length) return <EmptyTableState />;
+  const total = debts.reduce((sum, debt) => sum + debt.valor, 0);
   return (
     <Table>
       <TableHeader>
@@ -2039,6 +2087,13 @@ function DebtsTable({
           </TableRow>
         ))}
       </TableBody>
+      <TableMoneyFooter
+        countLabel={`${debts.length} ${debts.length === 1 ? "dívida" : "dívidas"}`}
+        labelColSpan={2}
+        tone="negative"
+        total={total}
+        trailingColSpan={2}
+      />
     </Table>
   );
 }

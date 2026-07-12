@@ -49,7 +49,7 @@ describe("crud-table-sort", () => {
     const left = { id: "cat-1", nome: "A", limiteMaximo: 900 } as Parameters<
       ReturnType<typeof createCategorySortComparators>["remaining"]
     >[0];
-    const right = { id: "cat-2", nome: "B", percentualAlocacao: 20 } as Parameters<
+    const right = { id: "cat-2", nome: "B", limiteMaximo: 500 } as Parameters<
       ReturnType<typeof createCategorySortComparators>["remaining"]
     >[0];
     const comparators = createCategorySortComparators([
@@ -58,6 +58,7 @@ describe("crud-table-sort", () => {
     ]);
 
     expect(comparators.remaining(left, right)).toBeGreaterThan(0);
+    expect(comparators.target(left, right)).toBeGreaterThan(0);
   });
 
   it("sorts debts by paid status", () => {

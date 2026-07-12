@@ -28,19 +28,8 @@ function installmentPaymentLabel(installment: Installment) {
   return paymentMethodLabel(installment.formaPagamento);
 }
 
-function categoryTargetValue(category: Category) {
-  return category.limiteMaximo ?? category.percentualAlocacao ?? 0;
-}
-
 function categoryTargetSort(left: Category, right: Category) {
-  const leftUsesMoney = left.limiteMaximo != null;
-  const rightUsesMoney = right.limiteMaximo != null;
-
-  if (leftUsesMoney !== rightUsesMoney) {
-    return leftUsesMoney ? 1 : -1;
-  }
-
-  return compareNumbers(categoryTargetValue(left), categoryTargetValue(right));
+  return compareNumbers(left.limiteMaximo ?? 0, right.limiteMaximo ?? 0);
 }
 
 export const installmentSortComparators = {

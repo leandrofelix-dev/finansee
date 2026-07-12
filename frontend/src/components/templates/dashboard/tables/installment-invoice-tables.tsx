@@ -19,6 +19,7 @@ import {
   MoneyCell,
   MonthYearCell,
   StatusCell,
+  TableMoneyFooter,
   TextCell,
 } from "@/components/moleculas/TableColumns";
 import { formatDate, formatMonthYear } from "@/lib/format";
@@ -266,6 +267,8 @@ export function InstallmentsTable({
     return <EmptyTableState message={emptyMessage} />;
   }
 
+  const monthlyTotal = installments.reduce((sum, installment) => sum + installment.valorParcela, 0);
+
   return (
     <Table>
       <TableHeader>
@@ -294,6 +297,13 @@ export function InstallmentsTable({
           />
         ))}
       </TableBody>
+      <TableMoneyFooter
+        countLabel={`${installments.length} ${installments.length === 1 ? "parcelamento" : "parcelamentos"}`}
+        labelColSpan={2}
+        tone="negative"
+        total={monthlyTotal}
+        trailingColSpan={4}
+      />
     </Table>
   );
 }
@@ -488,6 +498,7 @@ export function InvoicesTable({
   sort?: TableSortBinding;
 }) {
   if (!invoices.length) return <EmptyTableState />;
+  const total = invoices.reduce((sum, invoice) => sum + invoice.valorReal, 0);
   return (
     <Table>
       <TableHeader>
@@ -532,6 +543,13 @@ export function InvoicesTable({
           </TableRow>
         ))}
       </TableBody>
+      <TableMoneyFooter
+        countLabel={`${invoices.length} ${invoices.length === 1 ? "fatura" : "faturas"}`}
+        labelColSpan={3}
+        tone="negative"
+        total={total}
+        trailingColSpan={1}
+      />
     </Table>
   );
 }

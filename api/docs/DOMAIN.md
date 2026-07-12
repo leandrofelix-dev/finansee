@@ -56,8 +56,7 @@ Tipos compartilhados da API: [`../../packages/shared-types/src/api-schemas.ts`](
 | `nome` | string | Nome da categoria |
 | `cor` | string | Cor hex (`#RRGGBB`) |
 | `icone` | string | Identificador do ícone |
-| `percentualAlocacao` | float? | Percentual da renda mensal alocada |
-| `limiteMaximo` | float? | Teto fixo em R$ (prioridade sobre percentual) |
+| `limiteMaximo` | float? | Meta / teto máximo de gasto no período (R$) |
 | `usuarioId` | UUID | Dono do registro |
 | `criadoEm` | DateTime | Criação |
 | `atualizadoEm` | DateTime | Última atualização |

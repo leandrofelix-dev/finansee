@@ -33,7 +33,6 @@ export type Categoria = {
   nome: string;
   cor: string;
   icone: string;
-  percentualAlocacao?: number | null;
   limiteMaximo?: number | null;
   usuarioId: string;
   criadoEm: string;

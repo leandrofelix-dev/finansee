@@ -92,4 +92,32 @@ describe("buildFinanceHealthAdvice", () => {
 
     expect(advice.tips.some((tip) => tip.title === "Use a média diária como teto")).toBe(true);
   });
+
+  it("uses configured reserve target instead of 3 months of income", () => {
+    const advice = buildFinanceHealthAdvice({
+      dailySpendingAllowance: 0,
+      label: "Regular",
+      periodDays: 30,
+      projected: 1200,
+      reserveAmount: 5000,
+      reserveTarget: {
+        marginPercent: 20,
+        months: 6,
+        progress: 5000 / 19354.32,
+        remaining: 14354.32,
+        targetAmount: 19354.32,
+      },
+      score: 65,
+      spendableIncome: income,
+    });
+
+    const tip = advice.tips.find((item) => item.title === "Fortaleça a reserva de emergência");
+    expect(tip?.description).toMatch(/Meta: R\$\s*19\.354,32 \(6 meses · \+20%\)/);
+    expect(tip?.description).toMatch(/Faltam cerca de R\$\s*14\.354,32/);
+    expect(tip?.description).not.toMatch(/3 meses da renda/);
+
+    const reserveFactor = advice.factors.find((factor) => factor.label === "Reserva de emergência");
+    expect(reserveFactor?.detail).toMatch(/meta configurada/);
+    expect(reserveFactor?.detail).toMatch(/6 meses · \+20%/);
+  });
 });

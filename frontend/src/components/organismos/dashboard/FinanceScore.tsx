@@ -25,6 +25,7 @@ import {
 import { formatCurrency } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import { FinanceHealthGauge, getFinanceHealthZoneColor } from "@/components/organismos/dashboard/FinanceHealthGauge";
+import type { ReserveTargetProgress } from "@/components/organismos/dashboard/PatrimonyOverviewHeader";
 
 export type FinanceHealthTip = {
   title: string;
@@ -40,6 +41,10 @@ export type FinanceHealthFactor = {
   detail: string;
   icon: LucideIcon;
 };
+
+function formatFactorPoints(points: number) {
+  return points.toFixed(2);
+}
 
 const dialogIconWrapClass =
   "flex size-10 shrink-0 items-center justify-center rounded-lg bg-[var(--finansee-surface-muted)] text-[var(--finansee-muted)] ring-1 ring-[color-mix(in_srgb,var(--finansee-border)_82%,var(--finansee-muted)_18%)]";
@@ -67,6 +72,7 @@ type FinanceScoreContext = {
   spendableIncome: number;
   dailySpendingAllowance?: number;
   periodDays?: number;
+  reserveTarget?: ReserveTargetProgress | null;
 };
 
 type FinanceScoreProps = FinanceScoreContext;
@@ -80,6 +86,7 @@ export function FinanceScoreContent({
   spendableIncome,
   dailySpendingAllowance = 0,
   periodDays,
+  reserveTarget = null,
 }: FinanceScoreProps) {
   const [showDetails, setShowDetails] = useState(false);
   const advice = useMemo(
@@ -90,10 +97,20 @@ export function FinanceScoreContent({
         periodDays,
         projected,
         reserveAmount,
+        reserveTarget,
         score,
         spendableIncome,
       }),
-    [dailySpendingAllowance, label, periodDays, projected, reserveAmount, score, spendableIncome]
+    [
+      dailySpendingAllowance,
+      label,
+      periodDays,
+      projected,
+      reserveAmount,
+      reserveTarget,
+      score,
+      spendableIncome,
+    ]
   );
 
   return (
@@ -131,6 +148,7 @@ export function FinanceScore({
   spendableIncome,
   dailySpendingAllowance,
   periodDays,
+  reserveTarget = null,
 }: FinanceScoreProps) {
   return (
     <Card className="rounded-[var(--finansee-radius-lg)]">
@@ -142,6 +160,7 @@ export function FinanceScore({
           periodLabel={periodLabel}
           projected={projected}
           reserveAmount={reserveAmount}
+          reserveTarget={reserveTarget}
           score={score}
           spendableIncome={spendableIncome}
         />
@@ -216,7 +235,7 @@ function FinanceHealthDetailDialog({
                             <div className="text-sm font-semibold tabular-nums text-foreground">{factor.value}</div>
                           </div>
                           <span className="shrink-0 rounded-full bg-[var(--finansee-surface-elevated)] px-2.5 py-1 text-xs font-semibold tabular-nums text-muted-foreground ring-1 ring-[color-mix(in_srgb,var(--finansee-border)_82%,var(--finansee-muted)_18%)]">
-                            {factor.points}/{factor.maxPoints} pts
+                            {formatFactorPoints(factor.points)}/{factor.maxPoints} pts
                           </span>
                         </div>
                         <p className="mt-2 text-sm leading-relaxed text-muted-foreground">{factor.detail}</p>
@@ -363,7 +382,18 @@ function projectionFactorDetail(projected: number, spendableIncome: number) {
   return "Boa folga projetada para o período. Manter essa sobra consistente sustenta notas mais altas.";
 }
 
-function reserveFactorDetail(reserveAmount: number, spendableIncome: number, projected: number) {
+function reserveTargetLabel(reserveTarget: ReserveTargetProgress) {
+  return `${formatCurrency(reserveTarget.targetAmount)} (${reserveTarget.months} ${
+    reserveTarget.months === 1 ? "mês" : "meses"
+  } · +${reserveTarget.marginPercent}%)`;
+}
+
+function reserveFactorDetail(
+  reserveAmount: number,
+  spendableIncome: number,
+  projected: number,
+  reserveTarget: ReserveTargetProgress | null
+) {
   if (reserveAmount <= 0) {
     return "Sem reserva cadastrada, você perde até 45 pontos. Comece separando um valor fixo a cada período.";
   }
@@ -372,8 +402,19 @@ function reserveFactorDetail(reserveAmount: number, spendableIncome: number, pro
     return "Com projeção negativa, a reserva conta menos na nota — mas continua essencial para absorver imprevistos.";
   }
 
+  if (reserveTarget && reserveTarget.targetAmount > 0) {
+    const progress = reserveAmount / reserveTarget.targetAmount;
+    if (progress >= 1) {
+      return `Você atingiu a meta configurada de ${reserveTargetLabel(reserveTarget)}. Isso sustenta notas altas mesmo em períodos mais apertados.`;
+    }
+    if (progress >= 0.5) {
+      return `Reserva em bom caminho. A meta configurada é ${reserveTargetLabel(reserveTarget)}.`;
+    }
+    return `Reserva abaixo da meta configurada de ${reserveTargetLabel(reserveTarget)}.`;
+  }
+
   if (spendableIncome <= 0) {
-    return "Sua reserva já contribui para a nota. Atualize a renda do período para calibrar melhor a meta.";
+    return "Sua reserva já contribui para a nota. Configure a meta da reserva no perfil para calibrar melhor o acompanhamento.";
   }
 
   const months = reserveAmount / spendableIncome;
@@ -383,10 +424,10 @@ function reserveFactorDetail(reserveAmount: number, spendableIncome: number, pro
   }
 
   if (months >= 3) {
-    return "Reserva em bom caminho. Chegar a 6 meses de renda eleva ainda mais a nota.";
+    return "Reserva em bom caminho. Configure ou revise a meta da reserva no perfil para acompanhar o progresso.";
   }
 
-  return "Reserva abaixo do ideal. Busque pelo menos 3 meses da renda do período para ganhar mais pontos.";
+  return "Reserva abaixo do ideal. Configure a meta da reserva no perfil e fortaleça os aportes.";
 }
 
 export function buildFinanceHealthAdvice({
@@ -397,6 +438,7 @@ export function buildFinanceHealthAdvice({
   periodDays,
   score,
   label,
+  reserveTarget = null,
 }: {
   projected: number;
   reserveAmount: number;
@@ -405,6 +447,7 @@ export function buildFinanceHealthAdvice({
   periodDays?: number;
   score: number;
   label: string;
+  reserveTarget?: ReserveTargetProgress | null;
 }): { factors: FinanceHealthFactor[]; tips: FinanceHealthTip[] } {
   const projectionScore = projectionPoints(projected, spendableIncome);
   const rawReserveScore = reservePoints(reserveAmount, spendableIncome);
@@ -421,7 +464,7 @@ export function buildFinanceHealthAdvice({
       value: formatCurrency(projected),
     },
     {
-      detail: reserveFactorDetail(reserveAmount, spendableIncome, projected),
+      detail: reserveFactorDetail(reserveAmount, spendableIncome, projected, reserveTarget),
       icon: ShieldCheck,
       label: "Reserva de emergência",
       maxPoints: 45,
@@ -432,7 +475,6 @@ export function buildFinanceHealthAdvice({
 
   const tips: FinanceHealthTip[] = [];
   const income = Math.max(spendableIncome, 0);
-  const reserveMonths = income > 0 ? reserveAmount / income : 0;
   const surplusRatio = income > 0 ? projected / income : 0;
 
   if (projected < 0) {
@@ -456,14 +498,9 @@ export function buildFinanceHealthAdvice({
     });
   }
 
-  if (reserveMonths < 3 && income > 0) {
-    const target = income * 3;
-    const gap = Math.max(0, target - reserveAmount);
+  if (reserveTarget && reserveTarget.targetAmount > 0 && reserveTarget.remaining > 0) {
     tips.push({
-      description:
-        gap > 0
-          ? `Meta sugerida: ${formatCurrency(target)} (3 meses da renda do período). Faltam cerca de ${formatCurrency(gap)} para chegar lá.`
-          : "Você está perto da meta de 3 meses. Mantenha aportes regulares na reserva.",
+      description: `Meta: ${reserveTargetLabel(reserveTarget)}. Faltam cerca de ${formatCurrency(reserveTarget.remaining)} para chegar lá.`,
       icon: PiggyBank,
       title: "Fortaleça a reserva de emergência",
     });

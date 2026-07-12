@@ -53,6 +53,7 @@ import { cn } from "@/lib/utils";
 import { FinanceScoreContent } from "@/components/organismos/dashboard/FinanceScore";
 import { DashboardSectionTitle } from "@/components/moleculas/DashboardSectionTitle";
 import dashboardStyles from "@/components/organismos/dashboard/dashboard.module.css";
+import type { ReserveTargetProgress } from "@/components/organismos/dashboard/PatrimonyOverviewHeader";
 import type { Advice, CompraParcelada, DespesaFixa, Divida, Entrada, Fatura, Movimentacao } from "@/types/domain";
 
 type MetricCardsProps = {
@@ -75,6 +76,7 @@ type MetricCardsProps = {
   reserveAmount: number;
   periodDays: number;
   dailySpendingAllowance: number;
+  reserveTarget?: ReserveTargetProgress | null;
 };
 
 function projectedClass(projected: number) {
@@ -453,6 +455,7 @@ export function MetricCards({
   reserveAmount,
   periodDays,
   dailySpendingAllowance,
+  reserveTarget = null,
 }: MetricCardsProps) {
   const [showIncomeDetail, setShowIncomeDetail] = useState(false);
   const [showExpenseDetail, setShowExpenseDetail] = useState(false);
@@ -517,6 +520,7 @@ export function MetricCards({
             periodLabel={periodLabel}
             projected={metrics.projectedTotal}
             reserveAmount={reserveAmount}
+            reserveTarget={reserveTarget}
             score={financeScore.score}
             spendableIncome={metrics.incomeTotal}
           />

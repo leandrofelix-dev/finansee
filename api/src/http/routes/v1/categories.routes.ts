@@ -36,14 +36,13 @@ categoriesRouter.get(
 categoriesRouter.post(
   "/",
   asyncHandler(async (req, res) => {
-    const { nome, cor, icone, percentualAlocacao, limiteMaximo } = parseBody(createCategoriaSchema, req.body);
+    const { nome, cor, icone, limiteMaximo } = parseBody(createCategoriaSchema, req.body);
     const category = await prisma.categoria.create({
       data: {
         usuarioId: req.user!.id,
         nome,
         cor,
         icone,
-        percentualAlocacao: optionalFloat(percentualAlocacao),
         limiteMaximo: optionalFloat(limiteMaximo),
       },
     });
@@ -54,14 +53,13 @@ categoriesRouter.post(
 categoriesRouter.put(
   "/:id",
   asyncHandler(async (req, res) => {
-    const { nome, cor, icone, percentualAlocacao, limiteMaximo } = parseBody(updateCategoriaSchema, req.body);
+    const { nome, cor, icone, limiteMaximo } = parseBody(updateCategoriaSchema, req.body);
     const category = await prisma.categoria.update({
       where: { id: paramId(req.params.id), usuarioId: req.user!.id },
       data: {
         nome,
         cor,
         icone,
-        percentualAlocacao: optionalFloat(percentualAlocacao),
         limiteMaximo: optionalFloat(limiteMaximo),
       },
     });

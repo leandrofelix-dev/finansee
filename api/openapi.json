@@ -453,13 +453,6 @@
           "icone": {
             "type": "string"
           },
-          "percentualAlocacao": {
-            "type": [
-              "number",
-              "null"
-            ],
-            "format": "double"
-          },
           "limiteMaximo": {
             "type": [
               "number",

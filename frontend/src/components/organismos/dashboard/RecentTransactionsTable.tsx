@@ -5,6 +5,7 @@ import {
   DescriptionCell,
   EmptyTableState,
   MoneyCell,
+  TableMoneyFooter,
   TextCell,
 } from "@/components/moleculas/TableColumns";
 import type { TableSortBinding } from "@/lib/table-sort";
@@ -40,6 +41,11 @@ export function RecentTransactionsTable({ transactions, onEdit, sort }: RecentTr
   if (!transactions.length) {
     return <EmptyTableState message="Nenhuma movimentação registrada ainda." />;
   }
+
+  const total = transactions.reduce((sum, transaction) => {
+    const amount = Math.abs(transaction.valor);
+    return sum + (transaction.tipo === "ENTRADA" ? amount : -amount);
+  }, 0);
 
   return (
     <Table>
@@ -77,6 +83,12 @@ export function RecentTransactionsTable({ transactions, onEdit, sort }: RecentTr
           </TableRow>
         ))}
       </TableBody>
+      <TableMoneyFooter
+        countLabel={`${transactions.length} ${transactions.length === 1 ? "movimentação" : "movimentações"}`}
+        labelColSpan={3}
+        tone={total >= 0 ? "positive" : "negative"}
+        total={Math.abs(total)}
+      />
     </Table>
   );
 }
