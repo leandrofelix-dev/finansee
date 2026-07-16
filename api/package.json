@@ -21,6 +21,7 @@
     "db:setup": "prisma db push && prisma db seed",
     "db:generate": "prisma generate",
     "db:verify-parity": "tsx prisma/scripts/verify-migration-parity.ts",
+    "create-admin": "tsx prisma/scripts/create-admin.ts",
     "db:migrate-safe": "bash scripts/migrate-safe.sh",
     "openapi:export": "tsx scripts/export-openapi.ts",
     "openapi:types": "npm run openapi:export && npx openapi-typescript openapi.json -o ../packages/shared-types/src/generated-api.ts"

@@ -1,6 +1,7 @@
 import { Router } from "express";
 import { defaultMeta, rootLinks } from "../../hateoas/resources.js";
 import { link, resourceResponse } from "../../hateoas/types.js";
+import { adminUsersRouter } from "./admin-users.routes.js";
 import { aggregatesRouter } from "./aggregates.routes.js";
 import { cardsRouter } from "./cards.routes.js";
 import { categoriesRouter } from "./categories.routes.js";
@@ -57,5 +58,6 @@ v1Router.use("/debts", debtsRouter);
 v1Router.use("/patrimony", patrimonyRouter);
 v1Router.use("/notifications", notificationsRouter);
 v1Router.use("/push", pushRouter);
+v1Router.use("/admin/users", adminUsersRouter);
 v1Router.use(aggregatesRouter);
 v1Router.use("/upload", uploadRouter);

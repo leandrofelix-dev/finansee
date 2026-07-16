@@ -30,6 +30,8 @@ export const TipoPatrimonio = {
     RESERVA_EMERGENCIA: "RESERVA_EMERGENCIA",
     OUTRO_INVESTIMENTO: "OUTRO_INVESTIMENTO",
 };
+/** Rel do link admin exposto em `GET /api/v1/me` para contas com role admin. */
+export const ADMIN_USERS_REL = "adminUsers";
 /** Relação `_links` retornada por `GET /api/v1/me` (ver `api/src/http/hateoas/resources.ts`). */
 export const COLLECTION_REL = {
     cards: "cartoes",

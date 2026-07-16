@@ -255,4 +255,39 @@ export function notificationResource(id: string, state: { lida: boolean; dispens
   return { links, actions };
 }
 
+export function adminUsersLink() {
+  return link(apiPath("/admin/users"));
+}
+
+export function adminUserResource(id: string, state: { banned: boolean; isSelf: boolean }) {
+  const self = apiPath(`/admin/users/${id}`);
+  const links: Record<string, ReturnType<typeof link>> = {
+    self: link(self),
+    collection: link(apiPath("/admin/users")),
+  };
+  const actions: Action[] = [];
+
+  if (!state.isSelf) {
+    links.delete = link(self, "DELETE");
+    actions.push({
+      name: state.banned ? "unban" : "ban",
+      href: apiPath(`/admin/users/${id}/ban`),
+      method: "PUT",
+      fields: [
+        { name: "banned", type: "boolean", required: true },
+        { name: "reason", type: "text", required: false },
+      ],
+    });
+  }
+
+  actions.push({
+    name: "reset-password",
+    href: apiPath(`/admin/users/${id}/reset-password`),
+    method: "PUT",
+    fields: [{ name: "password", type: "text", required: true }],
+  });
+
+  return { links, actions };
+}
+
 export const defaultMeta = { locale: "pt-BR", currency: "BRL" };

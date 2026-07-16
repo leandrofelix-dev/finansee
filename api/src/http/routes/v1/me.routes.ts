@@ -44,13 +44,25 @@ meRouter.get(
       });
     }
 
-    res.json(
-      resourceResponse(
-        serialize({ id: user.id, name: user.name, email: user.email, image: user.image }),
-        {
+    const role = (user as { role?: string }).role ?? "user";
+    const isAdmin = role === "admin";
+
+    const links: Record<string, ReturnType<typeof link>> = isAdmin
+      ? {
+          self: link("/api/v1"),
+          me: link("/api/v1/me"),
+          auth: link("/api/v1/auth"),
+          adminUsers: link("/api/v1/admin/users"),
+        }
+      : {
           ...rootLinks(),
           preferences: link("/api/v1/me/preferences"),
-        },
+        };
+
+    res.json(
+      resourceResponse(
+        serialize({ id: user.id, name: user.name, email: user.email, image: user.image, role }),
+        links,
         undefined,
         defaultMeta
       )

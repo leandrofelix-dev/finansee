@@ -61,6 +61,10 @@ model Usuario {
   email                   String    @unique
   emailVerified           Boolean   @default(false)
   image                   String?
+  role                    String    @default("user")
+  banned                  Boolean   @default(false)
+  banReason               String?
+  banExpires              DateTime?
   financialPeriodStartDay Int       @default(1)
   emergencyReserveTargetMonths Int  @default(3)
   emergencyReserveMarginPercent Int @default(20)

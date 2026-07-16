@@ -3,27 +3,44 @@ import { AppHeader } from "@/components/organismos/AppHeader";
 import { BottomDock } from "@/components/organismos/BottomDock";
 import { Sidebar } from "@/components/organismos/Sidebar";
 import { AppToaster } from "@/components/organismos/AppToast";
-import { ApiDiscoveryProvider } from "@/context/ApiDiscoveryContext";
+import { ApiDiscoveryProvider, useApiDiscovery } from "@/context/ApiDiscoveryContext";
 import { DashboardNavigationProvider } from "@/context/DashboardNavigationContext";
-import { Outlet } from "react-router-dom";
+import { AppLoadingScreen } from "@/components/moleculas/PageSkeletons";
+import { Navigate, Outlet } from "react-router-dom";
+
+function ProtectedShell() {
+  const { user, loading } = useApiDiscovery();
+
+  if (loading) {
+    return <AppLoadingScreen />;
+  }
+
+  if (user?.role === "admin") {
+    return <Navigate replace to="/admin" />;
+  }
+
+  return (
+    <DashboardNavigationProvider>
+      <div className="app-shell">
+        <Sidebar />
+        <div className="app-main">
+          <AppHeader />
+          <main className="app-content">
+            <Outlet />
+          </main>
+        </div>
+        <BottomDock />
+      </div>
+      <AppToaster />
+    </DashboardNavigationProvider>
+  );
+}
 
 export function ProtectedLayout() {
   return (
     <AuthGuard>
       <ApiDiscoveryProvider>
-        <DashboardNavigationProvider>
-        <div className="app-shell">
-          <Sidebar />
-          <div className="app-main">
-            <AppHeader />
-            <main className="app-content">
-              <Outlet />
-            </main>
-          </div>
-          <BottomDock />
-        </div>
-        <AppToaster />
-        </DashboardNavigationProvider>
+        <ProtectedShell />
       </ApiDiscoveryProvider>
     </AuthGuard>
   );

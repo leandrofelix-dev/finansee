@@ -64,6 +64,26 @@ describe("me routes", () => {
     expect(response.status).toBe(401);
   });
 
+  it("GET /me exposes role for regular users", async () => {
+    const response = await request(app).get("/api/v1/me");
+
+    expect(response.status).toBe(200);
+    expect(response.body.data.role).toBe("user");
+    expect(response.body._links.adminUsers).toBeUndefined();
+  });
+
+  it("GET /me exposes adminUsers link and omits finance collections for admins", async () => {
+    getSessionUser.mockResolvedValue({ ...TEST_USER, role: "admin" });
+
+    const response = await request(app).get("/api/v1/me");
+
+    expect(response.status).toBe(200);
+    expect(response.body.data.role).toBe("admin");
+    expect(response.body._links.adminUsers).toBeDefined();
+    expect(response.body._links.categorias).toBeUndefined();
+    expect(response.body._links.preferences).toBeUndefined();
+  });
+
   it("GET /me/preferences returns financial period and reserve target", async () => {
     const response = await request(app).get("/api/v1/me/preferences");
 

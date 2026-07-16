@@ -22,6 +22,12 @@ export const auth = betterAuth({
   },
   user: {
     modelName: "usuario",
+    additionalFields: {
+      role: { type: "string", defaultValue: "user", input: false },
+      banned: { type: "boolean", defaultValue: false, input: false },
+      banReason: { type: "string", required: false, input: false },
+      banExpires: { type: "date", required: false, input: false },
+    },
   },
   database: prismaAdapter(prisma, {
     provider: "postgresql",

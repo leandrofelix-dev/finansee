@@ -23,7 +23,8 @@
     "test:api": "npm test -w finances-api",
     "test:frontend": "npm test -w finances-frontend",
     "lint": "npm run lint -w finances-api && npm run lint -w finances-frontend",
-    "db:generate": "npm run db:generate -w finances-api"
+    "db:generate": "npm run db:generate -w finances-api",
+    "create-admin": "npm run create-admin -w finances-api --"
   },
   "devDependencies": {
     "husky": "^9.1.7"

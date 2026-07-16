@@ -22,6 +22,7 @@ export type ApiUser = {
   name: string;
   email: string;
   image?: string | null;
+  role?: string;
 };
 
 export type ApiRoot = {

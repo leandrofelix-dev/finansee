@@ -102,6 +102,9 @@ export type CrudResourceKey =
   | "debts"
   | "patrimony";
 
+/** Rel do link admin exposto em `GET /api/v1/me` para contas com role admin. */
+export const ADMIN_USERS_REL = "adminUsers";
+
 /** Relação `_links` retornada por `GET /api/v1/me` (ver `api/src/http/hateoas/resources.ts`). */
 export const COLLECTION_REL: Record<CrudResourceKey, string> = {
   cards: "cartoes",

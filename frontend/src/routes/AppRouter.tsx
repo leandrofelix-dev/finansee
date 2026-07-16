@@ -17,8 +17,10 @@ import {
   TransactionsPage,
 } from "@/pages/DashboardPages";
 import { NotFoundPage } from "@/pages/NotFoundPage";
+import { AdminUsersPage } from "@/pages/AdminUsersPage";
 import { GuestLayout } from "@/routes/GuestLayout";
 import { ProtectedLayout } from "@/routes/ProtectedLayout";
+import { AdminLayout } from "@/routes/AdminLayout";
 
 export function AppRouter() {
   return (
@@ -27,6 +29,10 @@ export function AppRouter() {
         <Route element={<GuestLayout />}>
           <Route path="/auth/login" element={<LoginPage />} />
           <Route path="/auth/register" element={<RegisterPage />} />
+        </Route>
+
+        <Route element={<AdminLayout />}>
+          <Route path="/admin" element={<AdminUsersPage />} />
         </Route>
 
         <Route element={<ProtectedLayout />}>
