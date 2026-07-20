@@ -1,0 +1,13 @@
+name: Test Runner
+
+on:
+  workflow_dispatch:
+
+jobs:
+  ping:
+    name: Ping Orange Pi
+    runs-on: [self-hosted, Linux, ARM64]
+    steps:
+      - run: |
+          echo "Runner OK: $(hostname)"
+          uname -a

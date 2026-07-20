@@ -14,7 +14,7 @@ concurrency:
 jobs:
   deploy:
     name: Deploy on Orange Pi
-    runs-on: self-hosted
+    runs-on: [self-hosted, Linux, ARM64]
     if: >
       github.event_name == 'workflow_dispatch' ||
       (github.event.workflow_run.conclusion == 'success' &&
