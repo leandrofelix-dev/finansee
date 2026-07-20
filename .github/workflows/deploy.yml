@@ -1,0 +1,42 @@
+name: Deploy
+
+on:
+  workflow_dispatch:
+  workflow_run:
+    workflows: [CI]
+    types: [completed]
+    branches: [main]
+
+concurrency:
+  group: deploy-production
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    name: Deploy on Orange Pi
+    runs-on: self-hosted
+    if: >
+      github.event_name == 'workflow_dispatch' ||
+      (github.event.workflow_run.conclusion == 'success' &&
+       github.event.workflow_run.event == 'push')
+    steps:
+      - name: Pull, build and reload PM2
+        run: |
+          set -euo pipefail
+
+          # Ajuste se o path no Pi for outro:
+          APP_DIR="${APP_DIR:-/opt/workspace/pm2/finansee}"
+
+          cd "$APP_DIR"
+          git fetch origin main
+          git reset --hard origin/main
+
+          export NVM_DIR="${NVM_DIR:-$HOME/.nvm}"
+          # shellcheck disable=SC1091
+          [ -s "$NVM_DIR/nvm.sh" ] && . "$NVM_DIR/nvm.sh"
+          nvm use
+
+          ./scripts/deploy.sh
+
+          export NODE_BIN="$(which node)"
+          pm2 reload ecosystem.config.cjs --update-env
