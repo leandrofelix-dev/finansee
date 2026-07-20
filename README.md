@@ -1,115 +1,155 @@
-# Finanças Pessoais
+# Finansee
 
-Monorepo com API REST HATEOAS e frontend SPA. Toda regra de negócio vive na API; o frontend renderiza o que o payload permitir.
+Ferramenta web de **finanças pessoais** para acompanhar o mês financeiro de ponta a ponta: quanto entrou, quanto já saiu, o que ainda falta pagar e quanto dá para gastar por dia.
 
-Workspaces npm: `api`, `frontend`, `packages/shared-types`.
+Você cadastra receitas, contas fixas, cartões, compras parceladas e gastos avulsos. O sistema organiza tudo em um **período financeiro** (ex.: do dia 5 ao dia 4) e mostra saldo, calendário, faturas e projeções com base nesse ciclo.
 
-## Estrutura
+## Para que serve
 
-| Pacote | Descrição | Docs |
-|--------|-----------|------|
-| [`api/`](./api/) | Express + Prisma + PostgreSQL + better-auth | [api/docs/README.md](./api/docs/README.md) |
-| [`frontend/`](./frontend/) | Vite + React Router + Tailwind | [frontend/docs/README.md](./frontend/docs/README.md) |
-| [`packages/shared-types/`](./packages/shared-types/) | Tipos HATEOAS e enums compartilhados | — |
+| Área | O que você faz |
+|------|----------------|
+| **Dashboard** | Visão do mês: receita, reserva, fixos, faturas, parcelas e gastos avulsos |
+| **Receitas** | Entradas únicas ou recorrentes (salário, freelas, etc.) |
+| **Despesas fixas** | Aluguel, internet, reserva de emergência — com registro de pagamento por mês |
+| **Cartões** | Limite, fechamento e vencimento; faturas com valor esperado vs. real |
+| **Parcelamentos** | Compras no cartão (entram na fatura) ou em dinheiro (timeline de parcelas) |
+| **Gastos avulsos** | Saídas pontuais fora de fixos e faturas |
+| **Calendário** | Entradas, vencimentos e compromissos do período |
+| **Patrimônio** | Saldo, dívidas e movimentações |
+| **Perfil** | Dia de início do período financeiro, avatar e preferências |
 
-Documentação compartilhada: [`docs/README.md`](./docs/README.md).
+Cada pessoa tem sua conta isolada (login com e-mail e senha).
 
-## Fluxo financeiro mensal
+## Como funciona o mês financeiro
 
-Após configurar o **dia de início do período** no perfil (`GET/PUT /api/v1/me/preferences`), o dashboard orienta o ciclo: receita → reserva (despesa fixa `reservaEmergencia`) → demais fixos → faturas (esperado das parcelas + real editável) → gastos avulsos. Regras RN-120–RN-125 em [`api/docs/BUSINESS-RULES.md`](./api/docs/BUSINESS-RULES.md).
+No perfil você define o **dia de início do período** (ex.: dia 5). A partir daí o dashboard segue esta ordem:
 
-## Início rápido
+1. **Receita** do período  
+2. **Reserva de emergência** (despesa fixa especial)  
+3. **Demais despesas fixas**  
+4. **Faturas de cartão** (parcelas do cartão + valor real editável)  
+5. **Gastos avulsos** restantes  
 
-Após migrar o banco, execute o backfill de parcelas se já houver compras parceladas:
+Com isso o app calcula saldo atual, quanto já saiu, quanto falta e uma **meta de gasto diário** saudável até o fim do período.
 
-```bash
-cd api
-npx tsx prisma/scripts/backfill-parcelas.ts
-npx tsx prisma/scripts/verify-migration-parity.ts   # valida integridade
-```
+## Como rodar
 
-**Migração segura (backup + deploy + backfill + verify):**
+### Pré-requisitos
 
-```bash
-cd api
-./scripts/migrate-safe.sh
-```
+- [Node.js 24.16.0](https://nodejs.org/) — na raiz há `.nvmrc`; use `nvm use`
+- [Docker](https://www.docker.com/) — PostgreSQL local via Compose
 
-Requisitos: Node.js **24.16.0**, Docker (PostgreSQL), `pg_dump` no PATH.
+### 1. Instalar dependências
 
-## Instalação
-
-Dependências são instaladas **uma vez na raiz** (npm workspaces). Não use `npm install` dentro de `api/` ou `frontend/`.
-
-```bash
-nvm use          # Node 24.16.0 (.nvmrc na raiz)
-npm install      # postinstall roda prisma generate na API
-```
-
-Scripts úteis na raiz: `npm test`, `npm run lint`, `npm run build`, `npm run dev:api`, `npm run dev:frontend`.
-
-## Início rápido (dev)
-
-Requisitos: Node.js **24.16.0** (`.nvmrc` na raiz).
+Na **raiz** do repositório (não rode `npm install` dentro de `api/` ou `frontend/`):
 
 ```bash
+nvm use
 npm install
+```
 
-# 1. API
+### 2. Subir o banco
+
+```bash
 cd api
 cp .env.example .env
 docker compose up -d
-npx prisma migrate deploy   # banco existente
-# ou: npm run db:setup      # dev do zero
-npm run dev                 # http://localhost:3001
-# ou, da raiz: npm run dev:api
-
-# 2. Frontend (outro terminal)
-cd frontend
-cp .env.example .env
-npm run dev                 # http://localhost:5173
-# ou, da raiz: npm run dev:frontend
 ```
 
-## Produção (PM2)
+### 3. Preparar o banco de dados
 
-Na raiz, após `git pull`. **Use Node 24** (`nvm use`); o log mostrando `node/v20.x` no PM2 indica versão errada.
+**Primeira vez** (dados de exemplo):
 
 ```bash
-cd /opt/workspace/pm2/finansee   # ajuste o caminho
-nvm install 24.16.0
-nvm use
-./scripts/deploy.sh              # limpa node_modules, npm ci, migrate, build
-
-export NODE_BIN="$(which node)"
-pm2 reload ecosystem.config.cjs --update-env
-# primeira vez: pm2 start ecosystem.config.cjs && pm2 save
+cd api
+npm run db:setup
 ```
 
-**Importante:** `npm ci` só na **raiz**. Dependências ficam hoisted em `node_modules/` da raiz — apagar só essa pasta e manter `api/node_modules` quebra a API e o frontend.
+**Banco já existente** (só aplicar migrações):
 
-Se houver Nginx na frente da API, encaminhe `X-Forwarded-For` e `X-Real-IP` para o rate limit do better-auth funcionar.
+```bash
+cd api
+npx prisma migrate deploy
+```
 
-Em desenvolvimento, o Vite faz proxy de `/api` e `/uploads` para a API em `localhost:3001`.
+### 4. Iniciar a API
 
-## Portas padrão
+```bash
+cd api
+npm run dev
+```
 
-| Serviço | Porta |
-|---------|-------|
-| API | **3001** |
-| Frontend (Vite) | **5173** |
-| PostgreSQL | **5432** (Docker) |
+API em **http://localhost:3001**
 
-Detalhes de variáveis de ambiente: [docs/ENV.md](./docs/ENV.md).
+Ou, da raiz: `npm run dev:api`
 
-## Documentação (ordem sugerida)
+### 5. Iniciar o frontend
 
-1. [docs/ENV.md](./docs/ENV.md) — variáveis e portas
-2. [docs/AUTH.md](./docs/AUTH.md) — sessão, cookies, better-auth
-3. [docs/TESTING.md](./docs/TESTING.md) — testes
-4. [api/docs/README.md](./api/docs/README.md) — domínio, regras, HATEOAS, contratos
-5. [frontend/docs/README.md](./frontend/docs/README.md) — arquitetura UI, **design system**, rotas, Atomic Design
+Em outro terminal:
 
-## Status
+```bash
+cd frontend
+cp .env.example .env
+npm run dev
+```
 
-Migração do monolito Next.js **concluída**. Pacotes `api/` e `frontend/` são a base ativa do projeto.
+App em **http://localhost:5173**
+
+Ou, da raiz: `npm run dev:frontend`
+
+O frontend encaminha `/api` e `/uploads` para a API automaticamente — não precisa configurar `VITE_API_URL` em dev.
+
+### 6. Entrar no app
+
+Abra **http://localhost:5173** e:
+
+- **Cadastre-se** pela tela de login, ou  
+- **Crie um admin** pela linha de comando:
+
+```bash
+npm run create-admin -- seu@email.com suaSenha123 "Seu Nome"
+```
+
+Se usou `npm run db:setup`, já existe um usuário de teste no banco — ainda assim é preciso **criar a senha** (cadastro no app ou `create-admin` acima).
+
+## Resumo rápido (copiar e colar)
+
+```bash
+nvm use && npm install
+
+cd api && cp .env.example .env && docker compose up -d && npm run db:setup
+npm run dev          # terminal 1 — API :3001
+
+cd ../frontend && cp .env.example .env && npm run dev   # terminal 2 — app :5173
+```
+
+Depois acesse http://localhost:5173 e faça login ou cadastro.
+
+## Portas
+
+| O quê | URL |
+|-------|-----|
+| Aplicativo | http://localhost:5173 |
+| API | http://localhost:3001 |
+| PostgreSQL | localhost:5432 |
+
+## Comandos úteis
+
+| Comando | O que faz |
+|---------|-----------|
+| `npm run dev:api` | Sobe só a API |
+| `npm run dev:frontend` | Sobe só o frontend |
+| `npm run build` | Build de produção (API + frontend) |
+| `npm test` | Roda testes |
+| `npm run create-admin -- email senha` | Cria usuário administrador |
+
+Variáveis de ambiente: [docs/ENV.md](./docs/ENV.md).
+
+## Documentação técnica
+
+Para arquitetura, regras de negócio, HATEOAS e deploy em produção:
+
+- [docs/README.md](./docs/README.md) — índice geral  
+- [api/docs/README.md](./api/docs/README.md) — domínio e API  
+- [frontend/docs/README.md](./frontend/docs/README.md) — interface e rotas  
+- [docs/TESTING.md](./docs/TESTING.md) — testes  
