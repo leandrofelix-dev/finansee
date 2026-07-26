@@ -1,8 +1,10 @@
 import { CheckCircle2, ChevronDown, Clock3 } from "lucide-react";
-import { useState } from "react";
 
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/atoms/popover";
+import { MobileOptionRow, MobileOptionSheet } from "@/components/moleculas/MobileOptionSheet";
 import { dropdownMenuItemClassName, dropdownMenuPanelClassName } from "@/lib/dropdown-menu-styles";
+import { useIsMobile } from "@/hooks/useIsMobile";
+import { useMobileOptionSheet } from "@/hooks/useMobileOptionSheet";
 import { cn } from "@/lib/utils";
 
 import styles from "./PaymentStatusSelect.module.css";
@@ -21,7 +23,8 @@ export function PaymentStatusSelect({
   onChange?: (isPaid: boolean) => void;
   readOnly?: boolean;
 }) {
-  const [open, setOpen] = useState(false);
+  const isMobile = useIsMobile();
+  const { open, setOpen, sheetDrag, handleOpenChange } = useMobileOptionSheet(isMobile && !readOnly);
   const currentLabel = isPaid ? "Pago" : "Pendente";
 
   if (readOnly) {
@@ -48,6 +51,56 @@ export function PaymentStatusSelect({
     setOpen(false);
   }
 
+  const trigger = (
+    <>
+      <CheckCircle2
+        className={isPaid ? styles.triggerIconPaid : styles.triggerIconPending}
+        size={12}
+      />
+      <span>{currentLabel}</span>
+      <ChevronDown className={styles.chevron} size={12} />
+    </>
+  );
+
+  if (isMobile) {
+    return (
+      <>
+        <button
+          aria-expanded={open}
+          aria-haspopup="dialog"
+          aria-label={`Status do mês atual: ${currentLabel}`}
+          className={cn(styles.trigger, isPaid ? styles.triggerPaid : styles.triggerPending)}
+          onClick={() => setOpen(true)}
+          type="button"
+        >
+          {trigger}
+        </button>
+        <MobileOptionSheet
+          onOpenChange={handleOpenChange}
+          open={open}
+          sheetDrag={sheetDrag}
+          title="Status"
+        >
+          <div className="grid gap-2">
+            {options.map((option) => {
+              const Icon = option.Icon;
+              return (
+                <MobileOptionRow
+                  key={option.label}
+                  onClick={() => selectStatus(option.value)}
+                  selected={isPaid === option.value}
+                >
+                  <Icon className={cn("shrink-0", option.iconClassName)} size={18} />
+                  <span>{option.label}</span>
+                </MobileOptionRow>
+              );
+            })}
+          </div>
+        </MobileOptionSheet>
+      </>
+    );
+  }
+
   return (
     <Popover onOpenChange={setOpen} open={open}>
       <PopoverTrigger
@@ -55,12 +108,7 @@ export function PaymentStatusSelect({
         className={cn(styles.trigger, isPaid ? styles.triggerPaid : styles.triggerPending)}
         nativeButton={false}
       >
-        <CheckCircle2
-          className={isPaid ? styles.triggerIconPaid : styles.triggerIconPending}
-          size={12}
-        />
-        <span>{currentLabel}</span>
-        <ChevronDown className={styles.chevron} size={12} />
+        {trigger}
       </PopoverTrigger>
       <PopoverContent
         align="start"

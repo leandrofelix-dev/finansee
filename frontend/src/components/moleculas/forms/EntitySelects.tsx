@@ -1,4 +1,7 @@
 import { useState } from "react";
+import { CreditCard, Tags } from "lucide-react";
+
+import { Button } from "@/components/atoms/Button";
 import {
   Select,
   SelectContent,
@@ -6,8 +9,13 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/atoms/select";
+import { MobileOptionRow, MobileOptionSheet } from "@/components/moleculas/MobileOptionSheet";
+import { fieldControlTriggerClassName } from "@/lib/field-control-styles";
 import { getCategoryIcon } from "@/lib/category-icons";
 import { colorGradientStyle, resolveColorGradient } from "@/lib/color-gradient";
+import { useIsMobile } from "@/hooks/useIsMobile";
+import { useMobileOptionSheet } from "@/hooks/useMobileOptionSheet";
+import { cn } from "@/lib/utils";
 import type { Cartao, Categoria } from "@/types/domain";
 
 function CardOptionLabel({ color, name }: { color: string; name: string }) {
@@ -35,6 +43,40 @@ function CategoryOptionLabel({ category }: { category: Categoria }) {
   );
 }
 
+function CategoryGridTile({
+  category,
+  selected,
+  onSelect,
+}: {
+  category: Categoria;
+  selected: boolean;
+  onSelect: () => void;
+}) {
+  const Icon = getCategoryIcon(category.icone);
+
+  return (
+    <button
+      aria-pressed={selected}
+      className={cn(
+        "flex flex-col items-center gap-2 rounded-2xl border px-2 py-3 text-center transition-colors",
+        selected
+          ? "border-primary bg-primary/10 text-foreground"
+          : "border-border bg-card text-foreground hover:bg-muted/60"
+      )}
+      onClick={onSelect}
+      type="button"
+    >
+      <span
+        className="inline-flex size-11 shrink-0 items-center justify-center rounded-full text-white shadow-sm"
+        style={{ backgroundImage: resolveColorGradient(category.cor) }}
+      >
+        <Icon size={20} />
+      </span>
+      <span className="line-clamp-2 w-full text-xs font-medium leading-snug">{category.nome}</span>
+    </button>
+  );
+}
+
 export function CategorySelect({
   categories,
   defaultValue,
@@ -48,7 +90,10 @@ export function CategorySelect({
   required?: boolean;
   value?: string;
 }) {
+  const isMobile = useIsMobile();
+  const { open, setOpen, sheetDrag, handleOpenChange } = useMobileOptionSheet(isMobile);
   const emptyLabel = onChange ? "Todas" : required ? "Selecione" : "Sem categoria";
+  const allowEmpty = Boolean(onChange) || !required;
   const [internalValue, setInternalValue] = useState(() => defaultValue ?? "");
   const selectedValue = value === undefined ? internalValue : (value ?? "");
   const selectedCategory = categories.find((category) => category.id === selectedValue);
@@ -63,6 +108,77 @@ export function CategorySelect({
     }
 
     onChange?.(nextValue);
+  }
+
+  function selectCategory(nextValue: string) {
+    updateValue(nextValue);
+    setOpen(false);
+  }
+
+  if (isMobile) {
+    return (
+      <>
+        {!onChange ? (
+          <input name="categoriaId" required={required} type="hidden" value={selectedValue} />
+        ) : null}
+        <Button
+          aria-expanded={open}
+          aria-haspopup="dialog"
+          aria-required={required}
+          className={cn(
+            fieldControlTriggerClassName,
+            !selectedCategory && "text-muted-foreground"
+          )}
+          onClick={() => setOpen(true)}
+          type="button"
+          variant="field"
+        >
+          {selectedCategory ? (
+            <CategoryOptionLabel category={selectedCategory} />
+          ) : (
+            <>
+              <Tags size={16} />
+              {emptyLabel}
+            </>
+          )}
+        </Button>
+        <MobileOptionSheet
+          onOpenChange={handleOpenChange}
+          open={open}
+          sheetDrag={sheetDrag}
+          title="Selecionar categoria"
+        >
+          <div className="grid grid-cols-3 gap-2 sm:grid-cols-4">
+            {allowEmpty ? (
+              <button
+                aria-pressed={!selectedValue}
+                className={cn(
+                  "flex flex-col items-center gap-2 rounded-2xl border px-2 py-3 text-center transition-colors",
+                  !selectedValue
+                    ? "border-primary bg-primary/10 text-foreground"
+                    : "border-border bg-card text-muted-foreground hover:bg-muted/60"
+                )}
+                onClick={() => selectCategory("")}
+                type="button"
+              >
+                <span className="inline-flex size-11 shrink-0 items-center justify-center rounded-full bg-muted text-muted-foreground">
+                  <Tags size={20} />
+                </span>
+                <span className="line-clamp-2 w-full text-xs font-medium leading-snug">{emptyLabel}</span>
+              </button>
+            ) : null}
+            {categories.map((category) => (
+              <CategoryGridTile
+                category={category}
+                key={category.id}
+                onSelect={() => selectCategory(category.id)}
+                selected={selectedValue === category.id}
+              />
+            ))}
+          </div>
+        </MobileOptionSheet>
+      </>
+    );
   }
 
   return (
@@ -104,7 +220,10 @@ export function CardSelect({
   required?: boolean;
   value?: string;
 }) {
+  const isMobile = useIsMobile();
+  const { open, setOpen, sheetDrag, handleOpenChange } = useMobileOptionSheet(isMobile);
   const emptyLabel = onChange ? "Todos" : required ? "Selecione" : "Sem cartão";
+  const allowEmpty = Boolean(onChange) || !required;
   const [internalValue, setInternalValue] = useState(() => defaultValue ?? "");
   const selectedValue = value === undefined ? internalValue : (value ?? "");
   const selectedCard = cards.find((card) => card.id === selectedValue);
@@ -119,6 +238,66 @@ export function CardSelect({
     }
 
     onChange?.(nextValue);
+  }
+
+  function selectCard(nextValue: string) {
+    updateValue(nextValue);
+    setOpen(false);
+  }
+
+  if (isMobile) {
+    return (
+      <>
+        {!onChange ? (
+          <input name="cartaoId" required={required} type="hidden" value={selectedValue} />
+        ) : null}
+        <Button
+          aria-expanded={open}
+          aria-haspopup="dialog"
+          aria-required={required}
+          className={cn(
+            fieldControlTriggerClassName,
+            !selectedCard && "text-muted-foreground"
+          )}
+          onClick={() => setOpen(true)}
+          type="button"
+          variant="field"
+        >
+          {selectedCard ? (
+            <CardOptionLabel color={selectedCard.cor} name={selectedCard.nome} />
+          ) : (
+            <>
+              <CreditCard size={16} />
+              {emptyLabel}
+            </>
+          )}
+        </Button>
+        <MobileOptionSheet
+          onOpenChange={handleOpenChange}
+          open={open}
+          sheetDrag={sheetDrag}
+          title="Selecionar cartão"
+        >
+          <div className="grid gap-2">
+            {allowEmpty ? (
+              <MobileOptionRow onClick={() => selectCard("")} selected={!selectedValue}>
+                <CreditCard className="shrink-0 text-muted-foreground" size={18} />
+                <span>{emptyLabel}</span>
+              </MobileOptionRow>
+            ) : null}
+            {cards.map((card) => (
+              <MobileOptionRow
+                key={card.id}
+                onClick={() => selectCard(card.id)}
+                selected={selectedValue === card.id}
+              >
+                <CardOptionLabel color={card.cor} name={card.nome} />
+              </MobileOptionRow>
+            ))}
+          </div>
+        </MobileOptionSheet>
+      </>
+    );
   }
 
   return (

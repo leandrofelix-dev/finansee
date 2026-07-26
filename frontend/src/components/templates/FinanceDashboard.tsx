@@ -21,7 +21,6 @@ import {
   DashboardOverviewSkeleton,
 } from "@/components/moleculas/PageSkeletons";
 import { FormScreen } from "@/components/moleculas/FormScreen";
-import { Modal } from "@/components/moleculas/Modal";
 import {
   ActionsCell,
   CardTag,
@@ -146,6 +145,24 @@ type Editing = {
   id: string;
   item: Record<string, unknown>;
 } | null;
+
+const formCopy: Record<
+  CrudResource,
+  { create: string; edit: string; description?: string }
+> = {
+  cards: { create: "Novo cartão", edit: "Editar cartão" },
+  categories: { create: "Nova categoria", edit: "Editar categoria" },
+  incomes: { create: "Nova entrada", edit: "Editar entrada" },
+  transactions: {
+    create: "Novo gasto",
+    edit: "Editar gasto",
+    description: "informe valor, data e categoria",
+  },
+  fixed: { create: "Novo fixo", edit: "Editar fixo" },
+  installments: { create: "Novo parcelamento", edit: "Editar parcelamento" },
+  invoices: { create: "Nova fatura", edit: "Editar fatura" },
+  debts: { create: "Nova dívida", edit: "Editar dívida" },
+};
 
 const hashToTab: Record<string, Tab> = {
   "#cartoes": "cards",
@@ -575,6 +592,19 @@ export function FinanceDashboard({ initialTab = "overview" }: { initialTab?: Tab
     setEditing(null);
     setCreating(null);
   }
+
+  useEffect(() => {
+    if (searchParams.get("create") !== "1" || activeTab === "overview") {
+      return;
+    }
+
+    setEditing(null);
+    setCreating(activeTab as CrudResource);
+
+    const next = new URLSearchParams(searchParams);
+    next.delete("create");
+    setSearchParams(next, { replace: true });
+  }, [activeTab, searchParams, setSearchParams]);
 
   function canCreateResource(resource: CrudResource) {
     return collectionAllowsCreate(collectionLinks[resource]);
@@ -1453,9 +1483,18 @@ export function FinanceDashboard({ initialTab = "overview" }: { initialTab?: Tab
       </>
 
       {shouldShowFormScreen && activeFormResource ? (
-        <Modal onClose={closeForm}>
-          <FormScreen onBack={closeForm}>{renderForm(activeFormResource)}</FormScreen>
-        </Modal>
+        <FormScreen
+          description={formCopy[activeFormResource].description}
+          onBack={closeForm}
+          sheetMobile
+          title={
+            editing?.resource === activeFormResource
+              ? formCopy[activeFormResource].edit
+              : formCopy[activeFormResource].create
+          }
+        >
+          {renderForm(activeFormResource)}
+        </FormScreen>
       ) : null}
     </div>
   );

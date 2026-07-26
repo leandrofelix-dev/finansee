@@ -1,6 +1,7 @@
 import { AuthGuard } from "@/components/organismos/AuthGuard";
 import { AppHeader } from "@/components/organismos/AppHeader";
 import { BottomDock } from "@/components/organismos/BottomDock";
+import { QuickCreateFab } from "@/components/organismos/QuickCreateFab";
 import { Sidebar } from "@/components/organismos/Sidebar";
 import { AppToaster } from "@/components/organismos/AppToast";
 import { ApiDiscoveryProvider, useApiDiscovery } from "@/context/ApiDiscoveryContext";
@@ -30,6 +31,7 @@ function ProtectedShell() {
           </main>
         </div>
         <BottomDock />
+        <QuickCreateFab />
       </div>
       <AppToaster />
     </DashboardNavigationProvider>

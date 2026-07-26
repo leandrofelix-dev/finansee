@@ -83,7 +83,12 @@ export function DebtForm(props: {
         </Field>
         {debtShowRecurringFields(recorrente) ? (
           <Field label="Fim opcional">
-            <StyledInput name="dataFim" type="date" defaultValue={toDateInputValueFromIso(text(editing, "dataFim"))} />
+            <StyledInput
+              defaultToToday={false}
+              defaultValue={toDateInputValueFromIso(text(editing, "dataFim"))}
+              name="dataFim"
+              type="date"
+            />
           </Field>
         ) : null}
       </FieldGroup>

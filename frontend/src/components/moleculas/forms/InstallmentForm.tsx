@@ -24,6 +24,7 @@ import {
   syncInstallmentAmounts,
   type InstallmentAmountDriver,
 } from "@/lib/installment-amounts";
+import { toDateInputValue } from "@/lib/form-dates";
 import {
   apiFieldsToPurchaseDate,
   buildInstallmentScheduleTable,
@@ -36,7 +37,7 @@ import type { Cartao, Categoria } from "@/types/domain";
 function initialPurchaseDate(editing: Record<string, unknown>) {
   const dataInicio = text(editing, "dataInicio");
   if (!dataInicio) {
-    return "";
+    return toDateInputValue(new Date());
   }
 
   const parcelaInicial = Number.parseInt(numberText(editing, "parcelaInicial", "1"), 10);

@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState, type FormEvent } from "react";
+import { useSearchParams } from "react-router-dom";
 import { ArrowDownLeft, ArrowUpRight, Plus } from "lucide-react";
 import { followLink, ApiError } from "@/lib/api-client";
 import { useApiDiscovery } from "@/context/ApiDiscoveryContext";
@@ -6,7 +7,6 @@ import { notify } from "@/components/organismos/AppToast";
 import { Button } from "@/components/atoms/Button";
 import { CrudPanel, type CrudPanelPagination } from "@/components/moleculas/CrudPanel";
 import { FormScreen } from "@/components/moleculas/FormScreen";
-import { Modal } from "@/components/moleculas/Modal";
 import { PatrimonyForm } from "@/components/moleculas/forms/PatrimonyForm";
 import { PatrimonyMovementForm } from "@/components/moleculas/forms/PatrimonyMovementForm";
 import { PageHeader } from "@/components/moleculas/PageHeader";
@@ -147,6 +147,7 @@ function formatMovementDate(value: string) {
 
 export function PatrimonyManager() {
   const { links: meLinks } = useApiDiscovery();
+  const [searchParams, setSearchParams] = useSearchParams();
   const patrimonyMeLink = meLinks?.[COLLECTION_REL.patrimony];
   const [positions, setPositions] = useState<PosicaoPatrimonial[]>([]);
   const [movements, setMovements] = useState<MovimentoPatrimonial[]>([]);
@@ -252,6 +253,25 @@ export function PatrimonyManager() {
     setCreatingInvestment(false);
     setEditingInvestment(null);
   }
+
+  useEffect(() => {
+    if (searchParams.get("create") !== "1") {
+      return;
+    }
+
+    if (activeView === "investments") {
+      setCreatingInvestment(true);
+      setEditingInvestment(null);
+    } else {
+      setMovementPreset({ tipo: "APORTE" });
+      setCreatingMovement(true);
+      setEditingMovement(null);
+    }
+
+    const next = new URLSearchParams(searchParams);
+    next.delete("create");
+    setSearchParams(next, { replace: true });
+  }, [activeView, searchParams, setSearchParams]);
 
   function switchView(view: PatrimonyView) {
     setActiveView(view);
@@ -571,27 +591,31 @@ export function PatrimonyManager() {
       )}
 
       {showMovementForm ? (
-        <Modal onClose={closeMovementForm}>
-          <FormScreen onBack={closeMovementForm}>
-            <PatrimonyMovementForm
-              editing={movementFormEditing}
-              onCancel={closeMovementForm}
-              onSubmit={submitMovement}
-            />
-          </FormScreen>
-        </Modal>
+        <FormScreen
+          onBack={closeMovementForm}
+          sheetMobile
+          title={movementFormEditing ? "Editar movimento" : "Novo movimento"}
+        >
+          <PatrimonyMovementForm
+            editing={movementFormEditing}
+            onCancel={closeMovementForm}
+            onSubmit={submitMovement}
+          />
+        </FormScreen>
       ) : null}
 
       {showInvestmentForm ? (
-        <Modal onClose={closeInvestmentForm}>
-          <FormScreen onBack={closeInvestmentForm}>
-            <PatrimonyForm
-              editing={investmentFormEditing}
-              onCancel={closeInvestmentForm}
-              onSubmit={submitInvestment}
-            />
-          </FormScreen>
-        </Modal>
+        <FormScreen
+          onBack={closeInvestmentForm}
+          sheetMobile
+          title={investmentFormEditing ? "Editar investimento" : "Novo investimento"}
+        >
+          <PatrimonyForm
+            editing={investmentFormEditing}
+            onCancel={closeInvestmentForm}
+            onSubmit={submitInvestment}
+          />
+        </FormScreen>
       ) : null}
     </div>
   );

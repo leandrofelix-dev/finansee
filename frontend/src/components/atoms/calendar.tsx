@@ -21,9 +21,12 @@ function Calendar({
   locale,
   formatters,
   components,
+  /** Stretch weeks/days to fill the parent height (e.g. fullscreen bottom sheet). */
+  fill = false,
   ...props
 }: React.ComponentProps<typeof DayPicker> & {
   buttonVariant?: React.ComponentProps<typeof Button>["variant"]
+  fill?: boolean
 }) {
   const defaultClassNames = getDefaultClassNames()
 
@@ -32,6 +35,7 @@ function Calendar({
       showOutsideDays={showOutsideDays}
       className={cn(
         "group/calendar bg-background p-2 [--cell-radius:var(--radius-md)] [--cell-size:--spacing(7)] in-data-[slot=card-content]:bg-transparent in-data-[slot=popover-content]:bg-transparent",
+        fill && "h-full w-full",
         String.raw`rtl:**:[.rdp-button\_next>svg]:rotate-180`,
         String.raw`rtl:**:[.rdp-button\_previous>svg]:rotate-180`,
         className
@@ -44,12 +48,19 @@ function Calendar({
         ...formatters,
       }}
       classNames={{
-        root: cn("w-fit", defaultClassNames.root),
+        root: cn(fill ? "flex h-full w-full flex-col" : "w-fit", defaultClassNames.root),
         months: cn(
-          "relative flex flex-col gap-4 md:flex-row",
+          fill
+            ? "relative flex h-full min-h-0 w-full flex-1 flex-col"
+            : "relative flex flex-col gap-4 md:flex-row",
           defaultClassNames.months
         ),
-        month: cn("flex w-full flex-col gap-4", defaultClassNames.month),
+        month: cn(
+          fill
+            ? "flex h-full min-h-0 w-full flex-1 flex-col gap-2"
+            : "flex w-full flex-col gap-4",
+          defaultClassNames.month
+        ),
         nav: cn(
           "absolute inset-x-0 top-0 flex w-full items-center justify-between gap-1",
           defaultClassNames.nav
@@ -65,8 +76,12 @@ function Calendar({
           defaultClassNames.button_next
         ),
         month_caption: cn(
-          "flex h-(--cell-size) w-full items-center justify-center px-(--cell-size)",
+          "flex h-(--cell-size) w-full shrink-0 items-center justify-center px-(--cell-size)",
           defaultClassNames.month_caption
+        ),
+        month_grid: cn(
+          fill && "flex h-full min-h-0 w-full flex-1 flex-col",
+          defaultClassNames.month_grid
         ),
         dropdowns: cn(
           "flex h-(--cell-size) w-full items-center justify-center gap-1.5 text-sm font-medium",
@@ -87,12 +102,22 @@ function Calendar({
             : "flex items-center gap-1 rounded-(--cell-radius) text-sm [&>svg]:size-3.5 [&>svg]:text-muted-foreground",
           defaultClassNames.caption_label
         ),
-        weekdays: cn("flex", defaultClassNames.weekdays),
+        weekdays: cn(
+          fill ? "flex w-full shrink-0" : "flex",
+          defaultClassNames.weekdays
+        ),
         weekday: cn(
-          "flex-1 rounded-(--cell-radius) text-[0.8rem] font-normal text-muted-foreground select-none",
+          "flex-1 rounded-(--cell-radius) text-center text-[0.8rem] font-normal text-muted-foreground select-none",
           defaultClassNames.weekday
         ),
-        week: cn("mt-2 flex w-full", defaultClassNames.week),
+        weeks: cn(
+          fill && "flex min-h-0 w-full flex-1 flex-col",
+          defaultClassNames.weeks
+        ),
+        week: cn(
+          fill ? "flex min-h-0 w-full flex-1 items-stretch" : "mt-2 flex w-full",
+          defaultClassNames.week
+        ),
         week_number_header: cn(
           "w-(--cell-size) select-none",
           defaultClassNames.week_number_header
@@ -102,10 +127,9 @@ function Calendar({
           defaultClassNames.week_number
         ),
         day: cn(
-          "group/day relative aspect-square h-full w-full rounded-(--cell-radius) p-0 text-center select-none [&:last-child[data-selected=true]_button]:rounded-r-(--cell-radius)",
-          props.showWeekNumber
-            ? "[&:nth-child(2)[data-selected=true]_button]:rounded-l-(--cell-radius)"
-            : "[&:first-child[data-selected=true]_button]:rounded-l-(--cell-radius)",
+          fill
+            ? "group/day relative flex h-full min-h-0 w-full min-w-0 flex-1 items-center justify-center p-0.5 text-center select-none"
+            : "group/day relative aspect-square h-full w-full rounded-(--cell-radius) p-0 text-center select-none",
           defaultClassNames.day
         ),
         range_start: cn(
@@ -118,7 +142,7 @@ function Calendar({
           defaultClassNames.range_end
         ),
         today: cn(
-          "rounded-(--cell-radius) bg-muted text-foreground data-[selected=true]:rounded-none",
+          "rounded-(--cell-radius) bg-muted text-foreground",
           defaultClassNames.today
         ),
         outside: cn(
@@ -136,6 +160,7 @@ function Calendar({
         Root: ({ className, rootRef, ...props }) => {
           return (
             <div
+              data-fill={fill ? "true" : undefined}
               data-slot="calendar"
               ref={rootRef}
               className={cn(className)}
@@ -161,17 +186,51 @@ function Calendar({
           )
         },
         DayButton: ({ ...props }) => (
-          <CalendarDayButton locale={locale} {...props} />
+          <CalendarDayButton fill={fill} locale={locale} {...props} />
         ),
         WeekNumber: ({ children, ...props }) => {
+          const Cell = fill ? "div" : "td"
           return (
-            <td {...props}>
+            <Cell {...props}>
               <div className="flex size-(--cell-size) items-center justify-center text-center">
                 {children}
               </div>
-            </td>
+            </Cell>
           )
         },
+        // Table elements fight flex height distribution; use divs in fill mode.
+        ...(fill
+          ? {
+              MonthGrid: ({ className, ...gridProps }: React.ComponentProps<"div">) => (
+                <div className={cn(className)} role="grid" {...gridProps} />
+              ),
+              Weekdays: ({ className, ...rowProps }: React.ComponentProps<"div">) => (
+                <div aria-hidden className={cn(className)} role="row" {...rowProps} />
+              ),
+              Weekday: ({ className, ...cellProps }: React.ComponentProps<"div">) => (
+                <div className={cn(className)} role="columnheader" {...cellProps} />
+              ),
+              Weeks: ({ className, ...bodyProps }: React.ComponentProps<"div">) => (
+                <div className={cn(className)} {...bodyProps} />
+              ),
+              Week: ({
+                className,
+                week: _week,
+                ...rowProps
+              }: React.ComponentProps<"div"> & { week?: unknown }) => (
+                <div className={cn(className)} role="row" {...rowProps} />
+              ),
+              Day: ({
+                className,
+                day: _day,
+                modifiers: _modifiers,
+                ...cellProps
+              }: React.ComponentProps<"div"> & {
+                day?: unknown
+                modifiers?: unknown
+              }) => <div className={cn(className)} role="gridcell" {...cellProps} />,
+            }
+          : {}),
         ...components,
       }}
       {...props}
@@ -184,8 +243,12 @@ function CalendarDayButton({
   day,
   modifiers,
   locale,
+  fill = false,
   ...props
-}: React.ComponentProps<typeof DayButton> & { locale?: Partial<Locale> }) {
+}: React.ComponentProps<typeof DayButton> & {
+  locale?: Partial<Locale>
+  fill?: boolean
+}) {
   const defaultClassNames = getDefaultClassNames()
 
   const ref = React.useRef<HTMLButtonElement>(null)
@@ -208,7 +271,10 @@ function CalendarDayButton({
       data-range-end={modifiers.range_end}
       data-range-middle={modifiers.range_middle}
       className={cn(
-        "relative isolate z-10 flex aspect-square size-auto w-full min-w-(--cell-size) flex-col gap-1 border-0 leading-none font-normal group-data-[focused=true]/day:relative group-data-[focused=true]/day:z-10 group-data-[focused=true]/day:border-ring group-data-[focused=true]/day:ring-[3px] group-data-[focused=true]/day:ring-ring/50 data-[range-end=true]:rounded-(--cell-radius) data-[range-end=true]:rounded-r-(--cell-radius) data-[range-end=true]:bg-primary data-[range-end=true]:text-primary-foreground data-[range-middle=true]:rounded-none data-[range-middle=true]:bg-muted data-[range-middle=true]:text-foreground data-[range-start=true]:rounded-(--cell-radius) data-[range-start=true]:rounded-l-(--cell-radius) data-[range-start=true]:bg-primary data-[range-start=true]:text-primary-foreground data-[selected-single=true]:bg-primary data-[selected-single=true]:text-primary-foreground dark:hover:text-foreground [&>span]:text-xs [&>span]:opacity-70",
+        "relative isolate z-10 flex flex-col gap-1 border-0 leading-none font-normal group-data-[focused=true]/day:relative group-data-[focused=true]/day:z-10 group-data-[focused=true]/day:border-ring group-data-[focused=true]/day:ring-[3px] group-data-[focused=true]/day:ring-ring/50 data-[range-end=true]:rounded-r-(--cell-radius) data-[range-end=true]:bg-primary data-[range-end=true]:text-primary-foreground data-[range-middle=true]:rounded-none data-[range-middle=true]:bg-muted data-[range-middle=true]:text-foreground data-[range-start=true]:rounded-l-(--cell-radius) data-[range-start=true]:bg-primary data-[range-start=true]:text-primary-foreground data-[selected-single=true]:rounded-full data-[selected-single=true]:bg-primary data-[selected-single=true]:text-primary-foreground dark:hover:text-foreground [&>span]:text-xs [&>span]:opacity-70",
+        fill
+          ? "!size-auto aspect-square h-auto max-h-full w-auto max-w-full min-h-0 min-w-0"
+          : "aspect-square size-auto w-full min-w-(--cell-size)",
         defaultClassNames.day,
         className
       )}

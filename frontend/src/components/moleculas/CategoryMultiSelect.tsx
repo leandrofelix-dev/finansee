@@ -1,12 +1,16 @@
-import { ChevronDown, X } from "lucide-react";
+import { ChevronDown, Tags, X } from "lucide-react";
 import { useMemo, type MouseEvent } from "react";
 
+import { Button } from "@/components/atoms/Button";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/atoms/popover";
+import { MobileOptionRow, MobileOptionSheet } from "@/components/moleculas/MobileOptionSheet";
 import { getCategoryIcon } from "@/lib/category-icons";
 import { joinCategoryIds, parseCategoryIds } from "@/lib/collection-filters";
 import { dropdownMenuItemClassName, dropdownMenuPanelClassName } from "@/lib/dropdown-menu-styles";
 import { resolveColorGradient } from "@/lib/color-gradient";
 import { fieldControlTriggerClassName } from "@/lib/field-control-styles";
+import { useIsMobile } from "@/hooks/useIsMobile";
+import { useMobileOptionSheet } from "@/hooks/useMobileOptionSheet";
 import { cn } from "@/lib/utils";
 
 type CategoryOption = {
@@ -27,6 +31,8 @@ export function CategoryMultiSelect({
   placeholder?: string;
   value?: string;
 }) {
+  const isMobile = useIsMobile();
+  const { open, setOpen, sheetDrag, handleOpenChange } = useMobileOptionSheet(isMobile);
   const selectedIds = useMemo(() => parseCategoryIds(value), [value]);
   const selectedCategories = useMemo(
     () => categories.filter((category) => selectedIds.includes(category.id)),
@@ -47,52 +53,105 @@ export function CategoryMultiSelect({
     onChange(joinCategoryIds(selectedIds.filter((current) => current !== id)));
   }
 
-  return (
-    <Popover>
-      <PopoverTrigger
-        nativeButton={false}
-        className={cn(
-          fieldControlTriggerClassName,
-          "cursor-pointer justify-between select-none dark:border-input dark:bg-card",
-          selectedCategories.length > 0
-            ? "min-h-10 h-auto items-start py-1.5"
-            : "items-center text-muted-foreground"
-        )}
-      >
-        {selectedCategories.length > 0 ? (
-          <span className="flex min-w-0 flex-1 flex-wrap content-start items-start gap-1.5 text-left text-foreground">
-            {selectedCategories.map((category) => {
-              const Icon = getCategoryIcon(category.icone);
+  const trigger = (
+    <>
+      {selectedCategories.length > 0 ? (
+        <span className="flex min-w-0 flex-1 flex-wrap content-start items-start gap-1.5 text-left text-foreground">
+          {selectedCategories.map((category) => {
+            const Icon = getCategoryIcon(category.icone);
 
-              return (
-                <span
-                  className="inline-flex shrink-0 items-center gap-1 rounded-full py-0.5 pr-1 pl-2 text-xs font-semibold text-white"
-                  key={category.id}
-                  style={{ backgroundImage: resolveColorGradient(category.cor) }}
+            return (
+              <span
+                className="inline-flex shrink-0 items-center gap-1 rounded-full py-0.5 pr-1 pl-2 text-xs font-semibold text-white"
+                key={category.id}
+                style={{ backgroundImage: resolveColorGradient(category.cor) }}
+              >
+                <Icon className="shrink-0" size={12} />
+                <span>{category.nome}</span>
+                <button
+                  aria-label={`Remover ${category.nome}`}
+                  className="rounded-full p-0.5 text-white/90 hover:bg-black/15 hover:text-white"
+                  onClick={(event) => removeCategory(category.id, event)}
+                  type="button"
                 >
-                  <Icon className="shrink-0" size={12} />
-                  <span>{category.nome}</span>
-                  <button
-                    aria-label={`Remover ${category.nome}`}
-                    className="rounded-full p-0.5 text-white/90 hover:bg-black/15 hover:text-white"
-                    onClick={(event) => removeCategory(category.id, event)}
-                    type="button"
-                  >
-                    <X size={10} />
-                  </button>
-                </span>
-              );
-            })}
-          </span>
-        ) : (
-          <span className="min-w-0 flex-1 text-left">{placeholder}</span>
+                  <X size={10} />
+                </button>
+              </span>
+            );
+          })}
+        </span>
+      ) : (
+        <span className="min-w-0 flex-1 text-left">{placeholder}</span>
+      )}
+      <ChevronDown
+        className={cn(
+          "size-4 shrink-0 text-muted-foreground",
+          selectedCategories.length > 0 ? "mt-2" : undefined
         )}
-        <ChevronDown
-          className={cn(
-            "size-4 shrink-0 text-muted-foreground",
-            selectedCategories.length > 0 ? "mt-2" : undefined
-          )}
-        />
+      />
+    </>
+  );
+
+  const triggerClassName = cn(
+    fieldControlTriggerClassName,
+    "cursor-pointer justify-between select-none dark:border-input dark:bg-card",
+    selectedCategories.length > 0
+      ? "min-h-10 h-auto items-start py-1.5"
+      : "items-center text-muted-foreground"
+  );
+
+  if (isMobile) {
+    return (
+      <>
+        <Button
+          aria-expanded={open}
+          aria-haspopup="dialog"
+          className={triggerClassName}
+          onClick={() => setOpen(true)}
+          type="button"
+          variant="field"
+        >
+          {trigger}
+        </Button>
+        <MobileOptionSheet
+          onOpenChange={handleOpenChange}
+          open={open}
+          sheetDrag={sheetDrag}
+          title="Categorias"
+        >
+          <div className="grid gap-2">
+            {availableCategories.length > 0 ? (
+              availableCategories.map((category) => {
+                const Icon = getCategoryIcon(category.icone);
+
+                return (
+                  <MobileOptionRow key={category.id} onClick={() => addCategory(category.id)}>
+                    <span
+                      className="inline-flex size-8 shrink-0 items-center justify-center rounded-full text-white"
+                      style={{ backgroundImage: resolveColorGradient(category.cor) }}
+                    >
+                      <Icon size={14} />
+                    </span>
+                    <span>{category.nome}</span>
+                  </MobileOptionRow>
+                );
+              })
+            ) : (
+              <p className="flex items-center gap-2 px-1 py-3 text-sm text-muted-foreground">
+                <Tags size={16} />
+                Todas as categorias selecionadas
+              </p>
+            )}
+          </div>
+        </MobileOptionSheet>
+      </>
+    );
+  }
+
+  return (
+    <Popover onOpenChange={setOpen} open={open}>
+      <PopoverTrigger nativeButton={false} className={triggerClassName}>
+        {trigger}
       </PopoverTrigger>
       <PopoverContent
         align="start"

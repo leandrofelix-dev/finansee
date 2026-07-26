@@ -112,7 +112,20 @@ export function queryInForm(container: HTMLElement, selector: string) {
 }
 
 export function fillFormField(container: HTMLElement, name: string, value: string) {
-  fireEvent.change(queryInForm(container, `[name="${name}"]`), { target: { value } });
+  const named = queryInForm(container, `[name="${name}"]`);
+
+  // MoneyInput: named field is a hidden canonical amount; type digits into the display mask.
+  if (named instanceof HTMLInputElement && named.dataset.slot === "money-canonical") {
+    const display = named.parentElement?.querySelector<HTMLInputElement>('[data-slot="money-display"]');
+    if (display) {
+      const amount = Number.parseFloat(value);
+      const digits = Number.isFinite(amount) ? String(Math.round(amount * 100)) : value.replace(/\D/g, "");
+      fireEvent.change(display, { target: { value: digits } });
+      return;
+    }
+  }
+
+  fireEvent.change(named, { target: { value } });
 }
 
 export function selectFormOption(container: HTMLElement, optionText: string | RegExp, index = 0) {

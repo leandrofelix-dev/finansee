@@ -130,10 +130,20 @@ export function FixedExpenseForm(props: {
       </FieldGroup>
       <FieldGroup>
         <Field label="Início opcional">
-          <StyledInput name="dataInicio" type="date" defaultValue={toDateInputValueFromIso(text(editing, "dataInicio"))} />
+          <StyledInput
+            defaultToToday={false}
+            defaultValue={toDateInputValueFromIso(text(editing, "dataInicio"))}
+            name="dataInicio"
+            type="date"
+          />
         </Field>
         <Field label="Fim opcional">
-          <StyledInput name="dataFim" type="date" defaultValue={toDateInputValueFromIso(text(editing, "dataFim"))} />
+          <StyledInput
+            defaultToToday={false}
+            defaultValue={toDateInputValueFromIso(text(editing, "dataFim"))}
+            name="dataFim"
+            type="date"
+          />
         </Field>
       </FieldGroup>
       <Field label="Status">
