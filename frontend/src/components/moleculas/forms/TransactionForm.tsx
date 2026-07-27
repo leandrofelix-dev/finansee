@@ -6,7 +6,6 @@ import {
   FormActions,
   MoneyInput,
   StyledInput,
-  StyledSelect,
 } from "@/components/moleculas/FormControls";
 import { CategorySelect } from "@/components/moleculas/forms/EntitySelects";
 import { numberText, text } from "@/components/moleculas/forms/form-utils";
@@ -22,6 +21,7 @@ export function TransactionForm(props: {
   const editing = props.editing ?? {};
   return (
     <Form key={text(editing, "id", "new")} onSubmit={props.onSubmit}>
+      <input name="tipo" type="hidden" value="SAIDA" />
       <Field label="Descrição">
         <StyledInput name="descricao" defaultValue={text(editing, "descricao")} required />
       </Field>
@@ -38,17 +38,9 @@ export function TransactionForm(props: {
           />
         </Field>
       </FieldGroup>
-      <FieldGroup>
-        <Field label="Tipo">
-          <StyledSelect name="tipo" defaultValue={text(editing, "tipo", "SAIDA")} required>
-            <option value="SAIDA">Saída</option>
-            <option value="ENTRADA">Entrada</option>
-          </StyledSelect>
-        </Field>
-        <Field label="Categoria">
-          <CategorySelect categories={props.categories} defaultValue={text(editing, "categoriaId")} required />
-        </Field>
-      </FieldGroup>
+      <Field label="Categoria">
+        <CategorySelect categories={props.categories} defaultValue={text(editing, "categoriaId")} required />
+      </Field>
       <FormActions editing={Boolean(props.editing)} onCancel={props.onCancel} />
     </Form>
   );

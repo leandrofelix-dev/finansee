@@ -39,7 +39,10 @@ export function CategoryMultiSelect({
     [categories, selectedIds]
   );
   const availableCategories = useMemo(
-    () => categories.filter((category) => !selectedIds.includes(category.id)),
+    () =>
+      categories
+        .filter((category) => !selectedIds.includes(category.id))
+        .sort((left, right) => left.nome.localeCompare(right.nome, "pt-BR", { sensitivity: "base" })),
     [categories, selectedIds]
   );
 

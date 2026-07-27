@@ -78,7 +78,7 @@ function NotificationRow({
         "group flex gap-2.5 rounded-sm border px-2.5 py-2.5 transition-colors",
         item.lida
           ? "border-transparent bg-transparent opacity-65"
-          : "border-border/80 bg-white"
+          : "border-border bg-card shadow-sm dark:bg-muted/60 dark:shadow-none"
       )}
     >
       <span

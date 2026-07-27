@@ -1,7 +1,8 @@
-import { useState } from "react";
-import { CreditCard, Tags } from "lucide-react";
+import { useMemo, useState } from "react";
+import { CreditCard, Search, Tags } from "lucide-react";
 
 import { Button } from "@/components/atoms/Button";
+import { Input } from "@/components/atoms/input";
 import {
   Select,
   SelectContent,
@@ -77,6 +78,33 @@ function CategoryGridTile({
   );
 }
 
+function categoryLetter(name: string) {
+  const normalized = name.trim().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+  const letter = normalized.charAt(0).toLocaleUpperCase("pt-BR");
+  return /[A-Z]/i.test(letter) ? letter : "#";
+}
+
+function sortCategories(categories: Categoria[]) {
+  return [...categories].sort((left, right) =>
+    left.nome.localeCompare(right.nome, "pt-BR", { sensitivity: "base" })
+  );
+}
+
+function groupCategoriesByLetter(categories: Categoria[]) {
+  const groups = new Map<string, Categoria[]>();
+  for (const category of categories) {
+    const letter = categoryLetter(category.nome);
+    const bucket = groups.get(letter) ?? [];
+    bucket.push(category);
+    groups.set(letter, bucket);
+  }
+  return [...groups.entries()].sort(([left], [right]) => {
+    if (left === "#") return 1;
+    if (right === "#") return -1;
+    return left.localeCompare(right, "pt-BR");
+  });
+}
+
 export function CategorySelect({
   categories,
   defaultValue,
@@ -95,8 +123,26 @@ export function CategorySelect({
   const emptyLabel = onChange ? "Todas" : required ? "Selecione" : "Sem categoria";
   const allowEmpty = Boolean(onChange) || !required;
   const [internalValue, setInternalValue] = useState(() => defaultValue ?? "");
+  const [query, setQuery] = useState("");
   const selectedValue = value === undefined ? internalValue : (value ?? "");
   const selectedCategory = categories.find((category) => category.id === selectedValue);
+
+  const sortedCategories = useMemo(() => sortCategories(categories), [categories]);
+
+  const filteredCategories = useMemo(() => {
+    const normalized = query.trim().toLocaleLowerCase("pt-BR");
+    if (!normalized) {
+      return sortedCategories;
+    }
+    return sortedCategories.filter((category) =>
+      category.nome.toLocaleLowerCase("pt-BR").includes(normalized)
+    );
+  }, [query, sortedCategories]);
+
+  const groupedCategories = useMemo(
+    () => groupCategoriesByLetter(filteredCategories),
+    [filteredCategories]
+  );
 
   function updateValue(nextValue: string | null) {
     if (nextValue === null) {
@@ -113,6 +159,14 @@ export function CategorySelect({
   function selectCategory(nextValue: string) {
     updateValue(nextValue);
     setOpen(false);
+    setQuery("");
+  }
+
+  function handleSheetOpenChange(nextOpen: boolean) {
+    if (!nextOpen) {
+      setQuery("");
+    }
+    handleOpenChange(nextOpen);
   }
 
   if (isMobile) {
@@ -143,13 +197,30 @@ export function CategorySelect({
           )}
         </Button>
         <MobileOptionSheet
-          onOpenChange={handleOpenChange}
+          onOpenChange={handleSheetOpenChange}
           open={open}
           sheetDrag={sheetDrag}
           title="Selecionar categoria"
         >
-          <div className="grid grid-cols-3 gap-2 sm:grid-cols-4">
-            {allowEmpty ? (
+          <div className="sticky top-0 z-10 -mx-4 mb-3 border-b border-border bg-background px-4 pb-3">
+            <label className="relative block">
+              <Search
+                aria-hidden
+                className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground"
+              />
+              <Input
+                aria-label="Buscar categoria"
+                className="pl-9"
+                onChange={(event) => setQuery(event.target.value)}
+                placeholder="Buscar categoria..."
+                type="search"
+                value={query}
+              />
+            </label>
+          </div>
+
+          {allowEmpty && !query.trim() ? (
+            <div className="mb-3 grid grid-cols-3 gap-2 sm:grid-cols-4">
               <button
                 aria-pressed={!selectedValue}
                 className={cn(
@@ -166,16 +237,34 @@ export function CategorySelect({
                 </span>
                 <span className="line-clamp-2 w-full text-xs font-medium leading-snug">{emptyLabel}</span>
               </button>
-            ) : null}
-            {categories.map((category) => (
-              <CategoryGridTile
-                category={category}
-                key={category.id}
-                onSelect={() => selectCategory(category.id)}
-                selected={selectedValue === category.id}
-              />
-            ))}
-          </div>
+            </div>
+          ) : null}
+
+          {groupedCategories.length === 0 ? (
+            <p className="px-1 py-6 text-center text-sm text-muted-foreground">
+              Nenhuma categoria encontrada
+            </p>
+          ) : (
+            <div className="grid gap-4">
+              {groupedCategories.map(([letter, items]) => (
+                <section key={letter} className="grid gap-2">
+                  <h3 className="px-1 text-xs font-semibold tracking-wide text-muted-foreground uppercase">
+                    {letter}
+                  </h3>
+                  <div className="grid grid-cols-3 gap-2 sm:grid-cols-4">
+                    {items.map((category) => (
+                      <CategoryGridTile
+                        category={category}
+                        key={category.id}
+                        onSelect={() => selectCategory(category.id)}
+                        selected={selectedValue === category.id}
+                      />
+                    ))}
+                  </div>
+                </section>
+              ))}
+            </div>
+          )}
         </MobileOptionSheet>
       </>
     );
@@ -196,7 +285,7 @@ export function CategorySelect({
         </SelectTrigger>
         <SelectContent>
           <SelectItem value="">{emptyLabel}</SelectItem>
-          {categories.map((category) => (
+          {sortedCategories.map((category) => (
             <SelectItem key={category.id} value={category.id}>
               <CategoryOptionLabel category={category} />
             </SelectItem>
@@ -227,6 +316,13 @@ export function CardSelect({
   const [internalValue, setInternalValue] = useState(() => defaultValue ?? "");
   const selectedValue = value === undefined ? internalValue : (value ?? "");
   const selectedCard = cards.find((card) => card.id === selectedValue);
+  const sortedCards = useMemo(
+    () =>
+      [...cards].sort((left, right) =>
+        left.nome.localeCompare(right.nome, "pt-BR", { sensitivity: "base" })
+      ),
+    [cards]
+  );
 
   function updateValue(nextValue: string | null) {
     if (nextValue === null) {
@@ -285,7 +381,7 @@ export function CardSelect({
                 <span>{emptyLabel}</span>
               </MobileOptionRow>
             ) : null}
-            {cards.map((card) => (
+            {sortedCards.map((card) => (
               <MobileOptionRow
                 key={card.id}
                 onClick={() => selectCard(card.id)}
@@ -315,7 +411,7 @@ export function CardSelect({
         </SelectTrigger>
         <SelectContent>
           <SelectItem value="">{emptyLabel}</SelectItem>
-          {cards.map((card) => (
+          {sortedCards.map((card) => (
             <SelectItem key={card.id} value={card.id}>
               <CardOptionLabel color={card.cor} name={card.nome} />
             </SelectItem>
