@@ -2,9 +2,10 @@ import { describe, expect, it } from "vitest";
 import { presentDashboard } from "../../src/http/presenters/dashboard.js";
 
 describe("presentDashboard", () => {
+  // Datas em calendário local (não ISO UTC) — toDateKeyFromLocal usa getFullYear/Month/Date
   const snapshot = {
-    month: { start: new Date("2026-06-01T00:00:00.000Z"), end: new Date("2026-06-30T00:00:00.000Z") },
-    period: { start: new Date("2026-06-01T00:00:00.000Z"), end: new Date("2026-06-30T00:00:00.000Z") },
+    month: { start: new Date(2026, 5, 1), end: new Date(2026, 5, 30) },
+    period: { start: new Date(2026, 5, 1), end: new Date(2026, 5, 30) },
     periodLabel: "Jun/2026",
     financialPeriodStartDay: 1,
     daysRemaining: 10,
@@ -59,8 +60,8 @@ describe("presentDashboard", () => {
     });
 
     expect(result.periodo.rotulo).toBe("Jun/2026");
-    expect(result.periodo.inicio).toBe("2026-05-31");
-    expect(result.periodo.fim).toBe("2026-06-29");
+    expect(result.periodo.inicio).toBe("2026-06-01");
+    expect(result.periodo.fim).toBe("2026-06-30");
     expect(result.totais.rendaDisponivel).toBe(8000);
     expect(result.totais.saidasPeriodo).toBe(4300);
     expect(result.totais.rendasRestantes).toBe(-1200);
