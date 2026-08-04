@@ -1,13 +1,25 @@
 import { useEffect, useMemo, useState } from "react";
-import { CalendarRange, Camera, Moon } from "lucide-react";
+import {
+  CalendarRange,
+  Camera,
+  HeartPulse,
+  Moon,
+  PiggyBank,
+  Settings2,
+  TrendingUp,
+  Wallet,
+  type LucideIcon,
+} from "lucide-react";
 import { authClient } from "@/lib/auth-client";
 import { apiUpload } from "@/lib/api-client";
 import { useApiDiscovery } from "@/context/ApiDiscoveryContext";
 import { notify } from "@/components/organismos/AppToast";
 import { computeFinanceScore } from "@/components/organismos/dashboard/FinanceScore";
 import { Button } from "@/components/atoms/Button";
+import { Card, CardContent } from "@/components/atoms/card";
 import { Input } from "@/components/atoms/input";
 import { Skeleton } from "@/components/atoms/Skeleton";
+import { DashboardSectionTitle } from "@/components/moleculas/DashboardSectionTitle";
 import { ProfileFinancialPreferencesForm } from "@/components/moleculas/ProfileFinancialPreferencesForm";
 import { ThemeToggle } from "@/components/moleculas/ThemeToggle";
 import { PageHeader } from "@/components/moleculas/PageHeader";
@@ -18,39 +30,72 @@ import { formatCurrency } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import type { Advice } from "@/types/domain";
 import { UserAvatar } from "@/components/atoms/UserAvatar";
+import dashboardStyles from "@/components/organismos/dashboard/dashboard.module.css";
 import styles from "./ProfilePage.module.css";
 
+function amountToneClass(amount: number) {
+  if (amount > 0) return "amount-positive";
+  if (amount < 0) return "amount-negative";
+  return "amount-neutral";
+}
+
 function MetricTile({
-  hint,
+  icon: Icon,
   label,
   loading,
-  tone = "default",
+  progress,
+  variant = "plain",
   value,
+  valueClassName,
 }: {
-  hint?: string;
+  icon: LucideIcon;
   label: string;
   loading?: boolean;
-  tone?: "default" | "positive" | "negative";
+  progress?: number;
+  variant?: "plain" | "brand" | "emphasis";
   value: string;
+  valueClassName?: string;
 }) {
   if (loading) {
-    return <Skeleton className="min-h-[108px] rounded-[var(--finansee-radius-lg)]" />;
+    return <Skeleton className="min-h-[88px] rounded-[var(--finansee-radius-lg)]" />;
   }
 
+  const isTinted = variant === "brand" || variant === "emphasis";
+
   return (
-    <article className={styles.metricCard}>
-      <div className={styles.metricLabel}>{label}</div>
-      <div
-        className={cn(
-          styles.metricValue,
-          tone === "positive" && "amount-positive",
-          tone === "negative" && "amount-negative"
-        )}
-      >
-        {value}
-      </div>
-      {hint ? <div className={styles.metricHint}>{hint}</div> : null}
-    </article>
+    <Card
+      className={cn(
+        styles.metricCard,
+        isTinted && dashboardStyles.projectionCard,
+        variant === "emphasis" &&
+          valueClassName === "amount-negative" &&
+          dashboardStyles.projectionCardNegative
+      )}
+    >
+      <CardContent className={styles.metricCardContent}>
+        <DashboardSectionTitle className={styles.metricLabel} icon={Icon} iconSize={14}>
+          {label}
+        </DashboardSectionTitle>
+
+        <div className={cn(styles.metricValue, valueClassName)}>{value}</div>
+
+        {typeof progress === "number" ? (
+          <div
+            aria-label={`Saúde financeira: ${Math.round(progress)}%`}
+            aria-valuemax={100}
+            aria-valuemin={0}
+            aria-valuenow={Math.round(progress)}
+            className={dashboardStyles.reserveTargetTrack}
+            role="progressbar"
+          >
+            <div
+              className={dashboardStyles.reserveTargetFill}
+              style={{ width: `${Math.min(100, Math.max(0, progress))}%` }}
+            />
+          </div>
+        ) : null}
+      </CardContent>
+    </Card>
   );
 }
 
@@ -87,39 +132,39 @@ function ProfileMetrics({ advice, loading }: { advice: Advice | null; loading: b
     totals?.saldoFimMes,
   ]);
 
+  const balance = totals?.saldoAtual ?? 0;
   const projected = totals?.saldoFimMes ?? 0;
 
   return (
     <section aria-label="Resumo financeiro" className={styles.metricsGrid}>
       <MetricTile
-        hint={advice ? `${advice.diasRestantes} dias restantes no período` : undefined}
+        icon={Wallet}
         label="Saldo atual"
         loading={loading}
-        tone={(totals?.saldoAtual ?? 0) >= 0 ? "positive" : "negative"}
-        value={formatCurrency(totals?.saldoAtual ?? 0)}
+        value={formatCurrency(balance)}
+        valueClassName={amountToneClass(balance)}
       />
       <MetricTile
-        hint={
-          (totals?.outrosInvestimentos ?? 0) > 0
-            ? `+ ${formatCurrency(totals?.outrosInvestimentos ?? 0)} em outros investimentos`
-            : "Valor manual cadastrado"
-        }
+        icon={PiggyBank}
         label="Reserva de emergência"
         loading={loading}
+        variant="brand"
         value={formatCurrency(totals?.reservaEmergencia ?? 0)}
       />
       <MetricTile
-        hint="Considerando gastos previstos"
-        label="Projeção fim do mês"
+        icon={TrendingUp}
+        label={projected < 0 ? "Déficit previsto no período" : "Projeção fim do mês"}
         loading={loading}
-        tone={projected >= 0 ? "positive" : "negative"}
+        variant="emphasis"
         value={formatCurrency(projected)}
+        valueClassName={amountToneClass(projected)}
       />
       <MetricTile
-        hint={loading ? undefined : financeScore.hint}
+        icon={HeartPulse}
         label={`Saúde financeira · ${financeScore.label}`}
         loading={loading}
-        value={`${financeScore.score}%`}
+        progress={financeScore.score}
+        value={`${financeScore.score}/100`}
       />
     </section>
   );
@@ -302,7 +347,7 @@ export function ProfilePage() {
   if (!session?.user) return null;
 
   return (
-    <div className="mx-auto grid w-full max-w-5xl gap-6">
+    <div className="mx-auto grid w-full max-w-5xl gap-10">
       <PageHeader
         description="Suas informações de conta e um panorama rápido das finanças."
         eyebrow="Conta"
@@ -315,32 +360,56 @@ export function ProfilePage() {
         user={session.user}
       />
 
-      <ProfileMetrics advice={advice} loading={metricsLoading} />
+      <section aria-label="Resumo financeiro" className={styles.profileSection}>
+        <ProfileMetrics advice={advice} loading={metricsLoading} />
+      </section>
 
-      <ProfileFinancialPreferencesForm
-        onSaved={() => {
-          const dashboardLink = links?.dashboard;
-          if (!dashboardLink) return;
-          setMetricsLoading(true);
-          void fetchResource<Advice>(dashboardLink)
-            .then((response) => setAdvice(response?.data ?? null))
-            .catch(() => setAdvice(null))
-            .finally(() => setMetricsLoading(false));
-        }}
-      />
-
-      <section aria-labelledby="profile-appearance-title" className={styles.sectionCard}>
-        <div className={styles.sectionHeader}>
-          <div className={styles.sectionIcon}>
-            <Moon size={18} />
+      <section
+        aria-labelledby="profile-settings-title"
+        className={cn(styles.profileSection, styles.profileSectionDivided)}
+      >
+        <header className={styles.profileSectionHeader}>
+          <div className={styles.profileSectionIcon}>
+            <Settings2 aria-hidden size={18} />
           </div>
-          <h2 className={styles.sectionTitle} id="profile-appearance-title">
-            Aparência
-          </h2>
-        </div>
-        <div className={styles.sectionBody}>
-          <ThemeToggle variant="settings" />
-        </div>
+          <div className={styles.profileSectionHeading}>
+            <p className={styles.profileSectionEyebrow}>Configurações</p>
+            <h2 className={styles.profileSectionTitle} id="profile-settings-title">
+              Preferências
+            </h2>
+            <p className={styles.profileSectionDescription}>
+              Ciclo financeiro, meta da reserva e aparência.
+            </p>
+          </div>
+        </header>
+        <ProfileFinancialPreferencesForm
+          currentReserve={advice?.totais?.reservaEmergencia ?? 0}
+          essentialFixed={advice?.totais?.metaReservaFixosEssenciais ?? 0}
+          leftColumnExtra={
+            <section aria-labelledby="profile-appearance-title" className={styles.sectionCard}>
+              <div className={styles.sectionHeader}>
+                <div className={styles.sectionIcon}>
+                  <Moon size={18} />
+                </div>
+                <h2 className={styles.sectionTitle} id="profile-appearance-title">
+                  Aparência
+                </h2>
+              </div>
+              <div className={styles.sectionBody}>
+                <ThemeToggle variant="settings" />
+              </div>
+            </section>
+          }
+          onSaved={() => {
+            const dashboardLink = links?.dashboard;
+            if (!dashboardLink) return;
+            setMetricsLoading(true);
+            void fetchResource<Advice>(dashboardLink)
+              .then((response) => setAdvice(response?.data ?? null))
+              .catch(() => setAdvice(null))
+              .finally(() => setMetricsLoading(false));
+          }}
+        />
       </section>
     </div>
   );

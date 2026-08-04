@@ -133,17 +133,82 @@
   align-items: center;
   gap: 6px;
   border-radius: var(--finansee-radius-pill);
-  background: color-mix(in srgb, var(--finansee-surface-elevated) 80%, transparent);
+  background: var(--finansee-surface-elevated);
   padding: 4px 12px;
   font-size: 0.78rem;
   font-weight: 600;
-  color: var(--finansee-muted-soft);
+  color: var(--finansee-text);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--finansee-border) 90%, var(--finansee-text) 10%);
+}
+
+.profileSection {
+  display: grid;
+  gap: 18px;
+  min-width: 0;
+}
+
+.profileSectionDivided {
+  padding-top: 28px;
+  border-top: 1px solid color-mix(in srgb, var(--finansee-border) 88%, transparent);
+}
+
+.profileSectionHeader {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  min-width: 0;
+}
+
+.profileSectionIcon {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  flex-shrink: 0;
+  border-radius: 9999px;
+  background: var(--finansee-surface-elevated);
+  color: var(--finansee-gradient-start);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--finansee-border) 85%, transparent);
+}
+
+.profileSectionHeading {
+  display: grid;
+  gap: 3px;
+  min-width: 0;
+  padding-top: 1px;
+}
+
+.profileSectionEyebrow {
+  margin: 0;
+  font-size: 0.68rem;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--finansee-muted);
+}
+
+.profileSectionTitle {
+  margin: 0;
+  font-size: 1.15rem;
+  font-weight: 800;
+  letter-spacing: -0.03em;
+  line-height: 1.2;
+  color: var(--finansee-text);
+}
+
+.profileSectionDescription {
+  margin: 2px 0 0;
+  max-width: 36rem;
+  font-size: 0.84rem;
+  line-height: 1.45;
+  color: var(--finansee-muted);
 }
 
 .metricsGrid {
   display: grid;
   gap: 12px;
   grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: stretch;
 }
 
 @media (min-width: 1024px) {
@@ -153,40 +218,55 @@
 }
 
 .metricCard {
+  height: 100%;
+  gap: 0;
+  padding-block: 0;
+  border: 1px solid var(--finansee-border) !important;
   border-radius: var(--finansee-radius-lg);
-  background: var(--finansee-surface);
-  padding: 18px 20px;
-  min-width: 0;
 }
 
-:global(html.light) .metricCard {
-  border: 1px solid var(--finansee-border);
+.metricCardContent {
+  display: grid;
+  align-content: start;
+  gap: 6px;
+  min-height: 88px;
+  height: 100%;
+  padding: 16px;
 }
 
 .metricLabel {
-  font-size: 0.8rem;
+  font-size: 0.875rem;
   font-weight: 500;
+  line-height: 1.25;
   color: var(--finansee-muted);
 }
 
 .metricValue {
-  margin-top: 8px;
-  font-size: clamp(1.25rem, 2vw, 1.5rem);
-  font-weight: 800;
-  letter-spacing: -0.03em;
-  color: var(--finansee-text);
+  font-size: 1.25rem;
+  font-weight: 700;
+  letter-spacing: -0.025em;
+  line-height: 1.25;
+  font-variant-numeric: tabular-nums;
+  word-break: break-word;
 }
 
-.metricHint {
-  margin-top: 6px;
-  font-size: 0.75rem;
-  color: var(--finansee-muted);
+.metricValue:global(.amount-positive),
+.metricValue:global(.amount-negative),
+.metricValue:global(.amount-neutral) {
+  font-weight: 700;
 }
 
 .settingsGrid {
   display: grid;
-  gap: 20px;
+  gap: 16px;
   align-items: stretch;
+}
+
+.settingsColumn {
+  display: grid;
+  gap: 16px;
+  min-width: 0;
+  align-content: start;
 }
 
 @media (min-width: 1024px) {
@@ -195,10 +275,336 @@
   }
 }
 
+.prefCard {
+  display: grid;
+  gap: 16px;
+  min-width: 0;
+  border: 1px solid var(--finansee-border);
+  border-radius: var(--finansee-radius-lg);
+  background: var(--finansee-surface);
+  padding: 18px;
+}
+
+.settingsGrid > .prefCard {
+  height: 100%;
+  grid-template-rows: auto auto minmax(0, 1fr) auto;
+}
+
+.settingsGrid > .prefCard .reserveStatus {
+  min-height: 0;
+  align-self: stretch;
+}
+
+.settingsGrid > .prefCard .idealReserveRow {
+  align-self: end;
+}
+
+.prefCardHeader {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+}
+
+.prefCardIcon {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  flex-shrink: 0;
+  border-radius: 9999px;
+  background: var(--finansee-surface-elevated);
+  color: var(--finansee-gradient-start);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--finansee-border) 85%, transparent);
+}
+
+.prefCardHeading {
+  min-width: 0;
+}
+
+.prefCardTitle {
+  margin: 0;
+  font-size: 1rem;
+  font-weight: 700;
+  color: var(--finansee-text);
+}
+
+.prefCardSubtitle {
+  margin: 4px 0 0;
+  font-size: 0.8rem;
+  line-height: 1.4;
+  color: var(--finansee-muted);
+}
+
+.dayStrip {
+  display: flex;
+  gap: 4px;
+  overflow-x: auto;
+  padding-bottom: 4px;
+  scroll-snap-type: x proximity;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: thin;
+}
+
+.dayStripItem {
+  display: grid;
+  justify-items: center;
+  gap: 6px;
+  flex: 0 0 auto;
+  min-width: 40px;
+  padding: 4px 2px;
+  border: 0;
+  background: transparent;
+  color: var(--finansee-muted);
+  cursor: pointer;
+  scroll-snap-align: center;
+}
+
+.dayStripWeekday {
+  font-size: 0.68rem;
+  font-weight: 600;
+  line-height: 1;
+  text-transform: uppercase;
+}
+
+.dayStripDay {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 9999px;
+  font-size: 0.9rem;
+  font-weight: 700;
+  color: var(--finansee-text);
+  font-variant-numeric: tabular-nums;
+  transition: background 160ms ease, color 160ms ease;
+}
+
+.dayStripItem:hover .dayStripDay {
+  background: var(--finansee-hover);
+}
+
+.dayStripItemActive .dayStripWeekday {
+  color: var(--finansee-text);
+  font-weight: 700;
+}
+
+.dayStripItemActive .dayStripDay {
+  background: var(--finansee-gradient);
+  color: #ffffff;
+}
+
+.periodFooter {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  border-radius: var(--finansee-radius-pill);
+  background: var(--finansee-surface-elevated);
+  padding: 10px 14px;
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: var(--finansee-gradient-start);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--finansee-border) 85%, transparent);
+}
+
+.periodFooter strong {
+  font-weight: 700;
+  color: var(--finansee-text);
+  font-variant-numeric: tabular-nums;
+}
+
+.reserveValueGrid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.35fr) minmax(0, 0.85fr);
+  gap: 10px;
+}
+
+.reserveValueCard {
+  display: grid;
+  gap: 8px;
+  min-width: 0;
+  align-content: start;
+  border: 1px solid var(--finansee-border);
+  border-radius: var(--finansee-radius-md);
+  background: var(--finansee-surface-elevated);
+  padding: 12px;
+}
+
+.reserveValueTop {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.reserveValueLabel {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.72rem;
+  font-weight: 600;
+  line-height: 1.3;
+  color: var(--finansee-muted);
+}
+
+.reserveValueLabel svg {
+  flex-shrink: 0;
+  color: var(--finansee-gradient-start);
+}
+
+.compactStepper {
+  display: inline-flex;
+  gap: 4px;
+}
+
+.compactStepperButton {
+  width: 28px;
+  height: 28px;
+  border-radius: 9999px;
+}
+
+.reserveValueMain {
+  display: flex;
+  align-items: baseline;
+  gap: 4px;
+  min-width: 0;
+}
+
+.reserveValueNumber {
+  font-size: clamp(1.75rem, 3.2vw, 2.15rem);
+  font-weight: 800;
+  letter-spacing: -0.04em;
+  line-height: 1;
+  color: var(--finansee-text);
+  font-variant-numeric: tabular-nums;
+}
+
+.reserveValueUnit {
+  font-size: 0.95rem;
+  font-weight: 600;
+  color: var(--finansee-muted);
+}
+
+.reserveStatus {
+  display: grid;
+  gap: 12px;
+  align-content: center;
+  border: 1px solid var(--finansee-border);
+  border-radius: var(--finansee-radius-md);
+  background: var(--finansee-surface-elevated);
+  padding: 12px 14px;
+}
+
+.reserveStatusStats {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.reserveStatusStat {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+}
+
+.reserveStatusLabel {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 0.72rem;
+  font-weight: 600;
+  color: var(--finansee-muted);
+}
+
+.reserveStatusLabel svg {
+  flex-shrink: 0;
+  color: var(--finansee-gradient-start);
+}
+
+.reserveStatusValue {
+  font-size: 0.92rem;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  color: var(--finansee-text);
+  font-variant-numeric: tabular-nums;
+}
+
+.reserveProgressTrack {
+  height: 8px;
+  overflow: hidden;
+  border-radius: var(--finansee-radius-pill);
+  background: color-mix(in srgb, var(--finansee-border) 70%, transparent);
+}
+
+.reserveProgressFill {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--finansee-gradient);
+  transition: width 180ms ease;
+}
+
+.idealReserveRow {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  border: 1px solid var(--finansee-border);
+  border-radius: var(--finansee-radius-md);
+  background: var(--finansee-surface-elevated);
+  padding: 12px 14px;
+  text-decoration: none;
+  color: inherit;
+  transition: background 160ms ease;
+}
+
+.idealReserveRow:hover {
+  background: var(--finansee-hover);
+}
+
+.idealReserveIcon {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  flex-shrink: 0;
+  border-radius: 9999px;
+  background: var(--finansee-surface);
+  color: var(--finansee-gradient-start);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--finansee-border) 85%, transparent);
+}
+
+.idealReserveText {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+  flex: 1;
+}
+
+.idealReserveLabel {
+  font-size: 0.72rem;
+  font-weight: 600;
+  color: var(--finansee-muted);
+}
+
+.idealReserveValue {
+  font-size: 1rem;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  color: var(--finansee-text);
+  font-variant-numeric: tabular-nums;
+}
+
+.idealReserveChevron {
+  flex-shrink: 0;
+  font-size: 1.25rem;
+  font-weight: 400;
+  line-height: 1;
+  color: var(--finansee-gradient-start);
+}
+
 .sectionCard {
   display: flex;
   flex-direction: column;
-  height: 100%;
   border-radius: var(--finansee-radius-lg);
   border: 1px solid var(--finansee-border);
   background: var(--finansee-surface);
@@ -208,16 +614,16 @@
 .sectionHeader {
   display: flex;
   align-items: center;
-  gap: 12px;
+  gap: 10px;
   border-bottom: 1px solid var(--finansee-border);
-  padding: 18px 20px;
+  padding: 14px 16px;
 }
 
 .sectionIcon {
   display: grid;
   place-items: center;
-  width: 36px;
-  height: 36px;
+  width: 32px;
+  height: 32px;
   border-radius: 9999px;
   background: var(--finansee-surface-elevated);
   color: var(--finansee-gradient-start);
@@ -226,7 +632,7 @@
 
 .sectionTitle {
   margin: 0;
-  font-size: 0.95rem;
+  font-size: 0.9rem;
   font-weight: 700;
   color: var(--finansee-text);
 }
@@ -242,7 +648,7 @@
   display: flex;
   flex: 1;
   flex-direction: column;
-  padding: 20px;
+  padding: 14px 16px;
 }
 
 .sectionBody > form,
