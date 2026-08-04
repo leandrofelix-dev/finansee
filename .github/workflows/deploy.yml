@@ -1,0 +1,63 @@
+name: Deploy
+
+# Roda no Orange Pi (self-hosted): GitHub-hosted não alcança IP de LAN (ex.: 192.168.0.100).
+on:
+  workflow_run:
+    workflows: [CI]
+    types: [completed]
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: deploy-production
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    name: Release → servidor
+    if: >
+      github.event_name == 'workflow_dispatch' ||
+      github.event.workflow_run.conclusion == 'success'
+    runs-on: [self-hosted, Linux, ARM64]
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v5
+        with:
+          ref: ${{ github.event_name == 'workflow_run' && github.event.workflow_run.head_sha || github.sha }}
+
+      - name: Node (nvm)
+        run: |
+          set -euo pipefail
+          export NVM_DIR="${NVM_DIR:-$HOME/.nvm}"
+          # shellcheck disable=SC1091
+          . "$NVM_DIR/nvm.sh"
+          nvm install
+          nvm use
+          echo "PATH=$NVM_BIN:$PATH" >> "$GITHUB_ENV"
+          echo "NVM_DIR=$NVM_DIR" >> "$GITHUB_ENV"
+          node -v
+          npm -v
+
+      - name: Install & build release
+        run: |
+          set -euo pipefail
+          npm ci
+          npm run release:build
+
+      - name: Apply release
+        env:
+          APP_DIR: ${{ vars.DEPLOY_APP_DIR }}
+        run: |
+          set -euo pipefail
+          APP_DIR="${APP_DIR:-$HOME/finansee}"
+          echo "==> APP_DIR=$APP_DIR"
+          mkdir -p "$APP_DIR"
+          rsync -a --delete \
+            --exclude 'ecosystem.config.cjs' \
+            --exclude '.env' \
+            --exclude '.deploy.env' \
+            .release/ "$APP_DIR/"
+          mkdir -p "$APP_DIR/scripts"
+          cp scripts/apply-release.sh "$APP_DIR/scripts/apply-release.sh"
+          chmod +x "$APP_DIR/scripts/apply-release.sh"
+          APP_DIR="$APP_DIR" bash "$APP_DIR/scripts/apply-release.sh"

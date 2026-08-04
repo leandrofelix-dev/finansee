@@ -136,6 +136,7 @@ Depois acesse http://localhost:5173 e faça login ou cadastro.
 | `npm test` | Roda testes |
 | `npm run create-admin -- email senha` | Cria usuário administrador |
 | `npm run release` | Build local + upload + apply no servidor |
+| CI → Deploy | Após CI verde na `main`, deploy no Pi (self-hosted) |
 
 Variáveis de ambiente: [docs/ENV.md](./docs/ENV.md). Deploy: [docs/DEPLOY.md](./docs/DEPLOY.md).
 
