@@ -36,7 +36,28 @@ export function parseLocalDate(value: string) {
   return new Date(year, month - 1, day);
 }
 
-/** Parses API period boundaries without turning `…T02:59Z` into the next calendar day. */
+const PERIOD_TZ = "America/Sao_Paulo";
+
+/** Calendar Y/M/D for an instant in the app's financial timezone (not the runner's local TZ). */
+function calendarPartsInPeriodTz(instant: Date) {
+  const parts = new Intl.DateTimeFormat("en-US", {
+    timeZone: PERIOD_TZ,
+    year: "numeric",
+    month: "numeric",
+    day: "numeric",
+  }).formatToParts(instant);
+
+  return {
+    year: Number(parts.find((part) => part.type === "year")?.value),
+    month: Number(parts.find((part) => part.type === "month")?.value),
+    day: Number(parts.find((part) => part.type === "day")?.value),
+  };
+}
+
+/**
+ * Parses API period boundaries without turning `…T02:59Z` (fim do dia em America/Sao_Paulo)
+ * into the next calendar day on UTC runners.
+ */
 export function parsePeriodBoundaryDate(value: string) {
   if (/^\d{4}-\d{2}-\d{2}$/.test(value)) {
     return parseLocalDate(value);
@@ -47,7 +68,12 @@ export function parsePeriodBoundaryDate(value: string) {
     return parseLocalDate(value);
   }
 
-  return new Date(instant.getFullYear(), instant.getMonth(), instant.getDate());
+  const { year, month, day } = calendarPartsInPeriodTz(instant);
+  if (!year || !month || !day) {
+    return parseLocalDate(value);
+  }
+
+  return new Date(year, month - 1, day);
 }
 
 export function toDateInputValueFromIso(value?: string | null) {
