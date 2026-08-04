@@ -48,12 +48,13 @@ nvm use
 npm install
 ```
 
-### 2. Subir o banco
+### 2. Configurar env e subir o banco
+
+Na **raiz** do repositório:
 
 ```bash
-cd api
 cp .env.example .env
-docker compose up -d
+cd api && docker compose up -d
 ```
 
 ### 3. Preparar o banco de dados
@@ -75,27 +76,20 @@ npx prisma migrate deploy
 ### 4. Iniciar a API
 
 ```bash
-cd api
-npm run dev
+npm run dev:api
 ```
 
 API em **http://localhost:3001**
-
-Ou, da raiz: `npm run dev:api`
 
 ### 5. Iniciar o frontend
 
 Em outro terminal:
 
 ```bash
-cd frontend
-cp .env.example .env
-npm run dev
+npm run dev:frontend
 ```
 
 App em **http://localhost:5173**
-
-Ou, da raiz: `npm run dev:frontend`
 
 O frontend encaminha `/api` e `/uploads` para a API automaticamente — não precisa configurar `VITE_API_URL` em dev.
 
@@ -116,11 +110,10 @@ Se usou `npm run db:setup`, já existe um usuário de teste no banco — ainda a
 
 ```bash
 nvm use && npm install
-
-cd api && cp .env.example .env && docker compose up -d && npm run db:setup
-npm run dev          # terminal 1 — API :3001
-
-cd ../frontend && cp .env.example .env && npm run dev   # terminal 2 — app :5173
+cp .env.example .env
+cd api && docker compose up -d && npm run db:setup
+npm run dev:api        # terminal 1 — API :3001
+npm run dev:frontend   # terminal 2 — app :5173
 ```
 
 Depois acesse http://localhost:5173 e faça login ou cadastro.
@@ -142,14 +135,16 @@ Depois acesse http://localhost:5173 e faça login ou cadastro.
 | `npm run build` | Build de produção (API + frontend) |
 | `npm test` | Roda testes |
 | `npm run create-admin -- email senha` | Cria usuário administrador |
+| `npm run release` | Build local + upload + apply no servidor |
 
-Variáveis de ambiente: [docs/ENV.md](./docs/ENV.md).
+Variáveis de ambiente: [docs/ENV.md](./docs/ENV.md). Deploy: [docs/DEPLOY.md](./docs/DEPLOY.md).
 
 ## Documentação técnica
 
 Para arquitetura, regras de negócio, HATEOAS e deploy em produção:
 
 - [docs/README.md](./docs/README.md) — índice geral  
+- [docs/DEPLOY.md](./docs/DEPLOY.md) — release local → servidor  
 - [api/docs/README.md](./api/docs/README.md) — domínio e API  
 - [frontend/docs/README.md](./frontend/docs/README.md) — interface e rotas  
 - [docs/TESTING.md](./docs/TESTING.md) — testes  

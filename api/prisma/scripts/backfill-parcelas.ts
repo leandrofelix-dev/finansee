@@ -1,4 +1,4 @@
-import "dotenv/config";
+import "../../src/config/load-root-env.js";
 import { prisma } from "../../src/infrastructure/prisma/client.js";
 import { buildParcelaRows } from "../../src/domain/installment/parcela-rows.js";
 import { syncParcelasForInstallment } from "../../src/domain/installment/sync-parcelas.js";

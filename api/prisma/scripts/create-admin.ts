@@ -1,4 +1,4 @@
-import "dotenv/config";
+import "../../src/config/load-root-env.js";
 import { auth } from "../../src/infrastructure/auth/auth.js";
 import { prisma } from "../../src/infrastructure/prisma/client.js";
 

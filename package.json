@@ -24,7 +24,10 @@
     "test:frontend": "npm test -w finances-frontend",
     "lint": "npm run lint -w finances-api && npm run lint -w finances-frontend",
     "db:generate": "npm run db:generate -w finances-api",
-    "create-admin": "npm run create-admin -w finances-api --"
+    "create-admin": "npm run create-admin -w finances-api --",
+    "release:build": "bash scripts/build-release.sh",
+    "release:upload": "bash scripts/upload-release.sh",
+    "release": "npm run release:build && npm run release:upload"
   },
   "devDependencies": {
     "husky": "^9.1.7"

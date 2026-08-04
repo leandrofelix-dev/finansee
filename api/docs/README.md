@@ -34,7 +34,7 @@ Migração **concluída**. API Express com auth, CRUD HATEOAS, agregados (dashbo
 
 Base: `http://localhost:3001/api/v1`
 
-PostgreSQL via Docker (`api/docker-compose.yml`) ou `DATABASE_URL` no `.env`.
+PostgreSQL via Docker (`api/docker-compose.yml`) ou `FINANSEE_DATABASE_URL` no `.env` da raiz.
 
 Ver [API-CONTRACTS.md](./API-CONTRACTS.md) e `GET /api/v1/openapi.json`.
 

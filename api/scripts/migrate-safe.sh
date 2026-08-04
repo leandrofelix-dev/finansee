@@ -2,23 +2,24 @@
 set -euo pipefail
 
 ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+MONOREPO_ROOT="$(cd "$ROOT_DIR/.." && pwd)"
 cd "$ROOT_DIR"
 
-if [[ -z "${DATABASE_URL:-}" ]]; then
-  if [[ -f .env ]]; then
+if [[ -z "${FINANSEE_DATABASE_URL:-}" ]]; then
+  if [[ -f "$MONOREPO_ROOT/.env" ]]; then
     set -a
     # shellcheck disable=SC1091
-    source .env
+    source "$MONOREPO_ROOT/.env"
     set +a
   fi
 fi
 
-if [[ -z "${DATABASE_URL:-}" ]]; then
-  echo "DATABASE_URL is required (export it or set in api/.env)" >&2
+if [[ -z "${FINANSEE_DATABASE_URL:-}" ]]; then
+  echo "FINANSEE_DATABASE_URL is required (export it or set in .env na raiz)" >&2
   exit 1
 fi
 
-# Prisma appends `?schema=public` to DATABASE_URL; libpq/pg_dump reject that query param.
+# Prisma may append `?schema=public`; libpq/pg_dump reject that query param.
 pg_dump_url() {
   python3 - "$1" <<'PY'
 import sys
@@ -33,7 +34,7 @@ print(urllib.parse.urlunparse(url._replace(query=new_query)))
 PY
 }
 
-PG_DUMP_URL="$(pg_dump_url "$DATABASE_URL")"
+PG_DUMP_URL="$(pg_dump_url "$FINANSEE_DATABASE_URL")"
 
 BACKUP_DIR="${BACKUP_DIR:-$ROOT_DIR/backups}"
 mkdir -p "$BACKUP_DIR"

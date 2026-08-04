@@ -1,76 +1,63 @@
 # Variáveis de ambiente
 
-Referência única para desenvolvimento local. Porta canônica da API: **3001**.
+Referência para desenvolvimento local. Porta canônica da API: **3001**.
 
-## API (`api/.env`)
+Em **produção** não use `.env` — configure `FINANSEE_*` no `ecosystem.config.cjs` do servidor (ver [DEPLOY.md](./DEPLOY.md)).
 
-Copie de `api/.env.example`:
+## Dev (`.env` na raiz do monorepo)
 
 ```bash
-cd api && cp .env.example .env
+cp .env.example .env
 ```
 
 | Variável | Default | Descrição |
 |----------|---------|-----------|
 | `NODE_ENV` | `development` | Ambiente Node |
-| `PORT` | `3001` | Porta HTTP da API |
-| `DATABASE_URL` | — | Connection string PostgreSQL (Prisma) |
-| `BETTER_AUTH_SECRET` | — | Segredo de sessão (trocar em produção) |
-| `BETTER_AUTH_URL` | `http://localhost:3001` | URL pública da API (deve bater com `PORT`) |
-| `BETTER_AUTH_TRUSTED_ORIGINS` | `http://localhost:5173` | Origens do frontend (vírgula) |
-| `CORS_ORIGIN` | `http://localhost:5173` | Origin permitida pelo CORS |
-| `VAPID_PUBLIC_KEY` | — | Chave pública Web Push (opcional; sem ela o push fica desligado) |
-| `VAPID_PRIVATE_KEY` | — | Chave privada Web Push |
-| `VAPID_SUBJECT` | `mailto:noreply@finansee.local` | Subject VAPID (`mailto:` ou URL HTTPS) |
-| `PUSH_SYNC_INTERVAL_MS` | `3600000` | Intervalo do job que sincroniza avisos e envia push (1h) |
+| `FINANSEE_API_PORT` | `3001` | Porta HTTP da API |
+| `FINANSEE_DATABASE_URL` | — | Connection string PostgreSQL (Prisma) |
+| `FINANSEE_BETTER_AUTH_SECRET` | — | Segredo de sessão (trocar em produção) |
+| `FINANSEE_BETTER_AUTH_URL` | `http://localhost:3001` | URL pública da API (deve bater com a porta) |
+| `FINANSEE_BETTER_AUTH_TRUSTED_ORIGINS` | `http://localhost:5173` | Origens do frontend (vírgula) |
+| `FINANSEE_CORS_ORIGIN` | `http://localhost:5173` | Origin permitida pelo CORS |
+| `FINANSEE_VAPID_PUBLIC_KEY` | — | Chave pública Web Push (opcional) |
+| `FINANSEE_VAPID_PRIVATE_KEY` | — | Chave privada Web Push |
+| `FINANSEE_VAPID_SUBJECT` | `mailto:noreply@finansee.local` | Subject VAPID |
+| `FINANSEE_PUSH_SYNC_INTERVAL_MS` | `3600000` | Intervalo do job de sync push (1h) |
+| `VITE_API_URL` | _(vazio)_ | Base da API no frontend (build-time Vite) |
 
-Validação em [`api/src/config/env.ts`](../api/src/config/env.ts).
+Validação da API em [`api/src/config/env.ts`](../api/src/config/env.ts). O Vite lê o `.env` da raiz via `envDir`.
 
 ### Web Push (PWA / iOS)
 
 1. Gere chaves: `cd api && npx web-push generate-vapid-keys --json`
-2. Preencha `VAPID_*` no `.env` da API (e reinicie)
-3. No iPhone: Safari → Compartilhar → **Adicionar à Tela de Início** → abra o ícone → sino → **Ativar notificações**
+2. Preencha `FINANSEE_VAPID_*` no `.env` da raiz e reinicie a API
+3. No iPhone: Safari → Compartilhar → **Adicionar à Tela de Início** → sino → **Ativar notificações**
 4. Produção exige **HTTPS**
-
-O job periódico (`PUSH_SYNC_INTERVAL_MS`) cria avisos e dispara push para usuários com inscrição ativa, mesmo com o app fechado.
 
 ### PostgreSQL (Docker)
 
-`docker compose` na pasta `api/` sobe Postgres na porta **5432**. Ajuste `DATABASE_URL` conforme seu host:
+`docker compose` na pasta `api/` sobe Postgres na porta **5432**:
 
 ```env
-DATABASE_URL="postgresql://postgres:postgres@localhost:5432/finances?schema=public"
+FINANSEE_DATABASE_URL="postgresql://postgres:postgres@localhost:5432/finances?schema=public"
 ```
 
-O IP `192.168.0.100` em exemplos antigos era específico de um ambiente — use `localhost` ou o host do seu Docker.
+## Frontend em produção (`serve-dist.mjs`)
 
-## Frontend (`frontend/.env`)
-
-```bash
-cd frontend && cp .env.example .env
-```
+Definidas no PM2 (não no `.env` de dev):
 
 | Variável | Default | Descrição |
 |----------|---------|-----------|
-| `VITE_API_URL` | `http://localhost:3001` | Base da API para `fetch` direto |
-
-Validação em [`frontend/src/config/env.ts`](../frontend/src/config/env.ts).
+| `FINANSEE_API_PROXY_URL` | `http://127.0.0.1:3001` | Upstream da API |
+| `FINANSEE_FRONTEND_HOST` | `0.0.0.0` | Bind do static server |
+| `FINANSEE_FRONTEND_PORT` | `5173` | Porta do static server |
 
 ## Proxy Vite (dev)
 
-Com `npm run dev` no frontend, requisições relativas a `/api` e `/uploads` são encaminhadas para `http://localhost:3001` ([`frontend/vite.config.ts`](../frontend/vite.config.ts)).
-
-Nesse modo, `auth-client` e `api-client` usam paths relativos (`/api/v1/...`) via proxy do Vite — **sem CORS**. Com `VITE_API_URL` vazio (recomendado em dev), requisições vão para o mesmo host do browser (ex.: `http://localhost:5173/api/...`).
-
-Se `VITE_API_URL=http://localhost:3001`, o browser chama a API diretamente (cross-origin). Nesse caso a **API precisa estar rodando** (`npm run dev:api`) e `CORS_ORIGIN` deve incluir a porta do Vite (5173, 5174, …). Em dev, o frontend ignora `http://localhost:3001` e usa o proxy mesmo assim.
+Com `npm run dev` no frontend, `/api` e `/uploads` vão para `http://localhost:3001`. Com `VITE_API_URL` vazio (recomendado), o browser usa same-origin + proxy.
 
 ## Checklist de alinhamento
 
-Se algo falhar (auth, CORS, 404 na API):
-
-1. `PORT` e `BETTER_AUTH_URL` na API usam a **mesma porta**
-2. `CORS_ORIGIN` e `BETTER_AUTH_TRUSTED_ORIGINS` incluem `http://localhost:5173`
-3. `VITE_API_URL` aponta para a API (`http://localhost:3001`)
-4. Proxy Vite target = mesma porta da API
-5. PostgreSQL acessível na `DATABASE_URL`
+1. `FINANSEE_API_PORT` e `FINANSEE_BETTER_AUTH_URL` usam a **mesma porta**
+2. `FINANSEE_CORS_ORIGIN` e `FINANSEE_BETTER_AUTH_TRUSTED_ORIGINS` incluem `http://localhost:5173`
+3. PostgreSQL acessível na `FINANSEE_DATABASE_URL`

@@ -154,4 +154,4 @@ Fixos com `reservaEmergencia = true` aparecem como passo prioritário no checkli
 | RN-163 | Não gerar aviso se o item já estiver pago (fixo no período financeiro, fatura `PAGA`, parcela/`PagamentoParcela` pago, dívida paga) |
 | RN-164 | Inbox: `lida` / `dispensada`; listagem padrão exclui dispensadas; badge conta não lidas ativas |
 | RN-165 | Web Push: novas notificações criadas no sync disparam push para `InscricaoPush` do usuário (VAPID); 404/410 remove inscrição |
-| RN-166 | Job periódico sincroniza usuários com inscrição push (intervalo `PUSH_SYNC_INTERVAL_MS`) para alertas com o PWA fechado |
+| RN-166 | Job periódico sincroniza usuários com inscrição push (intervalo `FINANSEE_PUSH_SYNC_INTERVAL_MS`) para alertas com o PWA fechado |

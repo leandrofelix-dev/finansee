@@ -7,20 +7,24 @@ let configured = false;
 
 export function isPushConfigured() {
   const env = getEnv();
-  return Boolean(env.VAPID_PUBLIC_KEY && env.VAPID_PRIVATE_KEY);
+  return Boolean(env.FINANSEE_VAPID_PUBLIC_KEY && env.FINANSEE_VAPID_PRIVATE_KEY);
 }
 
 export function getVapidPublicKey() {
-  return getEnv().VAPID_PUBLIC_KEY ?? null;
+  return getEnv().FINANSEE_VAPID_PUBLIC_KEY ?? null;
 }
 
 function ensureWebPush() {
   if (configured) return true;
   const env = getEnv();
-  if (!env.VAPID_PUBLIC_KEY || !env.VAPID_PRIVATE_KEY) {
+  if (!env.FINANSEE_VAPID_PUBLIC_KEY || !env.FINANSEE_VAPID_PRIVATE_KEY) {
     return false;
   }
-  webpush.setVapidDetails(env.VAPID_SUBJECT, env.VAPID_PUBLIC_KEY, env.VAPID_PRIVATE_KEY);
+  webpush.setVapidDetails(
+    env.FINANSEE_VAPID_SUBJECT,
+    env.FINANSEE_VAPID_PUBLIC_KEY,
+    env.FINANSEE_VAPID_PRIVATE_KEY
+  );
   configured = true;
   return true;
 }

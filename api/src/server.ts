@@ -1,4 +1,4 @@
-import "dotenv/config";
+import "./config/load-root-env.js";
 import { createApp, getPort } from "./app.js";
 import { getEnv } from "./config/env.js";
 import { isPushConfigured } from "./domain/push/index.js";
@@ -15,7 +15,7 @@ app.listen(port, () => {
     return;
   }
 
-  const intervalMs = getEnv().PUSH_SYNC_INTERVAL_MS;
+  const intervalMs = getEnv().FINANSEE_PUSH_SYNC_INTERVAL_MS;
   const run = () => {
     syncPushSubscribers()
       .then((result) => {

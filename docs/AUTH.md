@@ -48,13 +48,13 @@ Princípio documentado: após login, chamar `GET /api/v1/me` ([`getMe()`](../fro
 
 ## Variáveis relacionadas
 
-Ver [ENV.md](./ENV.md): `BETTER_AUTH_SECRET`, `BETTER_AUTH_URL`, `BETTER_AUTH_TRUSTED_ORIGINS`, `CORS_ORIGIN`, `VITE_API_URL`.
+Ver [ENV.md](./ENV.md): `FINANSEE_BETTER_AUTH_SECRET`, `FINANSEE_BETTER_AUTH_URL`, `FINANSEE_BETTER_AUTH_TRUSTED_ORIGINS`, `FINANSEE_CORS_ORIGIN`, `VITE_API_URL`.
 
 ## Erros comuns
 
 | Sintoma | Causa provável |
 |---------|----------------|
-| Loop de login | `BETTER_AUTH_URL` com porta errada |
-| CORS bloqueado | `CORS_ORIGIN` sem `http://localhost:5173` |
+| Loop de login | `FINANSEE_BETTER_AUTH_URL` com porta errada |
+| CORS bloqueado | `FINANSEE_CORS_ORIGIN` sem `http://localhost:5173` |
 | Cookie não enviado | `fetch` sem `credentials: "include"` |
 | 401 em `/me` | Sessão expirada ou usuário não logado |

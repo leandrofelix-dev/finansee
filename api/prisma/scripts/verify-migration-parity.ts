@@ -1,4 +1,4 @@
-import "dotenv/config";
+import "../../src/config/load-root-env.js";
 import { prisma } from "../../src/infrastructure/prisma/client.js";
 
 const TOLERANCE = 0.01;

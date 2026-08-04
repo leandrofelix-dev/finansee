@@ -1,3 +1,11 @@
 # Dependencies (workspace root + todos os pacotes)
 node_modules/
 **/node_modules/
+
+# Env local (dev) e deploy
+.env
+.deploy.env
+
+# Release local e PM2 do servidor
+.release/
+ecosystem.config.cjs

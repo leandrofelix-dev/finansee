@@ -55,5 +55,5 @@ export function createApp() {
 }
 
 export function getPort() {
-  return getEnv().PORT;
+  return getEnv().FINANSEE_API_PORT;
 }

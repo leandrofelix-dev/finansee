@@ -5,9 +5,9 @@ import { fileURLToPath } from "node:url";
 
 const frontendRoot = join(fileURLToPath(new URL(".", import.meta.url)), "..");
 const distDir = join(frontendRoot, "dist");
-const apiTarget = new URL(process.env.API_PROXY_URL ?? "http://127.0.0.1:3001");
-const host = process.env.FRONTEND_HOST ?? "0.0.0.0";
-const port = Number(process.env.PORT ?? 5173);
+const apiTarget = new URL(process.env.FINANSEE_API_PROXY_URL ?? "http://127.0.0.1:3001");
+const host = process.env.FINANSEE_FRONTEND_HOST ?? "0.0.0.0";
+const port = Number(process.env.FINANSEE_FRONTEND_PORT ?? 5173);
 
 const MIME = {
   ".css": "text/css; charset=utf-8",

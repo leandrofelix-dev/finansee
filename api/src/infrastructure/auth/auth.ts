@@ -1,18 +1,26 @@
 import { betterAuth } from "better-auth";
 import { prismaAdapter } from "better-auth/adapters/prisma";
-import { getEnv, getTrustedOrigins } from "../../config/env.js";
+import { getEnv, getTrustedOrigins, isPrivateNetworkOrigin } from "../../config/env.js";
 import { prisma } from "../prisma/client.js";
 
 const env = getEnv();
 
-/** Origens LAN/Tailscale sem listar IP a IP (better-auth aceita wildcards no host). */
+/** Wildcards no formato que o better-auth entende (origem completa). */
 const PRIVATE_ORIGIN_PATTERNS = [
   "http://localhost:*",
   "http://127.0.0.1:*",
-  "192.168.*",
-  "10.*",
-  "100.*",
+  "http://192.168.*.*:*",
+  "http://10.*.*.*:*",
+  "http://100.*.*.*:*",
 ];
+
+function resolveTrustedOrigins(requestOrigin?: string | null): string[] {
+  const configured = [...getTrustedOrigins(), ...PRIVATE_ORIGIN_PATTERNS];
+  if (requestOrigin && isPrivateNetworkOrigin(requestOrigin)) {
+    return [...new Set([...configured, requestOrigin])];
+  }
+  return configured;
+}
 
 export const auth = betterAuth({
   advanced: {
@@ -32,10 +40,13 @@ export const auth = betterAuth({
   database: prismaAdapter(prisma, {
     provider: "postgresql",
   }),
-  secret: env.BETTER_AUTH_SECRET,
-  baseURL: env.BETTER_AUTH_URL,
+  secret: env.FINANSEE_BETTER_AUTH_SECRET,
+  baseURL: env.FINANSEE_BETTER_AUTH_URL,
   basePath: "/api/v1/auth",
-  trustedOrigins: [...getTrustedOrigins(), ...PRIVATE_ORIGIN_PATTERNS],
+  trustedOrigins: async (request) => {
+    const origin = request?.headers?.get?.("origin") ?? request?.headers?.get?.("Origin");
+    return resolveTrustedOrigins(origin);
+  },
   emailAndPassword: {
     enabled: true,
   },

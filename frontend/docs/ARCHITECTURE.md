@@ -34,7 +34,7 @@ Uma page por rota. Dashboard reutiliza `FinanceDashboard` com `initialTab` por p
 | `auth-client.ts` | better-auth/react |
 | `navigation.ts` | Links e tabs do React Router |
 
-URLs resolvidas via `VITE_API_URL` (default `http://localhost:3001`).
+URLs resolvidas via `VITE_API_URL` no `.env` da raiz do monorepo (vazio em dev = proxy Vite).
 
 ### `src/hooks/`
 
