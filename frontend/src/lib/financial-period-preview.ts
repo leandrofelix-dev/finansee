@@ -58,13 +58,16 @@ export function formatPeriodLabel(period: FinancialPeriodRange) {
   return `${formatter.format(period.start)} – ${formatter.format(period.end)}`;
 }
 
-export function weekdayInitialForPeriodDay(periodStart: Date, dayOfMonth: number) {
-  const year = periodStart.getFullYear();
-  const month = periodStart.getMonth();
+export function weekdayInitialForCalendarDay(referenceDate: Date, dayOfMonth: number) {
+  const year = referenceDate.getFullYear();
+  const month = referenceDate.getMonth();
   const clamped = clampDay(year, month, dayOfMonth);
   const date = new Date(year, month, clamped);
   return new Intl.DateTimeFormat("pt-BR", { weekday: "narrow" }).format(date);
 }
+
+/** @deprecated Prefer `weekdayInitialForCalendarDay` for stable strip labels. */
+export const weekdayInitialForPeriodDay = weekdayInitialForCalendarDay;
 
 /**
  * Mirrors `computeEmergencyReserveTarget(...).targetAmount` when `essentialFixed` is already known

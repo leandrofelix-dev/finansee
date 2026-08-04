@@ -3,6 +3,7 @@ import {
   computeReserveTargetPreview,
   formatPeriodLabel,
   getFinancialPeriodRange,
+  weekdayInitialForCalendarDay,
 } from "@/lib/financial-period-preview";
 
 /**
@@ -36,5 +37,15 @@ describe("financial-period-preview (API lockstep)", () => {
     expect(computeReserveTargetPreview(2000, 6, 20)).toBe(14400);
     expect(computeReserveTargetPreview(0, 6, 20)).toBe(0);
     expect(computeReserveTargetPreview(1000, 3, 0)).toBe(3000);
+  });
+
+  it("keeps weekday initials stable for a fixed calendar month", () => {
+    const august = new Date(2026, 7, 4);
+    expect(weekdayInitialForCalendarDay(august, 1)).toBe(
+      new Intl.DateTimeFormat("pt-BR", { weekday: "narrow" }).format(new Date(2026, 7, 1))
+    );
+    expect(weekdayInitialForCalendarDay(august, 31)).toBe(
+      new Intl.DateTimeFormat("pt-BR", { weekday: "narrow" }).format(new Date(2026, 7, 31))
+    );
   });
 });

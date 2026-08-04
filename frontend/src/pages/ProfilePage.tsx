@@ -385,6 +385,7 @@ export function ProfilePage() {
         <ProfileFinancialPreferencesForm
           currentReserve={advice?.totais?.reservaEmergencia ?? 0}
           essentialFixed={advice?.totais?.metaReservaFixosEssenciais ?? 0}
+          reserveDataLoading={metricsLoading}
           leftColumnExtra={
             <section aria-labelledby="profile-appearance-title" className={styles.sectionCard}>
               <div className={styles.sectionHeader}>

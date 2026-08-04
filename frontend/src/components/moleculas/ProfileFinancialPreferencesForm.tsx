@@ -4,12 +4,13 @@ import { Link } from "react-router-dom";
 import { apiFetchJson } from "@/lib/api-client";
 import { notify } from "@/components/organismos/AppToast";
 import { Button, IconButton } from "@/components/atoms/Button";
+import { Skeleton } from "@/components/atoms/Skeleton";
 import { ProfilePreferencesSkeleton } from "@/components/moleculas/PageSkeletons";
 import {
   computeReserveTargetPreview,
   formatPeriodLabel,
   getFinancialPeriodRange,
-  weekdayInitialForPeriodDay,
+  weekdayInitialForCalendarDay,
 } from "@/lib/financial-period-preview";
 import { formatCurrency } from "@/lib/format";
 import { cn } from "@/lib/utils";
@@ -27,6 +28,7 @@ type ProfileFinancialPreferencesFormProps = {
   essentialFixed?: number | null;
   leftColumnExtra?: ReactNode;
   onSaved?: () => void;
+  reserveDataLoading?: boolean;
 };
 
 function clamp(value: number, min: number, max: number) {
@@ -79,6 +81,7 @@ export function ProfileFinancialPreferencesForm({
   essentialFixed = 0,
   leftColumnExtra,
   onSaved,
+  reserveDataLoading = false,
 }: ProfileFinancialPreferencesFormProps) {
   const [startDay, setStartDay] = useState(1);
   const [targetMonths, setTargetMonths] = useState(3);
@@ -87,6 +90,7 @@ export function ProfileFinancialPreferencesForm({
   const [saving, setSaving] = useState(false);
   const dayStripRef = useRef<HTMLDivElement>(null);
   const selectedDayRef = useRef<HTMLButtonElement>(null);
+  const weekdayReference = useMemo(() => new Date(), []);
 
   const previewPeriod = useMemo(() => getFinancialPeriodRange(startDay), [startDay]);
   const previewLabel = useMemo(() => formatPeriodLabel(previewPeriod), [previewPeriod]);
@@ -99,6 +103,7 @@ export function ProfileFinancialPreferencesForm({
   const reserveProgress =
     idealReserve > 0 ? Math.min(1, reserveCurrent / idealReserve) : reserveCurrent > 0 ? 1 : 0;
   const reserveProgressPercent = Math.round(reserveProgress * 100);
+  const showReserveStats = !reserveDataLoading;
 
   const dayOptions = useMemo(
     () =>
@@ -106,10 +111,10 @@ export function ProfileFinancialPreferencesForm({
         const day = index + 1;
         return {
           day,
-          weekday: weekdayInitialForPeriodDay(previewPeriod.start, day),
+          weekday: weekdayInitialForCalendarDay(weekdayReference, day),
         };
       }),
-    [previewPeriod.start]
+    [weekdayReference]
   );
 
   const loadPreferences = useCallback(async () => {
@@ -290,38 +295,55 @@ export function ProfileFinancialPreferencesForm({
                   <Wallet aria-hidden size={13} />
                   Saldo atual
                 </span>
-                <strong className={styles.reserveStatusValue}>
-                  {formatCurrency(reserveCurrent)}
-                </strong>
+                {showReserveStats ? (
+                  <strong className={styles.reserveStatusValue}>
+                    {formatCurrency(reserveCurrent)}
+                  </strong>
+                ) : (
+                  <Skeleton className="h-5 w-24" />
+                )}
               </div>
               <div className={styles.reserveStatusStat}>
                 <span className={styles.reserveStatusLabel}>
                   <Target aria-hidden size={13} />
                   Restante
                 </span>
-                <strong className={styles.reserveStatusValue}>
-                  {formatCurrency(reserveRemaining)}
-                </strong>
+                {showReserveStats ? (
+                  <strong className={styles.reserveStatusValue}>
+                    {formatCurrency(reserveRemaining)}
+                  </strong>
+                ) : (
+                  <Skeleton className="h-5 w-24" />
+                )}
               </div>
               <div className={styles.reserveStatusStat}>
                 <span className={styles.reserveStatusLabel}>
                   <TrendingUp aria-hidden size={13} />
                   Progresso
                 </span>
-                <strong className={styles.reserveStatusValue}>{reserveProgressPercent}%</strong>
+                {showReserveStats ? (
+                  <strong className={styles.reserveStatusValue}>{reserveProgressPercent}%</strong>
+                ) : (
+                  <Skeleton className="h-5 w-12" />
+                )}
               </div>
             </div>
             <div
-              aria-label={`Progresso da reserva: ${reserveProgressPercent}%`}
+              aria-busy={!showReserveStats}
+              aria-label={
+                showReserveStats
+                  ? `Progresso da reserva: ${reserveProgressPercent}%`
+                  : "Carregando progresso da reserva"
+              }
               aria-valuemax={100}
               aria-valuemin={0}
-              aria-valuenow={reserveProgressPercent}
+              aria-valuenow={showReserveStats ? reserveProgressPercent : 0}
               className={styles.reserveProgressTrack}
               role="progressbar"
             >
               <span
                 className={styles.reserveProgressFill}
-                style={{ width: `${reserveProgressPercent}%` }}
+                style={{ width: showReserveStats ? `${reserveProgressPercent}%` : "0%" }}
               />
             </div>
           </div>
@@ -332,7 +354,11 @@ export function ProfileFinancialPreferencesForm({
             </span>
             <span className={styles.idealReserveText}>
               <span className={styles.idealReserveLabel}>Meta de reserva</span>
-              <strong className={styles.idealReserveValue}>{formatCurrency(idealReserve)}</strong>
+              {showReserveStats ? (
+                <strong className={styles.idealReserveValue}>{formatCurrency(idealReserve)}</strong>
+              ) : (
+                <Skeleton className="h-5 w-28" />
+              )}
             </span>
             <span aria-hidden className={styles.idealReserveChevron}>
               ›
