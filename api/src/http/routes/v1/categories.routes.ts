@@ -22,13 +22,29 @@ categoriesRouter.get(
         ...(q ? { nome: textContains(q) } : {}),
       },
       orderBy: { nome: "asc" },
+      include: {
+        _count: {
+          select: {
+            movimentacoes: true,
+            despesasFixas: true,
+            comprasParceladas: true,
+            dividas: true,
+          },
+        },
+      },
     });
+    const payload = categories.map(({ _count, ...category }) => ({
+      ...category,
+      usoCount:
+        _count.movimentacoes +
+        _count.despesasFixas +
+        _count.comprasParceladas +
+        _count.dividas,
+    }));
     res.json(
-      collectionResponse(
-        serialize(categories),
-        categoryLinks(),
-        { count: categories.length }
-      )
+      collectionResponse(serialize(payload), categoryLinks(), {
+        count: payload.length,
+      })
     );
   })
 );

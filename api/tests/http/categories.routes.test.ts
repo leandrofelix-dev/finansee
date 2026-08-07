@@ -41,13 +41,38 @@ beforeEach(() => {
 });
 
 describe("categories routes", () => {
-  it("GET / lists categories", async () => {
-    prismaMock.categoria.findMany.mockResolvedValue([categoryRecord]);
+  it("GET / lists categories with usage counts", async () => {
+    prismaMock.categoria.findMany.mockResolvedValue([
+      {
+        ...categoryRecord,
+        _count: {
+          movimentacoes: 4,
+          despesasFixas: 1,
+          comprasParceladas: 2,
+          dividas: 0,
+        },
+      },
+    ]);
 
     const response = await request(app).get("/api/v1/categories");
 
     expect(response.status).toBe(200);
     expect(response.body.data[0].nome).toBe("Alimentação");
+    expect(response.body.data[0].usoCount).toBe(7);
+    expect(prismaMock.categoria.findMany).toHaveBeenCalledWith(
+      expect.objectContaining({
+        include: {
+          _count: {
+            select: {
+              movimentacoes: true,
+              despesasFixas: true,
+              comprasParceladas: true,
+              dividas: true,
+            },
+          },
+        },
+      })
+    );
   });
 
   it("POST / creates category", async () => {
