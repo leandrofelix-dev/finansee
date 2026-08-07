@@ -18,7 +18,21 @@ type CategoryOption = {
   nome: string;
   cor: string;
   icone: string;
+  usoCount?: number;
 };
+
+const MOST_USED_CATEGORIES_LIMIT = 6;
+
+function pickMostUsedCategories(categories: CategoryOption[]) {
+  return [...categories]
+    .filter((category) => (category.usoCount ?? 0) > 0)
+    .sort((left, right) => {
+      const byUsage = (right.usoCount ?? 0) - (left.usoCount ?? 0);
+      if (byUsage !== 0) return byUsage;
+      return left.nome.localeCompare(right.nome, "pt-BR", { sensitivity: "base" });
+    })
+    .slice(0, MOST_USED_CATEGORIES_LIMIT);
+}
 
 export function CategoryMultiSelect({
   categories,
@@ -45,6 +59,18 @@ export function CategoryMultiSelect({
         .sort((left, right) => left.nome.localeCompare(right.nome, "pt-BR", { sensitivity: "base" })),
     [categories, selectedIds]
   );
+  const mostUsedCategories = useMemo(
+    () => pickMostUsedCategories(availableCategories),
+    [availableCategories]
+  );
+  const mostUsedIds = useMemo(
+    () => new Set(mostUsedCategories.map((category) => category.id)),
+    [mostUsedCategories]
+  );
+  const remainingCategories = useMemo(
+    () => availableCategories.filter((category) => !mostUsedIds.has(category.id)),
+    [availableCategories, mostUsedIds]
+  );
 
   function addCategory(id: string) {
     onChange(joinCategoryIds([...selectedIds, id]));
@@ -54,6 +80,86 @@ export function CategoryMultiSelect({
     event.preventDefault();
     event.stopPropagation();
     onChange(joinCategoryIds(selectedIds.filter((current) => current !== id)));
+  }
+
+  function renderCategoryRows(items: CategoryOption[], mobile: boolean) {
+    return items.map((category) => {
+      const Icon = getCategoryIcon(category.icone);
+
+      if (mobile) {
+        return (
+          <MobileOptionRow key={category.id} onClick={() => addCategory(category.id)}>
+            <span
+              className="inline-flex size-8 shrink-0 items-center justify-center rounded-full text-white"
+              style={{ backgroundImage: resolveColorGradient(category.cor) }}
+            >
+              <Icon size={14} />
+            </span>
+            <span>{category.nome}</span>
+          </MobileOptionRow>
+        );
+      }
+
+      return (
+        <button
+          className={dropdownMenuItemClassName}
+          key={category.id}
+          onClick={() => addCategory(category.id)}
+          type="button"
+        >
+          <Icon
+            className="shrink-0"
+            size={14}
+            style={{ color: category.cor ?? "var(--finansee-gradient-start)" }}
+          />
+          <span>{category.nome}</span>
+        </button>
+      );
+    });
+  }
+
+  function renderCategoryList(mobile: boolean) {
+    if (availableCategories.length === 0) {
+      return mobile ? (
+        <p className="flex items-center gap-2 px-1 py-3 text-sm text-muted-foreground">
+          <Tags size={16} />
+          Todas as categorias selecionadas
+        </p>
+      ) : (
+        <p className="px-3.5 py-2 text-xs text-muted-foreground">Todas as categorias selecionadas</p>
+      );
+    }
+
+    if (mostUsedCategories.length === 0) {
+      return renderCategoryRows(availableCategories, mobile);
+    }
+
+    return (
+      <>
+        <p
+          className={cn(
+            "text-xs font-semibold tracking-wide text-muted-foreground uppercase",
+            mobile ? "px-1 pt-1" : "px-3.5 pt-1.5"
+          )}
+        >
+          Mais usadas
+        </p>
+        {renderCategoryRows(mostUsedCategories, mobile)}
+        {remainingCategories.length > 0 ? (
+          <>
+            <p
+              className={cn(
+                "text-xs font-semibold tracking-wide text-muted-foreground uppercase",
+                mobile ? "px-1 pt-2" : "px-3.5 pt-2"
+              )}
+            >
+              Todas
+            </p>
+            {renderCategoryRows(remainingCategories, mobile)}
+          </>
+        ) : null}
+      </>
+    );
   }
 
   const trigger = (
@@ -122,30 +228,7 @@ export function CategoryMultiSelect({
           sheetDrag={sheetDrag}
           title="Categorias"
         >
-          <div className="grid gap-2">
-            {availableCategories.length > 0 ? (
-              availableCategories.map((category) => {
-                const Icon = getCategoryIcon(category.icone);
-
-                return (
-                  <MobileOptionRow key={category.id} onClick={() => addCategory(category.id)}>
-                    <span
-                      className="inline-flex size-8 shrink-0 items-center justify-center rounded-full text-white"
-                      style={{ backgroundImage: resolveColorGradient(category.cor) }}
-                    >
-                      <Icon size={14} />
-                    </span>
-                    <span>{category.nome}</span>
-                  </MobileOptionRow>
-                );
-              })
-            ) : (
-              <p className="flex items-center gap-2 px-1 py-3 text-sm text-muted-foreground">
-                <Tags size={16} />
-                Todas as categorias selecionadas
-              </p>
-            )}
-          </div>
+          <div className="grid gap-2">{renderCategoryList(true)}</div>
         </MobileOptionSheet>
       </>
     );
@@ -161,29 +244,7 @@ export function CategoryMultiSelect({
         className={cn("max-h-80 w-(--anchor-width) min-w-[245px]", dropdownMenuPanelClassName)}
         sideOffset={4}
       >
-        {availableCategories.length > 0 ? (
-          availableCategories.map((category) => {
-            const Icon = getCategoryIcon(category.icone);
-
-            return (
-              <button
-                className={dropdownMenuItemClassName}
-                key={category.id}
-                onClick={() => addCategory(category.id)}
-                type="button"
-              >
-                <Icon
-                  className="shrink-0"
-                  size={14}
-                  style={{ color: category.cor ?? "var(--finansee-gradient-start)" }}
-                />
-                <span>{category.nome}</span>
-              </button>
-            );
-          })
-        ) : (
-          <p className="px-3.5 py-2 text-xs text-muted-foreground">Todas as categorias selecionadas</p>
-        )}
+        {renderCategoryList(false)}
       </PopoverContent>
     </Popover>
   );

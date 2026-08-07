@@ -16,6 +16,8 @@ export type Categoria = {
     cor: string;
     icone: string;
     limiteMaximo?: number | null;
+    /** Total de vínculos (movimentações, fixas, parceladas, dívidas). */
+    usoCount?: number;
     usuarioId: string;
     criadoEm: string;
     atualizadoEm: string;

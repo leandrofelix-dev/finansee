@@ -6,7 +6,10 @@ import { Input } from "@/components/atoms/input";
 import {
   Select,
   SelectContent,
+  SelectGroup,
   SelectItem,
+  SelectLabel,
+  SelectSeparator,
   SelectTrigger,
   SelectValue,
 } from "@/components/atoms/select";
@@ -18,6 +21,8 @@ import { useIsMobile } from "@/hooks/useIsMobile";
 import { useMobileOptionSheet } from "@/hooks/useMobileOptionSheet";
 import { cn } from "@/lib/utils";
 import type { Cartao, Categoria } from "@/types/domain";
+
+const MOST_USED_CATEGORIES_LIMIT = 6;
 
 function CardOptionLabel({ color, name }: { color: string; name: string }) {
   return (
@@ -90,6 +95,21 @@ function sortCategories(categories: Categoria[]) {
   );
 }
 
+function categoryUsageCount(category: Categoria) {
+  return Math.max(0, category.usoCount ?? 0);
+}
+
+function pickMostUsedCategories(categories: Categoria[], limit = MOST_USED_CATEGORIES_LIMIT) {
+  return [...categories]
+    .filter((category) => categoryUsageCount(category) > 0)
+    .sort((left, right) => {
+      const byUsage = categoryUsageCount(right) - categoryUsageCount(left);
+      if (byUsage !== 0) return byUsage;
+      return left.nome.localeCompare(right.nome, "pt-BR", { sensitivity: "base" });
+    })
+    .slice(0, limit);
+}
+
 function groupCategoriesByLetter(categories: Categoria[]) {
   const groups = new Map<string, Categoria[]>();
   for (const category of categories) {
@@ -138,6 +158,21 @@ export function CategorySelect({
       category.nome.toLocaleLowerCase("pt-BR").includes(normalized)
     );
   }, [query, sortedCategories]);
+
+  const mostUsedCategories = useMemo(
+    () => pickMostUsedCategories(filteredCategories),
+    [filteredCategories]
+  );
+
+  const mostUsedIds = useMemo(
+    () => new Set(mostUsedCategories.map((category) => category.id)),
+    [mostUsedCategories]
+  );
+
+  const remainingSortedCategories = useMemo(
+    () => sortedCategories.filter((category) => !mostUsedIds.has(category.id)),
+    [mostUsedIds, sortedCategories]
+  );
 
   const groupedCategories = useMemo(
     () => groupCategoriesByLetter(filteredCategories),
@@ -246,6 +281,24 @@ export function CategorySelect({
             </p>
           ) : (
             <div className="grid gap-4">
+              {mostUsedCategories.length > 0 ? (
+                <section className="grid gap-2">
+                  <h3 className="px-1 text-xs font-semibold tracking-wide text-muted-foreground uppercase">
+                    Mais usadas
+                  </h3>
+                  <div className="grid grid-cols-3 gap-2 sm:grid-cols-4">
+                    {mostUsedCategories.map((category) => (
+                      <CategoryGridTile
+                        category={category}
+                        key={`most-used-${category.id}`}
+                        onSelect={() => selectCategory(category.id)}
+                        selected={selectedValue === category.id}
+                      />
+                    ))}
+                  </div>
+                </section>
+              ) : null}
+
               {groupedCategories.map(([letter, items]) => (
                 <section key={letter} className="grid gap-2">
                   <h3 className="px-1 text-xs font-semibold tracking-wide text-muted-foreground uppercase">
@@ -285,11 +338,37 @@ export function CategorySelect({
         </SelectTrigger>
         <SelectContent>
           <SelectItem value="">{emptyLabel}</SelectItem>
-          {sortedCategories.map((category) => (
-            <SelectItem key={category.id} value={category.id}>
-              <CategoryOptionLabel category={category} />
-            </SelectItem>
-          ))}
+          {mostUsedCategories.length > 0 ? (
+            <>
+              <SelectGroup>
+                <SelectLabel>Mais usadas</SelectLabel>
+                {mostUsedCategories.map((category) => (
+                  <SelectItem key={`most-used-${category.id}`} value={category.id}>
+                    <CategoryOptionLabel category={category} />
+                  </SelectItem>
+                ))}
+              </SelectGroup>
+              {remainingSortedCategories.length > 0 ? (
+                <>
+                  <SelectSeparator />
+                  <SelectGroup>
+                    <SelectLabel>Todas</SelectLabel>
+                    {remainingSortedCategories.map((category) => (
+                      <SelectItem key={category.id} value={category.id}>
+                        <CategoryOptionLabel category={category} />
+                      </SelectItem>
+                    ))}
+                  </SelectGroup>
+                </>
+              ) : null}
+            </>
+          ) : (
+            sortedCategories.map((category) => (
+              <SelectItem key={category.id} value={category.id}>
+                <CategoryOptionLabel category={category} />
+              </SelectItem>
+            ))
+          )}
         </SelectContent>
       </Select>
     </>
