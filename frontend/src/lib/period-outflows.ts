@@ -19,6 +19,9 @@ export type PeriodOutflowReceipt = {
   paid: boolean;
   resourceId: string;
   href: string;
+  categoriaId?: string | null;
+  categoriaNome?: string | null;
+  categoriaCor?: string | null;
 };
 
 export const PERIOD_OUTFLOW_KIND_LABEL: Record<PeriodOutflowKind, string> = {
@@ -340,6 +343,9 @@ function cashInstallmentReceipts(
       paid: Boolean(parcel?.pago),
       resourceId: installment.id,
       href: hrefForOutflowKind("parcela"),
+      categoriaId: installment.categoriaId ?? installment.categoria?.id ?? null,
+      categoriaNome: installment.categoria?.nome ?? null,
+      categoriaCor: installment.categoria?.cor ?? null,
     });
   }
 
@@ -371,6 +377,9 @@ export function buildPeriodOutflowReceipts(
         paid,
         resourceId: expense.id,
         href: hrefForOutflowKind("fixo"),
+        categoriaId: expense.categoriaId ?? expense.categoria?.id ?? null,
+        categoriaNome: expense.categoria?.nome ?? null,
+        categoriaCor: expense.categoria?.cor ?? null,
       });
     }
   }
@@ -390,6 +399,9 @@ export function buildPeriodOutflowReceipts(
       paid: Boolean(debt.pago),
       resourceId: debt.id,
       href: hrefForOutflowKind("divida"),
+      categoriaId: debt.categoriaId ?? debt.categoria?.id ?? null,
+      categoriaNome: debt.categoria?.nome ?? null,
+      categoriaCor: debt.categoria?.cor ?? null,
     });
   }
 
@@ -408,6 +420,9 @@ export function buildPeriodOutflowReceipts(
       paid: invoice.status === "PAGA",
       resourceId: invoice.id,
       href: hrefForOutflowKind("fatura", invoice),
+      categoriaId: null,
+      categoriaNome: "Faturas",
+      categoriaCor: invoice.cartao.cor || "#6366f1",
     });
   }
 
@@ -433,6 +448,9 @@ export function buildPeriodOutflowReceipts(
       paid: true,
       resourceId: transaction.id,
       href: hrefForOutflowKind("avulso"),
+      categoriaId: transaction.categoriaId ?? transaction.categoria?.id ?? null,
+      categoriaNome: transaction.categoria?.nome ?? null,
+      categoriaCor: transaction.categoria?.cor ?? null,
     });
   }
 
