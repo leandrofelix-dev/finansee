@@ -1,4 +1,4 @@
-import { cleanup, render } from "@testing-library/react";
+import { cleanup, fireEvent, render } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
 
 import {
@@ -332,6 +332,64 @@ describe("CRUD form components", () => {
         valorRealManual: "true",
       });
       expect(capture.payload.valorEsperado).toBeUndefined();
+    });
+
+    it("marks amount as manual when edited from projected value", () => {
+      const capture = createSubmitCapture();
+      const { container } = render(
+        <InvoiceForm
+          cards={[sampleCard]}
+          editing={{
+            id: IDS.invoice,
+            cartaoId: IDS.card,
+            mes: 6,
+            ano: 2026,
+            valorReal: 1400,
+            valorEsperado: 1400,
+            valorRealManual: false,
+            status: "ABERTA",
+          }}
+          onCancel={() => {}}
+          onSubmit={capture.onSubmit}
+        />
+      );
+
+      fillFormField(container, "valorReal", "1550");
+      submitRenderedForm(container);
+
+      expect(capture.payload).toMatchObject({
+        valorReal: "1550",
+        valorRealManual: "true",
+      });
+    });
+
+    it("reverts to projected expenses and clears manual override", () => {
+      const capture = createSubmitCapture();
+      const { container, getByRole } = render(
+        <InvoiceForm
+          cards={[sampleCard]}
+          editing={{
+            id: IDS.invoice,
+            cartaoId: IDS.card,
+            mes: 6,
+            ano: 2026,
+            valorReal: 1650,
+            valorEsperado: 1400,
+            valorRealManual: true,
+            status: "ABERTA",
+          }}
+          onCancel={() => {}}
+          onSubmit={capture.onSubmit}
+        />
+      );
+
+      fireEvent.click(getByRole("button", { name: /reverter para gastos previstos/i }));
+      submitRenderedForm(container);
+
+      expect(capture.payload).toMatchObject({
+        valorReal: "1400",
+        valorRealManual: "false",
+      });
     });
   });
 

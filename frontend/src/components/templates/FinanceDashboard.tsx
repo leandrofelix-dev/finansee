@@ -221,6 +221,7 @@ export function FinanceDashboard({ initialTab = "overview" }: { initialTab?: Tab
     return new Date(today.getFullYear(), today.getMonth(), 1);
   });
   const [highlightedInvoiceId, setHighlightedInvoiceId] = useState<string | null>(null);
+  const [recalculatingInvoices, setRecalculatingInvoices] = useState(false);
   const [periodOffset, setPeriodOffset] = useState(0);
   const [patrimonyView, setPatrimonyView] = useState<PatrimonyView>("reserve");
   const [anchorPeriodStart, setAnchorPeriodStart] = useState<string | null>(null);
@@ -993,7 +994,10 @@ export function FinanceDashboard({ initialTab = "overview" }: { initialTab?: Tab
         {activeTab === "overview" ? (
           <DashboardOverviewSkeleton />
         ) : (
-          <CrudPageSkeleton withPeriodNavigator={activeTab === "incomes"} />
+          <CrudPageSkeleton
+            variant={activeTab === "invoices" ? "invoice-grid" : "table"}
+            withPeriodNavigator={activeTab === "incomes"}
+          />
         )}
       </div>
     );
@@ -1411,6 +1415,7 @@ export function FinanceDashboard({ initialTab = "overview" }: { initialTab?: Tab
       {activeTab === "invoices" ? (
         <CrudPanel
           canCreate={canCreateResource("invoices")}
+          description={null}
           extraFilters={
             <>
               <Field label="Cartão">
@@ -1437,42 +1442,39 @@ export function FinanceDashboard({ initialTab = "overview" }: { initialTab?: Tab
           onQueryChange={(query) => updateDraftFilters("invoices", { q: query })}
           pagination={toCrudPagination(invoicesPagination)}
           query={invoicesFilter.q}
-          title="Faturas (cartões)"
+          title="Faturas"
         >
-          <div className="mb-3 flex justify-end">
-            <Button
-              onClick={async () => {
-                const toastId = "recalculate-invoices";
-                notify({ id: toastId, title: "Recalculando faturas...", type: "loading" });
-                try {
-                  await apiFetchJson("/api/v1/invoices/recalculate", { method: "POST" });
-                  notify({ id: toastId, title: "Valores esperados atualizados.", type: "success" });
-                  await reloadAfterMutation();
-                } catch (error) {
-                  notify({
-                    id: toastId,
-                    title: error instanceof Error ? error.message : "Erro ao recalcular",
-                    type: "error",
-                  });
-                }
-              }}
-              type="button"
-              variant="secondary"
-            >
-              Recalcular esperado
-            </Button>
-          </div>
           <InvoiceTimeline
-            allInvoices={timelineInvoices}
+            allInvoices={data.invoices}
             collectionLinks={collectionLinks.invoices}
             highlightedInvoiceId={highlightedInvoiceId}
             invoices={invoicesPagination.pageItems}
+            monthInvoiceCount={timelineInvoices.length}
             monthLabel={monthFormatter.format(invoiceMonth)}
             onDelete={(id) => remove("invoices", id)}
             onEdit={(item) => edit("invoices", asRecord(item))}
             onPaymentChange={setInvoicePaymentStatus}
             onNextMonth={() => shiftInvoiceMonth(1)}
             onPreviousMonth={() => shiftInvoiceMonth(-1)}
+            onRecalculate={async () => {
+              const toastId = "recalculate-invoices";
+              setRecalculatingInvoices(true);
+              notify({ id: toastId, title: "Recalculando faturas...", type: "loading" });
+              try {
+                await apiFetchJson("/api/v1/invoices/recalculate", { method: "POST" });
+                notify({ id: toastId, title: "Valores esperados atualizados.", type: "success" });
+                await reloadAfterMutation();
+              } catch (error) {
+                notify({
+                  id: toastId,
+                  title: error instanceof Error ? error.message : "Erro ao recalcular",
+                  type: "error",
+                });
+              } finally {
+                setRecalculatingInvoices(false);
+              }
+            }}
+            recalculating={recalculatingInvoices}
             totalAmount={timelineInvoices.reduce(
               (sum, invoice) => sum + (invoice.valorRealManual ? invoice.valorReal : invoice.valorEsperado ?? invoice.valorReal),
               0

@@ -84,9 +84,9 @@ Tipos compartilhados da API: [`../../packages/shared-types/src/api-schemas.ts`](
 | `usuarioId` | UUID | Dono do registro |
 | `mes` | int | Mês (1–12) |
 | `ano` | int | Ano |
-| `valorReal` | float | Valor informado pelo usuário |
-| `valorEsperado` | float? | Soma calculada das parcelas do cartão |
-| `valorRealManual` | boolean | `valorReal` foi editado manualmente |
+| `valorReal` | float | Valor da fatura (editável; prevalece quando manual) |
+| `valorEsperado` | float? | Gastos previstos — soma das parcelas do cartão |
+| `valorRealManual` | boolean | `true` quando o valor foi editado manualmente |
 | `valorEsperadoAtualizadoEm` | DateTime? | Último recálculo de `valorEsperado` |
 | `status` | StatusFatura | `ABERTA` \| `FECHADA` \| `PAGA` |
 | `criadoEm` | DateTime | Criação |

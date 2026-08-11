@@ -84,7 +84,7 @@ Documento **fonte da verdade** para LLMs. Cada regra tem ID único. Implementaç
 | RN-120 | Período financeiro: intervalo `[startDay do mês M, startDay−1 do mês M+1)` conforme `Usuario.financialPeriodStartDay` (padrão 1) |
 | RN-121 | Dias inválidos no período (ex.: 31 em fevereiro) usam `clampDay` — mesma regra de RN-005 |
 | RN-122 | `valorEsperado` da fatura = soma de `valorParcela` de parcelamentos `CARTAO` cuja cobrança cai no ciclo de faturamento `(mes, ano)` conforme `cartao.diaFechamento` |
-| RN-123 | `valorReal` informado pelo usuário prevalece na projeção quando `valorRealManual = true`; recalcular só atualiza `valorEsperado` nesse caso |
+| RN-123 | Valor da fatura é sempre editável; se editado manualmente (`valorRealManual = true`), `valorReal` prevalece na projeção. Reverter para gastos previstos limpa o override e volta a usar `valorEsperado`. Recalcular só atualiza `valorEsperado` quando há override manual |
 | RN-124 | Gastos avulsos = `Movimentacao` com `compraParceladaId IS NULL`; listagem via `GET /transactions?miscOnly=true` |
 | RN-125 | Disponível avulsos = renda do período − fixos comprometidos − faturas (real ou esperado) − gastos avulsos já registrados; meta diária = restante ÷ dias restantes do período |
 
