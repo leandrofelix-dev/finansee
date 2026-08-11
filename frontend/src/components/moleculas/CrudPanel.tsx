@@ -1,4 +1,5 @@
-import type { ReactNode } from "react";
+import { type ReactNode } from "react";
+import { createPortal } from "react-dom";
 import { Filter, FilterX, Plus } from "lucide-react";
 
 import { Card } from "@/components/atoms/card";
@@ -42,12 +43,41 @@ export function CrudPanel({
   title: string;
   canCreate?: boolean;
 }) {
+  const createFab =
+    canCreate && typeof document !== "undefined"
+      ? createPortal(
+          <Button
+            aria-label="Cadastrar"
+            className={cn(
+              // Portal to body: fixed FABs inside .app-content are clipped by overflow
+              // and sit under the bottom dock on mobile.
+              "fixed z-[60] size-14 shadow-lg md:hidden",
+              "right-4 bottom-[calc(var(--bottom-dock-height)+0.35rem)]"
+            )}
+            onClick={onCreate}
+            size="icon"
+            type="button"
+          >
+            <Plus className="size-[1.375rem]" />
+          </Button>,
+          document.body
+        )
+      : null;
+
   return (
     <>
       <Card className="gap-0 overflow-hidden rounded-[8px] border border-border bg-card p-0 ring-0 shadow-none">
-        <div className="border-b border-border px-4 py-4 sm:px-5">
-          <h2 className="m-0 text-base font-bold text-foreground">{title}</h2>
-          {description ? <span className="text-sm text-muted-foreground">{description}</span> : null}
+        <div className="flex items-center justify-between gap-3 border-b border-border px-4 py-4 sm:px-5">
+          <div className="min-w-0">
+            <h2 className="m-0 text-base font-bold text-foreground">{title}</h2>
+            {description ? <span className="text-sm text-muted-foreground">{description}</span> : null}
+          </div>
+          {canCreate ? (
+            <Button className="hidden shrink-0 md:inline-flex" onClick={onCreate} type="button">
+              <Plus size={16} />
+              Cadastrar
+            </Button>
+          ) : null}
         </div>
 
         <form
@@ -102,22 +132,7 @@ export function CrudPanel({
         </div>
       </Card>
 
-      {canCreate ? (
-        <Button
-          aria-label="Cadastrar"
-          className={cn(
-            "fixed z-40 size-14 shadow-lg",
-            "right-4 bottom-[calc(1.25rem+env(safe-area-inset-bottom,0px))]",
-            "max-md:bottom-[calc(var(--bottom-dock-height)+0.35rem)]",
-            "md:right-6 md:bottom-6"
-          )}
-          onClick={onCreate}
-          size="icon"
-          type="button"
-        >
-          <Plus className="size-[1.375rem]" />
-        </Button>
-      ) : null}
+      {createFab}
     </>
   );
 }

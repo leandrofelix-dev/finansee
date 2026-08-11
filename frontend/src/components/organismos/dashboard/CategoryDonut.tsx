@@ -19,6 +19,7 @@ type CategorySlice = {
 
 type CategoryDonutProps = {
   categories: CategorySlice[];
+  emptyMessage?: string;
 };
 
 function donutGradientId(index: number) {
@@ -51,11 +52,14 @@ function CategoryDonutTooltip({
   );
 }
 
-export function CategoryDonut({ categories }: CategoryDonutProps) {
+export function CategoryDonut({
+  categories,
+  emptyMessage = "Sem gastos por categoria neste mês.",
+}: CategoryDonutProps) {
   const slices = categories.filter((category) => category.gasto > 0);
 
   if (!slices.length) {
-    return <div className={styles.empty}>Sem gastos por categoria neste mês.</div>;
+    return <div className={styles.empty}>{emptyMessage}</div>;
   }
 
   const total = slices.reduce((sum, slice) => sum + slice.gasto, 0);

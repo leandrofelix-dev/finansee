@@ -1069,6 +1069,11 @@ export function FinanceDashboard({ initialTab = "overview" }: { initialTab?: Tab
       {activeTab === "overview" ? (
         <OverviewTab
           advice={data.advice}
+          categories={data.categories}
+          debts={data.debts}
+          fixedExpenses={data.fixedExpenses}
+          installments={data.installments}
+          invoices={data.invoices}
           onEdit={(resource, item) => edit(resource, asRecord(item))}
           onPatrimonyViewChange={setPatrimonyView}
           patrimonyView={patrimonyView}
