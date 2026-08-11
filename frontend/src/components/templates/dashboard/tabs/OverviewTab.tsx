@@ -8,6 +8,7 @@ import {
 import { Button } from "@/components/atoms/Button";
 import { CashflowChart } from "@/components/organismos/dashboard/CashflowChart";
 import { ExpenseCategoryPieCard } from "@/components/organismos/dashboard/ExpenseCategoryPieCard";
+import { InvoiceEvolutionCard } from "@/components/organismos/dashboard/InvoiceEvolutionCard";
 import { RecentTransactionsTable } from "@/components/organismos/dashboard/RecentTransactionsTable";
 import { InvestmentsCompositionChart } from "@/components/organismos/dashboard/InvestmentsCompositionChart";
 import { ReserveEvolutionChart } from "@/components/organismos/dashboard/ReserveEvolutionChart";
@@ -20,6 +21,7 @@ import { PATRIMONY_VIEWS } from "@/lib/patrimony-views";
 import { useSortedPagination } from "@/lib/table-sort";
 import type {
   Advice,
+  Cartao,
   Categoria,
   CompraParcelada,
   DashboardTab as Tab,
@@ -34,6 +36,7 @@ import styles from "@/components/templates/FinanceDashboard.module.css";
 
 export function OverviewTab({
   advice,
+  cards,
   categories,
   debts,
   fixedExpenses,
@@ -45,6 +48,7 @@ export function OverviewTab({
   onEdit,
 }: {
   advice: Advice | null;
+  cards: Cartao[];
   categories: Categoria[];
   debts: Divida[];
   fixedExpenses: DespesaFixa[];
@@ -121,6 +125,10 @@ export function OverviewTab({
             </div>
           </div>
         </article>
+      </section>
+
+      <section className={dashboardStyles.bottomRow}>
+        <InvoiceEvolutionCard cards={cards} invoices={invoices} />
       </section>
 
       <section className={dashboardStyles.middleRow}>

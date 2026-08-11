@@ -1069,6 +1069,7 @@ export function FinanceDashboard({ initialTab = "overview" }: { initialTab?: Tab
       {activeTab === "overview" ? (
         <OverviewTab
           advice={data.advice}
+          cards={data.cards}
           categories={data.categories}
           debts={data.debts}
           fixedExpenses={data.fixedExpenses}
