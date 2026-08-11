@@ -14,6 +14,7 @@ export type CrudPanelPagination = TablePaginationProps & {
 
 export function CrudPanel({
   children,
+  description = "busque, filtre e gerencie os registros",
   extraFilters,
   filtering = false,
   hasActiveFilters,
@@ -28,6 +29,7 @@ export function CrudPanel({
   canCreate = true,
 }: {
   children: ReactNode;
+  description?: string | null;
   extraFilters?: ReactNode;
   filtering?: boolean;
   hasActiveFilters: boolean;
@@ -65,10 +67,10 @@ export function CrudPanel({
   return (
     <>
       <Card className="gap-0 overflow-hidden rounded-[8px] border border-border bg-card p-0 ring-0 shadow-none">
-        <div className="flex items-center justify-between gap-3 border-b border-border px-5 py-4">
-          <div>
+        <div className="flex items-center justify-between gap-3 border-b border-border px-4 py-4 sm:px-5">
+          <div className="min-w-0">
             <h2 className="m-0 text-base font-bold text-foreground">{title}</h2>
-            <span className="text-sm text-muted-foreground">busque, filtre e gerencie os registros</span>
+            {description ? <span className="text-sm text-muted-foreground">{description}</span> : null}
           </div>
           {canCreate ? (
             <Button className="hidden shrink-0 md:inline-flex" onClick={onCreate} type="button">
@@ -79,26 +81,25 @@ export function CrudPanel({
         </div>
 
         <form
-          className="grid gap-3 px-5 pt-4 pb-4"
+          className="grid min-w-0 gap-3 border-b border-border px-4 py-3 sm:px-5"
           onSubmit={(event) => {
             event.preventDefault();
             onFilter();
           }}
         >
-          <div className="grid items-start gap-2 md:grid-cols-2 xl:grid-cols-4">
-            <Field label="Buscar">
-              <StyledInput
-                onChange={(event) => onQueryChange(event.target.value)}
-                placeholder={`Buscar em ${title.toLowerCase()}...`}
-                type="search"
-                value={query}
-              />
-            </Field>
-            {extraFilters}
-          </div>
-          {recordsToolbar ? <div className="justify-self-start">{recordsToolbar}</div> : null}
-          <div className="flex flex-col items-start justify-start gap-3 justify-self-start">
-            <div className="flex flex-nowrap items-center justify-start gap-2">
+          <div className="flex min-w-0 flex-col gap-2 lg:flex-row lg:items-end">
+            <div className="grid min-w-0 flex-1 gap-2 sm:grid-cols-2 xl:grid-cols-[minmax(12rem,1.5fr)_repeat(auto-fit,minmax(9rem,1fr))]">
+              <Field label="Buscar">
+                <StyledInput
+                  onChange={(event) => onQueryChange(event.target.value)}
+                  placeholder={`Buscar em ${title.toLowerCase()}...`}
+                  type="search"
+                  value={query}
+                />
+              </Field>
+              {extraFilters}
+            </div>
+            <div className="flex min-w-0 shrink-0 flex-wrap items-center gap-2 lg:pb-0.5">
               <Button loading={filtering} type="submit">
                 <Filter size={16} />
                 Filtrar
@@ -106,15 +107,16 @@ export function CrudPanel({
               {hasActiveFilters ? (
                 <Button onClick={onClear} type="button" variant="secondary">
                   <FilterX size={16} />
-                  Limpar filtros
+                  Limpar
                 </Button>
               ) : null}
             </div>
           </div>
+          {recordsToolbar ? <div className="min-w-0">{recordsToolbar}</div> : null}
         </form>
 
-        <div className="grid gap-3 px-5 pb-4 pt-4">
-          <div className="grid gap-3">
+        <div className="grid min-w-0 gap-3 px-4 py-5 sm:px-5">
+          <div className="grid min-w-0 gap-3">
             {children}
             {pagination ? (
               <TablePagination

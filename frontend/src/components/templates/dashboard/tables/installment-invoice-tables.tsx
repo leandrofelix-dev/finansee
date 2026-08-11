@@ -1,8 +1,14 @@
 import { useEffect, useState } from "react";
 import { Link as RouterLink } from "react-router-dom";
-import { CalendarDays, CheckCircle2, ChevronDown, ChevronLeft, ChevronRight } from "lucide-react";
+import {
+  CheckCircle2,
+  ChevronDown,
+  ChevronLeft,
+  ChevronRight,
+  RefreshCw,
+} from "lucide-react";
 import { Button } from "@/components/atoms/Button";
-import { Card as UiCard, CardContent, CardHeader, CardTitle } from "@/components/atoms/card";
+import { BankLogo } from "@/components/atoms/BankLogo";
 import { Table, TableBody, TableCell, TableHeader, TableRow } from "@/components/atoms/table";
 import { PaymentStatusSelect } from "@/components/moleculas/PaymentStatusSelect";
 import { TableActions as Actions } from "@/components/moleculas/TableActions";
@@ -22,7 +28,7 @@ import {
   TableMoneyFooter,
   TextCell,
 } from "@/components/moleculas/TableColumns";
-import { formatDate, formatMonthYear } from "@/lib/format";
+import { formatMonthYear } from "@/lib/format";
 import {
   canMarkInstallmentPayment,
   itemAllowsDelete,
@@ -38,17 +44,109 @@ import type { CompraParcelada as Installment, Fatura as Invoice } from "@/types/
 import type { Link } from "@/types/hateoas";
 import styles from "@/components/templates/FinanceDashboard.module.css";
 
+function clampDayInMonth(year: number, monthIndex: number, day: number) {
+  const lastDayOfMonth = new Date(year, monthIndex + 1, 0).getDate();
+  return Math.min(day, lastDayOfMonth);
+}
+
 function invoiceDueDate(invoice: Invoice) {
   const monthIndex = invoice.mes - 1;
-  const lastDayOfMonth = new Date(invoice.ano, invoice.mes, 0).getDate();
-  const dueDay = Math.min(invoice.cartao.diaVencimento, lastDayOfMonth);
-
+  const dueDay = clampDayInMonth(invoice.ano, monthIndex, invoice.cartao.diaVencimento);
   return new Date(invoice.ano, monthIndex, dueDay, 12, 0, 0, 0);
 }
 
 function asRecord(item: unknown): Record<string, unknown> {
   return item && typeof item === "object" ? (item as Record<string, unknown>) : {};
 }
+
+function invoiceEffectiveAmount(invoice: Invoice) {
+  if (invoice.valorRealManual) {
+    return invoice.valorReal;
+  }
+
+  return invoice.valorEsperado ?? invoice.valorReal;
+}
+
+function startOfLocalDay(date: Date) {
+  return new Date(date.getFullYear(), date.getMonth(), date.getDate(), 12, 0, 0, 0);
+}
+
+function daysUntilDate(date: Date, from = new Date()) {
+  const start = startOfLocalDay(from).getTime();
+  const target = startOfLocalDay(date).getTime();
+  return Math.round((target - start) / 86_400_000);
+}
+
+function formatInvoiceShortDate(date: Date) {
+  return date
+    .toLocaleDateString("pt-BR", { day: "2-digit", month: "short", year: "numeric" })
+    .replace(/\./g, "")
+    .toUpperCase();
+}
+
+type InvoiceDueTone = "danger" | "warning" | "success" | "muted";
+
+function invoiceDueMeta(invoice: Invoice): { label: string; tone: InvoiceDueTone } | null {
+  if (invoice.status === "PAGA") {
+    return null;
+  }
+
+  const days = daysUntilDate(invoiceDueDate(invoice));
+
+  if (days < 0) {
+    return {
+      label: days === -1 ? "1 dia atrás" : `${Math.abs(days)} dias atrás`,
+      tone: "danger",
+    };
+  }
+
+  if (days === 0) {
+    return { label: "Hoje", tone: "danger" };
+  }
+
+  if (days === 1) {
+    return { label: "1 dia", tone: "danger" };
+  }
+
+  if (days <= 3) {
+    return { label: `${days} dias`, tone: "danger" };
+  }
+
+  if (days <= 8) {
+    return { label: `${days} dias`, tone: "warning" };
+  }
+
+  if (days <= 16) {
+    return { label: `${days} dias`, tone: "success" };
+  }
+
+  return { label: `${days} dias`, tone: "muted" };
+}
+
+function dueToneBadgeClass(tone: InvoiceDueTone) {
+  if (tone === "danger") return "badge badge-danger";
+  if (tone === "warning") return "badge badge-warning";
+  if (tone === "success") return "badge badge-success";
+  return "badge";
+}
+
+function invoiceLimitUsage(invoice: Invoice, cardInvoices: Invoice[]) {
+  const used = cardInvoices
+    .filter((item) => item.cartaoId === invoice.cartaoId && item.status !== "PAGA")
+    .reduce((sum, item) => sum + invoiceEffectiveAmount(item), 0);
+  const limit = Math.max(0, invoice.cartao.limite);
+  const ratio = limit > 0 ? Math.min(1, used / limit) : 0;
+
+  return { used, limit, percent: Math.round(ratio * 100) };
+}
+
+const invoiceFieldLabelClass =
+  "text-[0.7rem] font-bold uppercase tracking-[0.1em] text-muted-foreground";
+const invoiceFieldValueClass =
+  "mt-1.5 text-sm font-medium leading-none tabular-nums tracking-tight text-foreground";
+const invoiceAmountValueClass =
+  "mt-1.5 text-xl font-bold leading-none tracking-tight tabular-nums amount-negative";
+
 
 function installmentPurchaseNote(installment: Installment) {
   const note = installment.descricaoFormaPagamento?.trim();
@@ -314,11 +412,14 @@ export function InvoiceTimeline({
   collectionLinks,
   highlightedInvoiceId,
   monthLabel,
+  monthInvoiceCount,
   onDelete,
   onEdit,
   onPaymentChange,
   onNextMonth,
   onPreviousMonth,
+  onRecalculate,
+  recalculating = false,
   totalAmount,
 }: {
   invoices: Invoice[];
@@ -326,16 +427,18 @@ export function InvoiceTimeline({
   collectionLinks: Record<string, Link>;
   highlightedInvoiceId?: string | null;
   monthLabel: string;
+  monthInvoiceCount?: number;
   onDelete: (id: string) => void;
   onEdit: (item: Invoice) => void;
   onPaymentChange?: (invoice: Invoice, isPaid: boolean) => void;
   onNextMonth: () => void;
   onPreviousMonth: () => void;
+  onRecalculate?: () => void | Promise<void>;
+  recalculating?: boolean;
   totalAmount: number;
 }) {
-  const statsInvoices = allInvoices ?? invoices;
-  const paidCount = statsInvoices.filter((invoice) => invoice.status === "PAGA").length;
-  const openCount = statsInvoices.length - paidCount;
+  const usageInvoices = allInvoices ?? invoices;
+  const invoiceCount = monthInvoiceCount ?? invoices.length;
 
   useEffect(() => {
     if (!highlightedInvoiceId) {
@@ -355,124 +458,178 @@ export function InvoiceTimeline({
   }, [highlightedInvoiceId, invoices]);
 
   return (
-    <div className="grid gap-4">
-      <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border bg-muted/30 p-3">
-        <div>
-          <div className="text-xs font-semibold uppercase tracking-[0.16em] text-muted-foreground">Timeline mensal</div>
-          <h3 className="m-0 mt-1 text-lg font-semibold capitalize text-foreground">{monthLabel}</h3>
-          <p className="m-0 mt-1 text-sm text-muted-foreground">
-            {statsInvoices.length} fatura{statsInvoices.length === 1 ? "" : "s"} · {formatCurrency(totalAmount)}
-          </p>
-        </div>
-        <div className="flex items-center gap-2">
-          <Button onClick={onPreviousMonth} type="button" variant="secondary">
+    <div className="grid min-w-0 gap-4 md:gap-6">
+      <div className="flex min-w-0 flex-wrap items-end justify-between gap-2 sm:gap-3">
+        <div className="flex min-w-0 flex-1 items-center gap-1">
+          <Button
+            aria-label="Mês anterior"
+            className="size-8 shrink-0"
+            onClick={onPreviousMonth}
+            size="icon"
+            type="button"
+            variant="ghost"
+          >
             <ChevronLeft size={16} />
-            Mês anterior
           </Button>
-          <Button onClick={onNextMonth} type="button" variant="secondary">
-            Próximo mês
+          <div className="min-w-0 px-0.5">
+            <h3 className="m-0 truncate text-base font-semibold capitalize tracking-tight text-foreground">
+              {monthLabel}
+            </h3>
+            <p className="m-0 mt-0.5 truncate text-xs text-muted-foreground">
+              {invoiceCount} fatura{invoiceCount === 1 ? "" : "s"}
+            </p>
+          </div>
+          <Button
+            aria-label="Próximo mês"
+            className="size-8 shrink-0"
+            onClick={onNextMonth}
+            size="icon"
+            type="button"
+            variant="ghost"
+          >
             <ChevronRight size={16} />
           </Button>
         </div>
-      </div>
-
-      <div className="grid gap-2 sm:grid-cols-3">
-        <UiCard size="sm">
-          <CardHeader>
-            <CardTitle>Total do mês</CardTitle>
-          </CardHeader>
-          <CardContent className="text-xl font-bold">{formatCurrency(totalAmount)}</CardContent>
-        </UiCard>
-        <UiCard size="sm">
-          <CardHeader>
-            <CardTitle>Em aberto</CardTitle>
-          </CardHeader>
-          <CardContent className="text-xl font-bold">{openCount}</CardContent>
-        </UiCard>
-        <UiCard size="sm">
-          <CardHeader>
-            <CardTitle>Pagas</CardTitle>
-          </CardHeader>
-          <CardContent className="text-xl font-bold">{paidCount}</CardContent>
-        </UiCard>
+        {onRecalculate ? (
+          <Button
+            aria-label="Recalcular esperado"
+            className="size-8 shrink-0"
+            loading={recalculating}
+            onClick={() => void onRecalculate()}
+            size="icon"
+            title="Recalcular esperado"
+            type="button"
+            variant="ghost"
+          >
+            <RefreshCw size={15} />
+          </Button>
+        ) : null}
       </div>
 
       {invoices.length ? (
-        <div className="relative grid gap-3 pl-5 before:absolute before:bottom-2 before:left-2 before:top-2 before:w-px before:bg-border">
-          {invoices.map((invoice) => (
-            <div
-              className={cn(
-                "relative rounded-xl border border-border bg-card p-4",
-                highlightedInvoiceId === invoice.id && styles.invoiceTimelineHighlight
-              )}
-              id={`invoice-${invoice.id}`}
-              key={invoice.id}
-            >
-              <span className="absolute -left-[1.1rem] top-5 size-3 rounded-full border-2 border-background bg-primary" />
-              <div className="flex flex-wrap items-start justify-between gap-3">
-                <div>
-                  <div className="flex flex-wrap items-center gap-2">
-                    <h4 className="m-0 text-base font-semibold text-foreground">
-                      <CardTag color={invoice.cartao.cor} name={invoice.cartao.nome} />
-                    </h4>
-                    {onPaymentChange ? (
-                      <PaymentStatusSelect
-                        isPaid={invoice.status === "PAGA"}
-                        onChange={(nextIsPaid) => onPaymentChange(invoice, nextIsPaid)}
-                      />
-                    ) : (
-                      <span
-                        className={`badge ${
-                          invoice.status === "PAGA"
-                            ? "badge-success"
-                            : invoice.status === "FECHADA"
-                              ? "badge-warning"
-                              : ""
-                        }`}
-                      >
-                        {invoice.status}
-                      </span>
-                    )}
-                  </div>
-                  <p className="m-0 mt-1 text-sm text-muted-foreground">
-                    Fatura de {String(invoice.mes).padStart(2, "0")}/{invoice.ano}
-                  </p>
-                  <p className="m-0 mt-2 inline-flex items-center gap-1.5 rounded-full bg-muted px-2.5 py-1 text-xs font-semibold text-muted-foreground">
-                    <CalendarDays size={14} />
-                    Vence em {formatDate(invoiceDueDate(invoice).toISOString())}
-                  </p>
-                </div>
-                <div className="text-right">
-                  <div className="text-xs text-muted-foreground">Esperado</div>
-                  <div className="text-sm font-semibold text-foreground">
-                    {invoice.valorEsperado != null ? formatCurrency(invoice.valorEsperado) : "—"}
-                  </div>
-                  <div className="mt-2 text-xs text-muted-foreground">Real</div>
-                  <div className="text-lg font-bold text-foreground">{formatCurrency(invoice.valorReal)}</div>
-                  {invoice.valorEsperado != null ? (
-                    <div className="mt-1 text-xs text-muted-foreground">
-                      Dif. {formatCurrency(invoice.valorReal - invoice.valorEsperado)}
+        <div className="grid min-w-0 gap-4">
+          <div className="grid min-w-0 grid-cols-1 gap-4 md:grid-cols-2 md:gap-5">
+            {invoices.map((invoice) => {
+              const due = invoiceDueDate(invoice);
+              const dueMeta = invoiceDueMeta(invoice);
+              const amount = invoiceEffectiveAmount(invoice);
+              const usage = invoiceLimitUsage(invoice, usageInvoices);
+              const canEdit = itemAllowsUpdate("invoices", asRecord(invoice), collectionLinks);
+              const canDelete = itemAllowsDelete("invoices", asRecord(invoice), collectionLinks);
+              const brandColor = invoice.cartao.cor || "var(--finansee-muted-soft)";
+              const isPaid = invoice.status === "PAGA";
+
+              return (
+                <article
+                  className={cn(
+                    "group relative flex min-w-0 flex-col rounded-[var(--finansee-radius-lg)] border border-border bg-card p-4 text-card-foreground transition-opacity",
+                    isPaid && "opacity-70",
+                    highlightedInvoiceId === invoice.id && styles.invoiceTimelineHighlight
+                  )}
+                  id={`invoice-${invoice.id}`}
+                  key={invoice.id}
+                >
+                  <div className="flex min-w-0 items-center gap-3">
+                    <BankLogo
+                      className="rounded-[var(--finansee-radius-sm)]"
+                      color={invoice.cartao.cor}
+                      name={invoice.cartao.nome}
+                      size={40}
+                    />
+                    <div className="min-w-0 flex-1">
+                      <div className="flex min-w-0 flex-wrap items-center gap-2">
+                        <h4 className="m-0 min-w-0 truncate text-sm font-semibold leading-tight tracking-tight text-foreground">
+                          {invoice.cartao.nome}
+                        </h4>
+                        {onPaymentChange ? (
+                          <PaymentStatusSelect
+                            isPaid={isPaid}
+                            onChange={(nextIsPaid) => onPaymentChange(invoice, nextIsPaid)}
+                          />
+                        ) : null}
+                      </div>
+                      <p className="m-0 mt-1 truncate text-xs font-medium leading-none text-muted-foreground">
+                        Fecha dia {invoice.cartao.diaFechamento}
+                      </p>
                     </div>
-                  ) : null}
-                  <Actions
-                    onDelete={
-                      itemAllowsDelete("invoices", asRecord(invoice), collectionLinks)
-                        ? () => onDelete(invoice.id)
-                        : undefined
-                    }
-                    onEdit={
-                      itemAllowsUpdate("invoices", asRecord(invoice), collectionLinks)
-                        ? () => onEdit(invoice)
-                        : undefined
-                    }
-                  />
-                </div>
-              </div>
-            </div>
-          ))}
+                    <div className="flex shrink-0 items-center gap-0.5 self-start">
+                      {canDelete ? (
+                        <div className="opacity-100 transition-opacity md:opacity-0 md:group-hover:opacity-100 md:group-focus-within:opacity-100">
+                          <Actions onDelete={() => onDelete(invoice.id)} />
+                        </div>
+                      ) : null}
+                      {canEdit ? (
+                        <button
+                          aria-label={`Abrir fatura ${invoice.cartao.nome}`}
+                          className="grid size-8 place-items-center rounded-full text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+                          onClick={() => onEdit(invoice)}
+                          type="button"
+                        >
+                          <ChevronRight size={16} strokeWidth={2} />
+                        </button>
+                      ) : null}
+                    </div>
+                  </div>
+
+                  <div className="mt-5 grid grid-cols-2 gap-3">
+                    <div className="min-w-0">
+                      <div className={invoiceFieldLabelClass}>Vencimento</div>
+                      <div className="mt-1.5 flex min-w-0 flex-wrap items-center gap-1.5">
+                        <span className={cn(invoiceFieldValueClass, "mt-0")}>
+                          {formatInvoiceShortDate(due)}
+                        </span>
+                        {dueMeta ? (
+                          <span
+                            className={cn(
+                              dueToneBadgeClass(dueMeta.tone),
+                              "h-5 shrink-0 px-1.5 text-[0.65rem] font-semibold leading-none"
+                            )}
+                          >
+                            {dueMeta.label}
+                          </span>
+                        ) : null}
+                      </div>
+                    </div>
+
+                    <div className="min-w-0 text-right">
+                      <div className={invoiceFieldLabelClass}>Valor</div>
+                      <div className={invoiceAmountValueClass}>{formatCurrency(amount)}</div>
+                    </div>
+                  </div>
+
+                  <div className="mt-5 min-w-0">
+                    <div className="flex items-baseline justify-between gap-2">
+                      <div className={invoiceFieldLabelClass}>Utilizado</div>
+                      <div className="text-xs font-medium tabular-nums text-muted-foreground">
+                        {usage.percent}%
+                      </div>
+                    </div>
+                    <div className="mt-2 h-1 overflow-hidden rounded-full bg-muted">
+                      <div
+                        className="h-full rounded-full transition-[width] duration-300"
+                        style={{
+                          width: `${usage.percent}%`,
+                          backgroundColor: brandColor,
+                        }}
+                      />
+                    </div>
+                  </div>
+                </article>
+              );
+            })}
+          </div>
+
+          <div className="flex min-w-0 items-baseline justify-between gap-3 border-t border-border pt-4">
+            <span className="text-sm font-semibold text-foreground">
+              Total · {invoiceCount} fatura{invoiceCount === 1 ? "" : "s"}
+            </span>
+            <span className="text-base font-bold tabular-nums tracking-tight amount-negative">
+              {formatCurrency(totalAmount)}
+            </span>
+          </div>
         </div>
       ) : (
-        <div className="rounded-xl border border-dashed border-border bg-background p-6 text-center text-sm text-muted-foreground">
+        <div className="rounded-[var(--finansee-radius-lg)] border border-dashed border-border bg-card px-6 py-12 text-center text-sm text-muted-foreground">
           Nenhuma fatura encontrada para este mês com os filtros atuais.
         </div>
       )}
@@ -498,7 +655,7 @@ export function InvoicesTable({
   sort?: TableSortBinding;
 }) {
   if (!invoices.length) return <EmptyTableState />;
-  const total = invoices.reduce((sum, invoice) => sum + invoice.valorReal, 0);
+  const total = invoices.reduce((sum, invoice) => sum + invoiceEffectiveAmount(invoice), 0);
   return (
     <Table>
       <TableHeader>
@@ -506,7 +663,7 @@ export function InvoicesTable({
           <ColumnHead kind="card" sort={sort} sortKey="card" />
           <ColumnHead kind="month" sort={sort} sortKey="month" />
           <ColumnHead kind="status" sort={sort} sortKey="status" />
-          <ColumnHead kind="money" label="Valor real" sort={sort} sortKey="money" />
+          <ColumnHead kind="money" label="Valor" sort={sort} sortKey="money" />
           <ColumnHead kind="actions" />
         </TableRow>
       </TableHeader>
@@ -527,7 +684,7 @@ export function InvoicesTable({
             ) : (
               <StatusCell label={invoice.status} tone={invoiceStatusTone(invoice.status)} />
             )}
-            <MoneyCell tone="negative" value={invoice.valorReal} />
+            <MoneyCell tone="negative" value={invoiceEffectiveAmount(invoice)} />
             <ActionsCell
               onDelete={
                 compact || !onDelete || !collectionLinks || !itemAllowsDelete("invoices", asRecord(invoice), collectionLinks)

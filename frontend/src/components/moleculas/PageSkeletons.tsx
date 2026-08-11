@@ -156,7 +156,13 @@ export function DashboardOverviewSkeleton() {
   );
 }
 
-export function CrudPageSkeleton({ withPeriodNavigator = false }: { withPeriodNavigator?: boolean } = {}) {
+export function CrudPageSkeleton({
+  withPeriodNavigator = false,
+  variant = "table",
+}: {
+  withPeriodNavigator?: boolean;
+  variant?: "table" | "invoice-grid";
+} = {}) {
   return (
     <div className="grid min-w-0 gap-5" role="status" aria-label="Carregando lista">
       {withPeriodNavigator ? <PeriodNavigatorSkeleton /> : null}
@@ -164,36 +170,90 @@ export function CrudPageSkeleton({ withPeriodNavigator = false }: { withPeriodNa
       <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--finansee-border)] px-4 py-4 sm:px-5">
         <div className="grid min-w-0 flex-1 gap-2">
           <Skeleton className="h-5 w-36 max-w-full" />
-          <Skeleton className="h-4 w-56 max-w-full" />
-        </div>
-        <Skeleton className="h-9 w-28 rounded-full" />
-      </div>
-
-      <div className="grid gap-3 border-b border-[var(--finansee-border)] px-4 py-4 sm:px-5 md:grid-cols-2 xl:grid-cols-4">
-        <Skeleton className="h-10 w-full md:col-span-2 xl:col-span-2" />
-        <Skeleton className="h-10 w-full" />
-        <Skeleton className="h-10 w-full max-w-[8rem] justify-self-start rounded-full xl:justify-self-end" />
-      </div>
-
-      <div className="hidden gap-2 border-b border-[var(--finansee-border)] px-5 py-3 md:grid md:grid-cols-[1.2fr_0.8fr_0.7fr_0.6fr]">
-        {Array.from({ length: 4 }).map((_, index) => (
-          <Skeleton key={index} className="h-4 w-20" />
-        ))}
-      </div>
-
-      <div className="grid gap-2 px-4 py-4 sm:px-5">
-        {Array.from({ length: 7 }).map((_, index) => (
-          <Skeleton key={index} className="h-14 w-full rounded-md sm:h-12" />
-        ))}
-      </div>
-
-      <div className="flex items-center justify-between gap-3 border-t border-[var(--finansee-border)] px-4 py-3 sm:px-5">
-        <Skeleton className="h-4 w-28" />
-        <div className="flex gap-2">
-          <Skeleton className="size-9 rounded-[var(--finansee-radius-md,10px)]" />
-          <Skeleton className="size-9 rounded-[var(--finansee-radius-md,10px)]" />
+          {variant === "table" ? <Skeleton className="h-4 w-56 max-w-full" /> : null}
         </div>
       </div>
+
+      <div className="grid gap-3 border-b border-[var(--finansee-border)] px-4 py-3 sm:px-5 lg:grid-cols-[minmax(0,1fr)_auto]">
+        <div className="grid gap-2 sm:grid-cols-2 xl:grid-cols-3">
+          <Skeleton className="h-10 w-full" />
+          <Skeleton className="h-10 w-full" />
+          <Skeleton className="h-10 w-full sm:max-w-[10rem]" />
+        </div>
+        <Skeleton className="h-10 w-24 justify-self-start rounded-full lg:justify-self-end" />
+      </div>
+
+      {variant === "invoice-grid" ? (
+        <div className="grid gap-4 px-4 py-5 sm:px-5">
+          <div className="flex items-center justify-between gap-3">
+            <div className="flex items-center gap-2">
+              <Skeleton className="size-8 rounded-full" />
+              <div className="grid gap-2">
+                <Skeleton className="h-4 w-28" />
+                <Skeleton className="h-3 w-36" />
+              </div>
+              <Skeleton className="size-8 rounded-full" />
+            </div>
+            <Skeleton className="size-8 rounded-full" />
+          </div>
+          <div className="grid grid-cols-1 gap-4 md:grid-cols-2 md:gap-5">
+            {Array.from({ length: 4 }).map((_, index) => (
+              <div
+                className="grid gap-5 rounded-[var(--finansee-radius-lg)] border border-border p-4"
+                key={index}
+              >
+                <div className="flex items-center gap-3">
+                  <Skeleton className="size-10 rounded-[var(--finansee-radius-sm)]" />
+                  <div className="grid min-w-0 flex-1 gap-2">
+                    <Skeleton className="h-4 w-28 max-w-full" />
+                    <Skeleton className="h-3 w-20" />
+                  </div>
+                  <Skeleton className="size-8 rounded-full" />
+                </div>
+                <div className="grid grid-cols-2 gap-3">
+                  <div className="grid gap-2">
+                    <Skeleton className="h-3 w-16" />
+                    <Skeleton className="h-4 w-24" />
+                  </div>
+                  <div className="grid justify-items-end gap-2">
+                    <Skeleton className="h-3 w-12" />
+                    <Skeleton className="h-7 w-28" />
+                  </div>
+                </div>
+                <div className="grid gap-2">
+                  <div className="flex justify-between gap-2">
+                    <Skeleton className="h-3 w-16" />
+                    <Skeleton className="h-3 w-8" />
+                  </div>
+                  <Skeleton className="h-1 w-full rounded-full" />
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+      ) : (
+        <>
+          <div className="hidden gap-2 border-b border-[var(--finansee-border)] px-5 py-3 md:grid md:grid-cols-[1.2fr_0.8fr_0.7fr_0.6fr]">
+            {Array.from({ length: 4 }).map((_, index) => (
+              <Skeleton key={index} className="h-4 w-20" />
+            ))}
+          </div>
+
+          <div className="grid gap-2 px-4 py-4 sm:px-5">
+            {Array.from({ length: 7 }).map((_, index) => (
+              <Skeleton key={index} className="h-14 w-full rounded-md sm:h-12" />
+            ))}
+          </div>
+
+          <div className="flex items-center justify-between gap-3 border-t border-[var(--finansee-border)] px-4 py-3 sm:px-5">
+            <Skeleton className="h-4 w-28" />
+            <div className="flex gap-2">
+              <Skeleton className="size-9 rounded-[var(--finansee-radius-md,10px)]" />
+              <Skeleton className="size-9 rounded-[var(--finansee-radius-md,10px)]" />
+            </div>
+          </div>
+        </>
+      )}
       </div>
     </div>
   );

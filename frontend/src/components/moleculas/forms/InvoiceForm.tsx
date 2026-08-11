@@ -1,5 +1,7 @@
-import type { FormEvent } from "react";
+import { useState, type ChangeEvent, type FormEvent } from "react";
+import { RotateCcw } from "lucide-react";
 import { invoiceIdentityLocked } from "@finances/shared-types";
+import { Button } from "@/components/atoms/Button";
 import {
   Field,
   FieldGroup,
@@ -19,6 +21,29 @@ import {
 import { formatCurrency } from "@/lib/format";
 import type { Cartao } from "@/types/domain";
 
+function isManualOverride(editing: Record<string, unknown> | null, isEditing: boolean) {
+  if (!isEditing) {
+    return true;
+  }
+
+  return booleanText(editing ?? {}, "valorRealManual", "false") === "true";
+}
+
+function initialInvoiceAmount(editing: Record<string, unknown> | null, isManual: boolean) {
+  if (!editing) {
+    return "";
+  }
+
+  const expected = numberText(editing, "valorEsperado");
+  const real = numberText(editing, "valorReal");
+
+  if (!isManual && expected) {
+    return expected;
+  }
+
+  return real;
+}
+
 export function InvoiceForm(props: {
   cards: Cartao[];
   editing: Record<string, unknown> | null;
@@ -28,12 +53,35 @@ export function InvoiceForm(props: {
   const editing = props.editing ?? {};
   const isEditing = Boolean(props.editing);
   const identityLocked = invoiceIdentityLocked(isEditing);
-  const valorEsperado = numberText(editing, "valorEsperado");
+  const valorEsperadoText = numberText(editing, "valorEsperado");
+  const valorEsperado = valorEsperadoText ? Number(valorEsperadoText) : null;
+  const hasProjectedAmount = valorEsperado != null && Number.isFinite(valorEsperado);
+
+  const [valorRealManual, setValorRealManual] = useState(() => isManualOverride(props.editing, isEditing));
+  const [valorReal, setValorReal] = useState(() =>
+    initialInvoiceAmount(props.editing, isManualOverride(props.editing, isEditing))
+  );
 
   function handleSubmit(event: FormEvent<HTMLFormElement>) {
     normalizeInvoiceFormBeforeSubmit(event.currentTarget);
     props.onSubmit(event);
   }
+
+  function handleAmountChange(event: ChangeEvent<HTMLInputElement>) {
+    setValorReal(event.target.value);
+    setValorRealManual(true);
+  }
+
+  function handleRevertToProjected() {
+    if (!hasProjectedAmount) {
+      return;
+    }
+
+    setValorReal(String(valorEsperado));
+    setValorRealManual(false);
+  }
+
+  const canRevert = isEditing && hasProjectedAmount && valorRealManual;
 
   return (
     <Form key={text(editing, "id", "new")} onSubmit={handleSubmit}>
@@ -82,22 +130,30 @@ export function InvoiceForm(props: {
           )}
         </Field>
       </FieldGroup>
-      <FieldGroup>
-        {isEditing && valorEsperado ? (
-          <Field hint="Calculado automaticamente pelas parcelas do cartão." label="Valor esperado">
-            <p className="text-sm font-medium tabular-nums">{formatCurrency(Number(valorEsperado))}</p>
-          </Field>
-        ) : null}
-        <Field label="Valor real">
-          <MoneyInput name="valorReal" step="0.01" defaultValue={numberText(editing, "valorReal")} required />
+      {isEditing && hasProjectedAmount ? (
+        <Field hint="Soma automática das parcelas do cartão neste ciclo." label="Gastos previstos">
+          <p className="text-sm font-medium tabular-nums">{formatCurrency(valorEsperado)}</p>
         </Field>
-      </FieldGroup>
-      <Field label="Valor real confirmado pelo usuário">
-        <StyledSelect name="valorRealManual" defaultValue={booleanText(editing, "valorRealManual", "true")}>
-          <option value="true">Sim — prevalece na projeção</option>
-          <option value="false">Não — usar esperado quando disponível</option>
-        </StyledSelect>
+      ) : null}
+      <Field
+        hint={
+          valorRealManual
+            ? "Valor editado manualmente — prevalece na projeção."
+            : hasProjectedAmount
+              ? "Usando os gastos previstos na projeção. Edite para sobrescrever."
+              : undefined
+        }
+        label="Valor da fatura"
+      >
+        <MoneyInput name="valorReal" onChange={handleAmountChange} required value={valorReal} />
       </Field>
+      <input name="valorRealManual" type="hidden" value={valorRealManual ? "true" : "false"} />
+      {canRevert ? (
+        <Button className="justify-self-start" onClick={handleRevertToProjected} type="button" variant="secondary">
+          <RotateCcw size={16} />
+          Reverter para gastos previstos
+        </Button>
+      ) : null}
       <Field label="Status">
         <StyledSelect name="status" defaultValue={text(editing, "status", "ABERTA")}>
           <option value="ABERTA">Aberta</option>
