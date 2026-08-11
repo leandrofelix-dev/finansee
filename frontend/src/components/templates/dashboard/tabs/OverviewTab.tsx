@@ -1,14 +1,13 @@
 import { Link } from "react-router-dom";
 import {
   ArrowLeftRight,
-  ChartPie,
   PiggyBank,
   ReceiptText,
   TrendingUp,
 } from "lucide-react";
 import { Button } from "@/components/atoms/Button";
 import { CashflowChart } from "@/components/organismos/dashboard/CashflowChart";
-import { CategoryDonut } from "@/components/organismos/dashboard/CategoryDonut";
+import { ExpenseCategoryPieCard } from "@/components/organismos/dashboard/ExpenseCategoryPieCard";
 import { RecentTransactionsTable } from "@/components/organismos/dashboard/RecentTransactionsTable";
 import { InvestmentsCompositionChart } from "@/components/organismos/dashboard/InvestmentsCompositionChart";
 import { ReserveEvolutionChart } from "@/components/organismos/dashboard/ReserveEvolutionChart";
@@ -21,7 +20,12 @@ import { PATRIMONY_VIEWS } from "@/lib/patrimony-views";
 import { useSortedPagination } from "@/lib/table-sort";
 import type {
   Advice,
+  Categoria,
+  CompraParcelada,
   DashboardTab as Tab,
+  DespesaFixa,
+  Divida,
+  Fatura,
   Movimentacao as Transaction,
 } from "@/types/domain";
 import type { PatrimonyView } from "@/lib/patrimony-views";
@@ -30,12 +34,22 @@ import styles from "@/components/templates/FinanceDashboard.module.css";
 
 export function OverviewTab({
   advice,
+  categories,
+  debts,
+  fixedExpenses,
+  installments,
+  invoices,
   onPatrimonyViewChange,
   patrimonyView = "reserve",
   transactions,
   onEdit,
 }: {
   advice: Advice | null;
+  categories: Categoria[];
+  debts: Divida[];
+  fixedExpenses: DespesaFixa[];
+  installments: CompraParcelada[];
+  invoices: Fatura[];
   onPatrimonyViewChange?: (view: PatrimonyView) => void;
   patrimonyView?: PatrimonyView;
   transactions: Transaction[];
@@ -121,17 +135,15 @@ export function OverviewTab({
             <CashflowChart data={advice?.fluxoMensal ?? []} />
           </div>
         </article>
-        <article className={dashboardStyles.card}>
-          <div className={dashboardStyles.cardHeader}>
-            <DashboardSectionTitle as="h2" className={dashboardStyles.cardTitle} icon={ChartPie}>
-              Gastos por categoria
-            </DashboardSectionTitle>
-            <span className={dashboardStyles.cardMeta}>Mês atual</span>
-          </div>
-          <div className={dashboardStyles.cardBody}>
-            <CategoryDonut categories={advice?.alocacoesCategorias ?? []} />
-          </div>
-        </article>
+        <ExpenseCategoryPieCard
+          categories={categories}
+          debts={debts}
+          fixedExpenses={fixedExpenses}
+          installments={installments}
+          invoices={invoices}
+          periodo={advice?.periodo}
+          transactions={transactions}
+        />
       </section>
 
       <section className={dashboardStyles.bottomRow}>
