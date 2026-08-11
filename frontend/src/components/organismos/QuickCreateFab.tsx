@@ -22,7 +22,7 @@ export function QuickCreateFab() {
         aria-haspopup="dialog"
         aria-label="Adicionar"
         className={cn(
-          "fixed z-40 size-14 shadow-lg md:hidden",
+          "fixed z-[60] size-14 shadow-lg md:hidden",
           "right-4 bottom-[calc(var(--bottom-dock-height)+0.35rem)]"
         )}
         onClick={() => setOpen(true)}
