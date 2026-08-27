@@ -21,7 +21,7 @@ export function AdvisorPanel({
       <div className={styles.cardBody}>
         <div className={styles.advisor}>
           <div className="flex items-center gap-2">
-            <span className="finansee-ai-glow grid size-9 place-items-center rounded-full bg-[image:var(--finansee-gradient)] text-white">
+            <span className="grid size-9 place-items-center rounded-full bg-[var(--finansee-primary)] text-[var(--finansee-on-primary)]">
               <Sparkles size={16} />
             </span>
             <h3 className={styles.advisorTitle}>Assistente finansee</h3>

@@ -22,6 +22,7 @@ import {
 } from "lucide-react";
 
 import { TableCell, TableFooter, TableHead, TableRow } from "@/components/atoms/table";
+import { AmountDisplay } from "@/components/moleculas/AmountDisplay";
 import { formatCurrency, formatDate, formatDateTime, formatDueDay, formatMonthYear } from "@/lib/format";
 import type { SortDirection, TableSortBinding } from "@/lib/table-sort";
 import { resolveColorGradient, colorGradientStyle } from "@/lib/color-gradient";
@@ -203,7 +204,7 @@ export function TableMoneyFooter({
             tone === "negative" && "amount-negative"
           )}
         >
-          {formatCurrency(total)}
+          <AmountDisplay value={total} />
         </TableCell>
         {trailingColSpan > 0 ? <TableCell colSpan={trailingColSpan} /> : null}
       </TableRow>
@@ -248,7 +249,7 @@ export function MoneyCell({
         className
       )}
     >
-      {formatCurrency(value)}
+      <AmountDisplay value={value} />
       {subtitle ? <div className="mt-0.5 text-xs font-normal text-muted-foreground">{subtitle}</div> : null}
     </TableCell>
   );

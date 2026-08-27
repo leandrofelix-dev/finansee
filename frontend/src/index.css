@@ -23,50 +23,57 @@
   --sidebar-shadow: 0 16px 48px rgba(0, 0, 0, 0.28);
 
   --finansee-text: #ffffff;
-  --finansee-muted: #8e8e93;
-  --finansee-muted-soft: #a0a0a0;
+  --finansee-muted: #a1a1a6;
+  --finansee-muted-soft: #8e8e93;
 
-  --finansee-gradient-start: #3d5563;
-  --finansee-gradient-end: #1e3330;
+  --finansee-primary: #f5c518;
+  --finansee-on-primary: #111111;
+  --finansee-primary-hover: color-mix(in srgb, var(--finansee-primary) 86%, #000000);
+  --finansee-primary-muted: color-mix(in srgb, var(--finansee-primary) 12%, transparent);
+  --finansee-gradient-start: var(--finansee-primary);
+  --finansee-gradient-end: color-mix(in srgb, var(--finansee-primary) 42%, #000000);
   --finansee-gradient: linear-gradient(
     135deg,
-    var(--finansee-gradient-start) 0%,
+    var(--finansee-primary) 0%,
     var(--finansee-gradient-end) 100%
   );
-  --finansee-gradient-card: linear-gradient(145deg, #1a2826 0%, #0a0a0a 100%);
+  --finansee-gradient-card: var(--finansee-surface);
+  --finansee-border: color-mix(in srgb, var(--finansee-text) 8%, transparent);
+  --finansee-hover: #222225;
 
-  /* fallback sólido só para ring/border onde gradiente não se aplica */
-  --finansee-primary: var(--finansee-gradient-start);
-  --finansee-primary-hover: #324956;
-  --finansee-secondary-teal: #162a26;
-  --finansee-border: #1a1a1e;
-  --finansee-hover: #1c1c1e;
-
-  --finansee-accent: var(--finansee-gradient-start);
+  --finansee-accent: var(--finansee-primary);
   --finansee-accent-dark: var(--finansee-gradient-end);
   --finansee-accent-light: #141418;
   --finansee-accent-muted: #18181c;
 
-  --finansee-success: #5a9e72;
-  --finansee-success-fg: #6dab83;
-  --finansee-warning: #a8844a;
-  --finansee-warning-fg: #b89462;
+  --finansee-success: #6dad84;
+  --finansee-success-fg: #86c09a;
+  --finansee-warning: #ffd60a;
+  --finansee-warning-fg: #ffd60a;
   --finansee-danger: #2a1212;
-  --finansee-danger-fg: #c46a62;
-  --finansee-expense: #b85858;
+  --finansee-danger-fg: #d88982;
+  --finansee-expense: #d88982;
+  --finansee-benchmark: #7b7bf0;
 
   --finansee-info-bg: var(--finansee-surface-elevated);
-  --finansee-info-fg: var(--finansee-gradient-start);
+  --finansee-info-fg: var(--finansee-primary);
 
-  --finansee-chart-income: var(--finansee-gradient-start);
-  --finansee-chart-expense: var(--finansee-gradient-end);
+  --finansee-chart-income: #ffffff;
+  --finansee-chart-expense: var(--finansee-expense);
 
-  --finansee-radius-sm: 12px;
-  --finansee-radius: 20px;
-  --finansee-radius-md: 20px;
-  --finansee-radius-lg: 24px;
-  --finansee-radius-xl: 32px;
+  --finansee-radius-sm: 8px;
+  --finansee-radius: 12px;
+  --finansee-radius-md: 12px;
+  --finansee-radius-lg: 16px;
+  --finansee-radius-xl: 20px;
   --finansee-radius-pill: 9999px;
+
+  --finansee-text-hero: clamp(2rem, 6vw, 2.625rem);
+  --finansee-text-value: 1.25rem;
+  --finansee-text-title: 0.9375rem;
+  --finansee-text-body: 0.875rem;
+  --finansee-text-label: 0.75rem;
+  --finansee-text-meta: 0.75rem;
 
   --finansee-grid-margin: 16px;
   --finansee-grid-gutter: 16px;
@@ -75,7 +82,7 @@
 
   --shadow-soft: none;
   --shadow-card: none;
-  --shadow-glow: 0 0 32px color-mix(in srgb, var(--finansee-gradient-start) 18%, transparent);
+  --shadow-glow: none;
   --shadow-overlay: 0 8px 32px rgba(0, 0, 0, 0.4);
 
   /* Legacy aliases → finansee (CSS Modules) */
@@ -111,31 +118,31 @@
   --card-foreground: var(--finansee-text);
   --popover: var(--finansee-surface-elevated);
   --popover-foreground: var(--finansee-text);
-  --primary: var(--finansee-gradient-start);
-  --primary-foreground: #ffffff;
+  --primary: var(--finansee-primary);
+  --primary-foreground: var(--finansee-on-primary);
   --secondary: var(--finansee-surface-elevated);
   --secondary-foreground: var(--finansee-text);
   --muted: var(--finansee-surface-elevated);
   --muted-foreground: var(--finansee-muted);
   --accent: var(--finansee-surface-elevated);
-  --accent-foreground: var(--finansee-gradient-start);
+  --accent-foreground: var(--finansee-text);
   --destructive: var(--finansee-danger);
   --destructive-foreground: var(--finansee-danger-fg);
   --border: var(--finansee-border);
   --input: var(--finansee-surface-elevated);
-  --ring: var(--finansee-gradient-start);
+  --ring: var(--finansee-primary);
   --radius: var(--finansee-radius);
   --sidebar-background: var(--finansee-sidebar);
   --sidebar: var(--sidebar-background);
   --sidebar-foreground: var(--finansee-text);
-  --sidebar-primary: var(--finansee-gradient-start);
-  --sidebar-primary-foreground: #ffffff;
+  --sidebar-primary: var(--finansee-primary);
+  --sidebar-primary-foreground: var(--finansee-on-primary);
   --sidebar-accent: var(--finansee-surface-elevated);
-  --sidebar-accent-foreground: var(--finansee-gradient-start);
+  --sidebar-accent-foreground: var(--finansee-text);
   --sidebar-border: var(--finansee-border);
-  --sidebar-ring: var(--finansee-gradient-start);
-  --chart-1: var(--finansee-gradient-start);
-  --chart-2: var(--finansee-gradient-end);
+  --sidebar-ring: var(--finansee-primary);
+  --chart-1: var(--finansee-chart-income);
+  --chart-2: var(--finansee-chart-expense);
   --chart-3: var(--finansee-expense);
   --chart-4: var(--finansee-warning);
   --chart-5: var(--finansee-success);
@@ -151,11 +158,12 @@
   --finansee-text: #111111;
   --finansee-muted: #6b7280;
   --finansee-muted-soft: #9ca3af;
-  --finansee-border: #e5e7eb;
+  --finansee-border: color-mix(in srgb, var(--finansee-text) 8%, transparent);
   --finansee-hover: #f0f0f2;
   --finansee-accent-muted: #ececee;
   --finansee-accent-light: #e4e4e8;
-  --finansee-gradient-card: linear-gradient(145deg, #e8eceb 0%, #f5f5f7 100%);
+  --finansee-gradient-card: var(--finansee-surface);
+  --finansee-chart-income: #111111;
   --shadow-card: none;
   --shadow-soft: none;
   --shadow-glow: none;
@@ -197,12 +205,12 @@
   --color-chart-4: var(--chart-4);
   --color-chart-5: var(--chart-5);
   --radius-sm: var(--finansee-radius-sm);
-  --radius-md: calc(var(--radius) - 2px);
+  --radius-md: var(--finansee-radius-md);
   --radius-lg: var(--finansee-radius-lg);
   --radius-xl: var(--finansee-radius-xl);
-  --radius-2xl: calc(var(--radius) * 1.8);
-  --radius-3xl: calc(var(--radius) * 2.2);
-  --radius-4xl: calc(var(--radius) * 2.6);
+  --radius-2xl: var(--finansee-radius-lg);
+  --radius-3xl: var(--finansee-radius-xl);
+  --radius-4xl: var(--finansee-radius-pill);
   --font-sans: "Poppins", ui-sans-serif, system-ui, sans-serif;
   --font-mono: ui-monospace, monospace;
 }
@@ -278,6 +286,32 @@ button {
   min-height: 0;
   flex: 1;
   flex-direction: column;
+}
+
+.app-header {
+  flex-shrink: 0;
+  background: var(--finansee-bg);
+  border-bottom: 1px solid transparent;
+  transition:
+    background-color 180ms ease,
+    border-color 180ms ease,
+    backdrop-filter 180ms ease,
+    -webkit-backdrop-filter 180ms ease;
+}
+
+.app-header[data-scrolled="true"] {
+  background: color-mix(in srgb, var(--finansee-bg) 55%, transparent);
+  border-bottom-color: var(--finansee-border);
+  backdrop-filter: blur(20px) saturate(1.45);
+  -webkit-backdrop-filter: blur(20px) saturate(1.45);
+}
+
+@media (prefers-reduced-transparency: reduce) {
+  .app-header[data-scrolled="true"] {
+    background: var(--finansee-bg);
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+  }
 }
 
 .sidebar-rail {
@@ -544,10 +578,7 @@ button {
 }
 
 .finansee-gradient-text {
-  background: var(--finansee-gradient);
-  -webkit-background-clip: text;
-  background-clip: text;
-  color: transparent;
+  color: var(--finansee-primary);
 }
 
 .finansee-ai-glow {
@@ -584,8 +615,8 @@ button {
 }
 
 .finansee-gradient-bg {
-  background-image: var(--finansee-gradient);
-  color: #ffffff;
+  background: var(--finansee-primary);
+  color: var(--finansee-on-primary);
 }
 
 .finansee-gradient-border {
@@ -600,9 +631,9 @@ button {
   height: 34px;
   width: 34px;
   place-items: center;
-  border-radius: var(--finansee-radius-sm);
-  background-image: var(--finansee-gradient);
-  color: #ffffff;
+  border-radius: var(--finansee-radius-pill);
+  background: var(--finansee-primary);
+  color: var(--finansee-on-primary);
 }
 
 .finanseeToast--error .finanseeToast__icon {
@@ -612,8 +643,8 @@ button {
 
 .finanseeToast--info .finanseeToast__icon,
 .finanseeToast--success .finanseeToast__icon {
-  background-image: var(--finansee-gradient);
-  color: #ffffff;
+  background: var(--finansee-primary);
+  color: var(--finansee-on-primary);
 }
 
 .finanseeToast--loading .finanseeToast__icon {
@@ -649,7 +680,7 @@ button {
   width: 26px;
   place-items: center;
   border: 0;
-  border-radius: 9px;
+  border-radius: var(--finansee-radius-sm);
   background: transparent;
   color: var(--finansee-muted);
 }
@@ -733,7 +764,7 @@ button {
   html {
     height: 100%;
     overflow: hidden;
-    touch-action: manipulation;
+    touch-action: pan-y;
     -webkit-text-size-adjust: 100%;
     text-size-adjust: 100%;
   }
@@ -767,7 +798,11 @@ button {
   .app-main {
     flex: 1;
     min-height: 0;
-    overflow: hidden;
+    overflow-x: hidden;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    -webkit-overflow-scrolling: touch;
+    touch-action: pan-y;
   }
 
   .app-header {
@@ -776,14 +811,15 @@ button {
   }
 
   .app-content {
-    flex: 1;
-    min-height: 0;
-    overflow-x: hidden;
-    overflow-y: auto;
-    overscroll-behavior: contain;
-    -webkit-overflow-scrolling: touch;
+    flex: none;
+    min-height: min-content;
+    overflow: visible;
     padding: var(--finansee-grid-margin);
     padding-bottom: calc(var(--finansee-grid-margin) + var(--bottom-dock-height));
+  }
+
+  .app-main :is(button, a, [role="button"]) {
+    touch-action: pan-y;
   }
 
   .bottom-dock {
@@ -802,4 +838,19 @@ button {
     /* Avoid iOS rubber-band / chrome resize from dragging the dock with scroll */
     transform: translateZ(0);
   }
+}
+
+html[data-hide-values="true"] .finansee-amount {
+  letter-spacing: 0.08em;
+}
+
+html[data-hide-values="true"] .finansee-progress-fill {
+  width: 0% !important;
+  min-width: 0 !important;
+}
+
+html[data-hide-values="true"] .finansee-sensitive-chart {
+  filter: blur(7px);
+  pointer-events: none;
+  user-select: none;
 }

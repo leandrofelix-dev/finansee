@@ -7,11 +7,9 @@ import {
   useState,
   type PointerEvent as ReactPointerEvent,
 } from "react";
-import { Loader2, MoreHorizontal } from "lucide-react";
+import { MoreHorizontal } from "lucide-react";
 import { MobileOptionSheet } from "@/components/moleculas/MobileOptionSheet";
-import { UserAvatar } from "@/components/atoms/UserAvatar";
 import { useMobileOptionSheet } from "@/hooks/useMobileOptionSheet";
-import { authClient } from "@/lib/auth-client";
 import { dockMoreLinks, dockPrimaryLinks, isLinkActive } from "@/lib/navigation";
 import { cn } from "@/lib/utils";
 
@@ -30,11 +28,6 @@ type DockSlot =
       id: "more";
       kind: "more";
       label: string;
-    }
-  | {
-      id: "profile";
-      kind: "profile";
-      label: string;
     };
 
 const dockSlots: DockSlot[] = [
@@ -49,7 +42,6 @@ const dockSlots: DockSlot[] = [
     })
   ),
   { id: "more", kind: "more", label: "Mais opções" },
-  { id: "profile", kind: "profile", label: "Meu perfil" },
 ];
 
 function nearestIndex(x: number, centers: number[]) {
@@ -78,10 +70,6 @@ export function BottomDock() {
     sheetDrag: moreSheetDrag,
     handleOpenChange: handleMoreOpenChange,
   } = useMobileOptionSheet();
-  const { data: session, isPending } = authClient.useSession();
-  const user = session?.user;
-  const displayName = user?.name?.trim() || user?.email || "Usuário";
-
   const trackRef = useRef<HTMLDivElement>(null);
   const slotRefs = useRef<Array<HTMLElement | null>>([]);
   const centersRef = useRef<number[]>([]);
@@ -106,14 +94,10 @@ export function BottomDock() {
   const isMoreRouteActive = dockMoreLinks.some((link) =>
     isLinkActive(pathname, link.href, link.exact)
   );
-  const isProfileActive = isLinkActive(pathname, "/profile");
 
   const activeIndex = (() => {
     if (moreOpen) {
       return dockSlots.findIndex((slot) => slot.kind === "more");
-    }
-    if (isProfileActive) {
-      return dockSlots.findIndex((slot) => slot.kind === "profile");
     }
     const linkIndex = dockSlots.findIndex(
       (slot) =>
@@ -125,7 +109,7 @@ export function BottomDock() {
     if (isMoreRouteActive) {
       return dockSlots.findIndex((slot) => slot.kind === "more");
     }
-    return 0;
+    return -1;
   })();
 
   const measureCenters = useCallback(() => {
@@ -147,6 +131,10 @@ export function BottomDock() {
 
   const syncThumbToIndex = useCallback(
     (index: number) => {
+      if (index < 0) {
+        setHoverIndex(null);
+        return;
+      }
       const centers = measureCenters();
       const center = centers[index];
       if (center === undefined) {
@@ -191,15 +179,7 @@ export function BottomDock() {
       return;
     }
 
-    if (slot.kind === "more") {
-      setMoreOpen(true);
-      return;
-    }
-
-    setMoreOpen(false);
-    if (!isProfileActive) {
-      navigate("/profile");
-    }
+    setMoreOpen(true);
   }
 
   function onSlotPointerDown(event: ReactPointerEvent<HTMLElement>, index: number) {
@@ -292,7 +272,8 @@ export function BottomDock() {
               aria-hidden
               className={cn(
                 "pointer-events-none absolute top-1/2 z-0 size-9 -translate-x-1/2 -translate-y-1/2 rounded-full bg-white shadow-sm",
-                !dragging && "transition-[left] duration-200 ease-out"
+                !dragging && "transition-[left] duration-200 ease-out",
+                visualIndex < 0 && !dragging && "opacity-0"
               )}
               style={{ left: thumbX }}
             />
@@ -358,45 +339,7 @@ export function BottomDock() {
                 );
               }
 
-              return (
-                <button
-                  key={slot.id}
-                  ref={(node) => {
-                    slotRefs.current[index] = node;
-                  }}
-                  aria-current={isProfileActive ? "page" : undefined}
-                  aria-label={slot.label}
-                  className={slotClassName}
-                  type="button"
-                  onPointerCancel={(event) => finishPointer(event, true)}
-                  onPointerDown={(event) => onSlotPointerDown(event, index)}
-                  onPointerMove={onSlotPointerMove}
-                  onPointerUp={(event) => finishPointer(event, false)}
-                >
-                  <span
-                    className={cn(
-                      "grid size-9 shrink-0 place-items-center overflow-hidden rounded-full border transition-colors",
-                      selected
-                        ? "border-transparent"
-                        : "border-[color-mix(in_srgb,var(--finansee-border)_80%,transparent)]"
-                    )}
-                  >
-                    {isPending ? (
-                      <Loader2
-                        aria-hidden
-                        className="size-4 animate-spin text-muted-foreground"
-                      />
-                    ) : (
-                      <UserAvatar
-                        className="size-full object-cover"
-                        fallbackClassName="size-full text-sm font-semibold text-foreground"
-                        image={user?.image}
-                        name={displayName}
-                      />
-                    )}
-                  </span>
-                </button>
-              );
+              return null;
             })}
           </div>
         </nav>

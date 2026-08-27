@@ -29,6 +29,7 @@ vi.mock("@/context/DashboardNavigationContext", () => ({
 
 import { AdminLayout } from "@/routes/AdminLayout";
 import { ProtectedLayout } from "@/routes/ProtectedLayout";
+import { HideValuesProvider } from "@/hooks/useHideValues";
 
 afterEach(() => {
   cleanup();
@@ -120,16 +121,18 @@ describe("AdminUsersTable", () => {
 
 function renderRoutes(path: string) {
   return render(
-    <MemoryRouter initialEntries={[path]}>
-      <Routes>
-        <Route element={<AdminLayout />}>
-          <Route path="/admin" element={<div>ADMIN AREA</div>} />
-        </Route>
-        <Route element={<ProtectedLayout />}>
-          <Route path="/" element={<div>FINANCE AREA</div>} />
-        </Route>
-      </Routes>
-    </MemoryRouter>
+    <HideValuesProvider>
+      <MemoryRouter initialEntries={[path]}>
+        <Routes>
+          <Route element={<AdminLayout />}>
+            <Route path="/admin" element={<div>ADMIN AREA</div>} />
+          </Route>
+          <Route element={<ProtectedLayout />}>
+            <Route path="/" element={<div>FINANCE AREA</div>} />
+          </Route>
+        </Routes>
+      </MemoryRouter>
+    </HideValuesProvider>
   );
 }
 

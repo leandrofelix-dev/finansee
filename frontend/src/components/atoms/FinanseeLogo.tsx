@@ -1,4 +1,6 @@
 import { useTheme } from "@/hooks/useTheme";
+import { useAccentColor } from "@/hooks/useAccentColor";
+import { renderBrandIconSvgDataUrl } from "@/lib/brand-icon";
 import { cn } from "@/lib/utils";
 
 type FinanseeLogoProps = {
@@ -23,6 +25,8 @@ const iconSizes = {
 
 export function FinanseeLogo({ size = "md", showWordmark = true, className }: FinanseeLogoProps) {
   const { theme } = useTheme();
+  const { accentColor } = useAccentColor();
+  const markSrc = renderBrandIconSvgDataUrl(accentColor);
 
   if (!showWordmark) {
     const icon = iconSizes[size];
@@ -33,7 +37,7 @@ export function FinanseeLogo({ size = "md", showWordmark = true, className }: Fi
           alt="finansee"
           className="block object-contain"
           height={icon}
-          src="/iso.png"
+          src={markSrc}
           width={icon}
         />
       </div>

@@ -1,6 +1,5 @@
 import type { ComponentType } from "react";
 import {
-  AlertCircle,
   BadgeDollarSign,
   CreditCard,
   PiggyBank,
@@ -69,13 +68,6 @@ export const quickCreateOptions: QuickCreateOption[] = [
     description: "Compra no cartão",
     icon: ShoppingBag,
     href: hrefForQuickCreate("installments"),
-  },
-  {
-    id: "debts",
-    label: "Dívida",
-    description: "Compromisso a pagar",
-    icon: AlertCircle,
-    href: hrefForQuickCreate("debts"),
   },
   {
     id: "cards",

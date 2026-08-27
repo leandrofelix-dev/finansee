@@ -21,6 +21,7 @@ import { Input } from "@/components/atoms/input";
 import { Skeleton } from "@/components/atoms/Skeleton";
 import { DashboardSectionTitle } from "@/components/moleculas/DashboardSectionTitle";
 import { ProfileFinancialPreferencesForm } from "@/components/moleculas/ProfileFinancialPreferencesForm";
+import { AccentColorPicker } from "@/components/moleculas/AccentColorPicker";
 import { ThemeToggle } from "@/components/moleculas/ThemeToggle";
 import { PageHeader } from "@/components/moleculas/PageHeader";
 import { ProfilePageSkeleton } from "@/components/moleculas/PageSkeletons";
@@ -89,7 +90,7 @@ function MetricTile({
             role="progressbar"
           >
             <div
-              className={dashboardStyles.reserveTargetFill}
+              className={cn(dashboardStyles.reserveTargetFill, "finansee-progress-fill")}
               style={{ width: `${Math.min(100, Math.max(0, progress))}%` }}
             />
           </div>
@@ -397,7 +398,10 @@ export function ProfilePage() {
                 </h2>
               </div>
               <div className={styles.sectionBody}>
-                <ThemeToggle variant="settings" />
+                <div className="grid gap-6">
+                  <ThemeToggle variant="settings" />
+                  <AccentColorPicker />
+                </div>
               </div>
             </section>
           }

@@ -1,7 +1,7 @@
 .content {
   display: grid;
   gap: 0.5rem;
-  border-radius: 8px;
+  border-radius: var(--finansee-radius-sm);
   border: 1px solid var(--finansee-border);
   background: var(--finansee-surface);
   padding: 0.875rem 1.125rem;
@@ -31,18 +31,18 @@
   width: 0.9375rem;
   height: 0.9375rem;
   flex-shrink: 0;
-  color: color-mix(in srgb, var(--finansee-gradient-start) 72%, var(--finansee-muted));
+  color: var(--finansee-muted);
   opacity: 0.95;
 }
 
 .title {
-  font-size: 0.8rem;
+  font-size: var(--finansee-text-label);
   font-weight: 500;
   color: var(--finansee-muted);
 }
 
 .value {
-  font-size: 0.98rem;
+  font-size: var(--finansee-text-title);
   font-weight: 700;
   letter-spacing: -0.025em;
   color: var(--finansee-text);
@@ -50,7 +50,7 @@
 }
 
 .meta {
-  font-size: 0.76rem;
+  font-size: var(--finansee-text-meta);
   font-weight: 500;
   color: var(--finansee-muted-soft);
 }

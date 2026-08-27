@@ -6,6 +6,7 @@ import {
   CalendarPage,
   CardsPage,
   CategoriesPage,
+  ChartsPage,
   DashboardPage,
   DebtsPage,
   FixedPage,
@@ -37,6 +38,7 @@ export function AppRouter() {
 
         <Route element={<ProtectedLayout />}>
           <Route path="/" element={<DashboardPage />} />
+          <Route path="/charts" element={<ChartsPage />} />
           <Route path="/cards" element={<CardsPage />} />
           <Route path="/categories" element={<CategoriesPage />} />
           <Route path="/incomes" element={<IncomesPage />} />

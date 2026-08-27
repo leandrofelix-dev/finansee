@@ -61,7 +61,7 @@ function SheetContent({
           "duration-300 ease-[cubic-bezier(0.32,0.72,0,1)]",
           "data-open:animate-in data-closed:animate-out",
           side === "bottom" &&
-            "inset-x-0 bottom-0 h-auto border-t data-open:fade-in-0 data-open:slide-in-from-bottom data-closed:fade-out-0 data-closed:slide-out-to-bottom data-starting-style:translate-y-full data-ending-style:translate-y-full",
+            "inset-x-0 bottom-0 h-auto rounded-t-[var(--finansee-radius-xl)] border-t data-open:fade-in-0 data-open:slide-in-from-bottom data-closed:fade-out-0 data-closed:slide-out-to-bottom data-starting-style:translate-y-full data-ending-style:translate-y-full",
           side === "top" &&
             "inset-x-0 top-0 h-auto border-b data-open:fade-in-0 data-open:slide-in-from-top data-closed:fade-out-0 data-closed:slide-out-to-top data-starting-style:translate-y-[-2.5rem] data-ending-style:translate-y-[-2.5rem]",
           side === "left" &&
@@ -119,7 +119,7 @@ function SheetTitle({ className, ...props }: SheetPrimitive.Title.Props) {
     <SheetPrimitive.Title
       data-slot="sheet-title"
       className={cn(
-        "text-base font-medium text-foreground",
+        "text-[length:var(--finansee-text-title)] font-semibold text-foreground",
         className
       )}
       {...props}

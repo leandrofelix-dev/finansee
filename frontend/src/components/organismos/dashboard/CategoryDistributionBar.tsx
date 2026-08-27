@@ -1,5 +1,6 @@
 import { colorGradientStyle } from "@/lib/color-gradient";
 import { formatCurrency } from "@/lib/format";
+import { cn } from "@/lib/utils";
 import styles from "./CategoryDistributionBar.module.css";
 
 export type CategoryDistributionShare = {
@@ -74,7 +75,7 @@ export function CategoryDistributionBar({
         {shares.map((share) => (
           <div
             key={share.id}
-            className={styles.categorySegment}
+            className={cn(styles.categorySegment, "finansee-progress-fill")}
             style={{
               width: `${share.percent}%`,
               ...colorGradientStyle(share.cor),

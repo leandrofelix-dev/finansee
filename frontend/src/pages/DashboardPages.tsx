@@ -1,3 +1,5 @@
+import { useSyncExternalStore } from "react";
+import { Navigate } from "react-router-dom";
 import { FinanceCalendar } from "@/components/templates/FinanceCalendar";
 import { FinanceDashboard } from "@/components/templates/FinanceDashboard";
 import { InstallmentTimeline } from "@/components/templates/InstallmentTimeline";
@@ -8,8 +10,30 @@ type Props = {
   initialTab?: DashboardTab;
 };
 
+const DESKTOP_MEDIA = "(min-width: 768px)";
+
+function subscribeDesktop(onStoreChange: () => void) {
+  const media = window.matchMedia(DESKTOP_MEDIA);
+  media.addEventListener("change", onStoreChange);
+  return () => media.removeEventListener("change", onStoreChange);
+}
+
+function isDesktopViewport() {
+  return window.matchMedia(DESKTOP_MEDIA).matches;
+}
+
 export function DashboardPage({ initialTab = "overview" }: Props) {
   return <FinanceDashboard initialTab={initialTab} />;
+}
+
+export function ChartsPage() {
+  const isDesktop = useSyncExternalStore(subscribeDesktop, isDesktopViewport, () => false);
+
+  if (isDesktop) {
+    return <Navigate replace to="/" />;
+  }
+
+  return <FinanceDashboard surface="charts" />;
 }
 
 export function CardsPage() {

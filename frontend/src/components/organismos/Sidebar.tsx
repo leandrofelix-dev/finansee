@@ -30,7 +30,7 @@ function NavItemLabel({ expanded, children }: { expanded: boolean; children: Rea
 
 function navItemStateClassName(isActive: boolean) {
   return isActive
-    ? "bg-[image:var(--finansee-gradient)] text-white [&_svg]:text-white"
+    ? "bg-white text-black [&_svg]:text-black"
     : "text-muted-foreground hover:bg-[var(--finansee-surface-elevated)] hover:text-foreground";
 }
 
@@ -252,7 +252,7 @@ export function Sidebar() {
                 className={cn(
                   "sidebar-pin mx-auto flex size-7 shrink-0 items-center justify-center rounded-full border-0",
                   pinned
-                    ? "bg-[image:var(--finansee-gradient)] text-white shadow-sm"
+                    ? "bg-white text-black shadow-sm"
                     : "bg-transparent text-muted-foreground/45 hover:bg-[var(--finansee-surface-elevated)] hover:text-muted-foreground"
                 )}
                 onClick={togglePinned}

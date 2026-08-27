@@ -17,22 +17,33 @@
   gap: 8px;
 }
 
+.filterChipInactive {
+  border-color: color-mix(in srgb, var(--finansee-text) 10%, transparent) !important;
+  background: transparent !important;
+  color: var(--finansee-muted) !important;
+}
+
+.filterChipInactive:hover {
+  background: var(--finansee-surface-elevated) !important;
+  color: var(--finansee-text) !important;
+}
+
 .filterChipActive {
-  border-color: color-mix(in srgb, var(--finansee-gradient-start) 72%, var(--finansee-border)) !important;
-  background: color-mix(in srgb, var(--finansee-gradient-start) 80%, #121212) !important;
-  color: #ffffff !important;
+  border-color: transparent !important;
+  background: #ffffff !important;
+  color: #111111 !important;
 }
 
 .filterChipActive:hover {
-  background: color-mix(in srgb, var(--finansee-gradient-start) 88%, #121212) !important;
+  background: #f3f3f3 !important;
 }
 
 :global(html.light) .filterChipActive {
-  border-color: color-mix(in srgb, var(--finansee-gradient-start) 38%, var(--finansee-border)) !important;
-  background: color-mix(in srgb, var(--finansee-gradient-start) 14%, #ffffff) !important;
-  color: color-mix(in srgb, var(--finansee-gradient-end) 92%, #000000) !important;
+  border-color: var(--finansee-border) !important;
+  background: #111111 !important;
+  color: #ffffff !important;
 }
 
 :global(html.light) .filterChipActive:hover {
-  background: color-mix(in srgb, var(--finansee-gradient-start) 20%, #ffffff) !important;
+  background: #222222 !important;
 }

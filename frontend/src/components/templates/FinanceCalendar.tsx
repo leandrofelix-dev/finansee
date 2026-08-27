@@ -36,6 +36,10 @@ import {
 } from "@/lib/calendar-types";
 import { cn } from "@/lib/utils";
 import { PageHeader } from "@/components/moleculas/PageHeader";
+import { MobileOptionSheet } from "@/components/moleculas/MobileOptionSheet";
+import { useBottomSheetDrag } from "@/hooks/useBottomSheetDrag";
+import { useIsMobile } from "@/hooks/useIsMobile";
+import dashboardStyles from "@/components/organismos/dashboard/dashboard.module.css";
 import styles from "./FinanceCalendar.module.css";
 
 const WEEKDAYS = ["dom", "seg", "ter", "qua", "qui", "sex", "sab"];
@@ -271,6 +275,7 @@ export function FinanceCalendar() {
   const [detailOpen, setDetailOpen] = useState(false);
   const [activeFilters, setActiveFilters] = useState<Set<CalendarFilterId>>(() => new Set());
   const [filtersOpen, setFiltersOpen] = useState(false);
+  const isMobile = useIsMobile();
 
   const loadMonth = useCallback(async (nextYear: number, nextMonth: number) => {
     const calendarLink = links?.calendar;
@@ -318,10 +323,20 @@ export function FinanceCalendar() {
 
   const selectedDay = selectedDayKey ? daysByDate.get(selectedDayKey) ?? null : null;
 
+  function closeDayDetail() {
+    setDetailOpen(false);
+    setSelectedDayKey(null);
+  }
+
+  const dayDetailDrag = useBottomSheetDrag({
+    enabled: isMobile && detailOpen,
+    onDismiss: closeDayDetail,
+  });
+
   useEffect(() => {
     if (selectedDayKey && !daysByDate.has(selectedDayKey)) {
-      setDetailOpen(false);
-      setSelectedDayKey(null);
+      dayDetailDrag.reset();
+      closeDayDetail();
     }
   }, [daysByDate, selectedDayKey]);
 
@@ -370,6 +385,61 @@ export function FinanceCalendar() {
     setDetailOpen(true);
   }
 
+  const dayDetailTitle = selectedDay
+    ? dayFormatter.format(new Date(`${selectedDay.date}T12:00:00`))
+    : "Movimentações do dia";
+
+  const dayDetailBody = selectedDay ? (
+    <>
+      <div className={styles.detailTotals}>
+        <div className={styles.detailTotalRow}>
+          <span>Entradas</span>
+          <span className="amount-positive">{formatCurrency(selectedDay.income)}</span>
+        </div>
+        <div className={styles.detailTotalRow}>
+          <span>Saídas</span>
+          <span className="amount-negative">{formatCurrency(selectedDay.expense)}</span>
+        </div>
+      </div>
+
+      <div className={styles.detailList}>
+        {selectedDay.items.map((item) => (
+          <article
+            className={cn(
+              styles.detailItem,
+              isExpenseType(item.type) ? styles.detailItemExpense : styles.detailItemIncome
+            )}
+            key={item.id}
+          >
+            <div className={styles.detailMain}>
+              <div className={styles.detailTitle}>
+                <ItemLabel label={item.label} type={item.type} />
+              </div>
+              <div className={styles.detailMeta}>
+                <span>{itemTypeLabel(item.type)}</span>
+                {item.category ? (
+                  <CategoryTag
+                    color={item.category.color}
+                    icon={getCategoryIcon(item.category.icon)}
+                    name={item.category.name}
+                  />
+                ) : null}
+                {item.card ? (
+                  <CardTag color={item.card.color} name={item.card.name} />
+                ) : null}
+              </div>
+            </div>
+            <ItemAmount
+              amount={item.amount}
+              className={styles.detailAmount}
+              expense={isExpenseType(item.type)}
+            />
+          </article>
+        ))}
+      </div>
+    </>
+  ) : null;
+
   if (loading) {
     return (
       <div className={styles.page}>
@@ -378,19 +448,58 @@ export function FinanceCalendar() {
     );
   }
 
-  function MonthNav() {
+  function MonthNav({ stepper = false }: { stepper?: boolean }) {
+    const previousButton = (
+      <Button
+        aria-label="Mês anterior"
+        className={stepper ? "size-9 shrink-0 px-0" : undefined}
+        onClick={goToPreviousMonth}
+        size={stepper ? "sm" : "icon"}
+        type="button"
+        variant="secondary"
+      >
+        <ChevronLeft size={stepper ? 16 : 18} />
+      </Button>
+    );
+    const nextButton = (
+      <Button
+        aria-label="Próximo mês"
+        className={stepper ? "size-9 shrink-0 px-0" : undefined}
+        onClick={goToNextMonth}
+        size={stepper ? "sm" : "icon"}
+        type="button"
+        variant="secondary"
+      >
+        <ChevronRight size={stepper ? 16 : 18} />
+      </Button>
+    );
+
+    if (stepper) {
+      return (
+        <div
+          className={cn(dashboardStyles.periodStepper, styles.monthStepper)}
+          role="group"
+          aria-label="Navegar mês"
+        >
+          {previousButton}
+          <div className={dashboardStyles.periodStepperMain}>
+            <div className={cn(dashboardStyles.periodStepperLabel, styles.monthStepperLabel)}>
+              {monthFormatter.format(visibleMonth)}
+            </div>
+          </div>
+          {nextButton}
+        </div>
+      );
+    }
+
     return (
       <div className={styles.monthNav} role="group" aria-label="Navegar mês">
-        <Button aria-label="Mês anterior" onClick={goToPreviousMonth} size="icon" type="button" variant="secondary">
-          <ChevronLeft size={18} />
-        </Button>
+        {previousButton}
         <span className={styles.monthNavLabel}>
           <span className={styles.monthNavLabelFull}>{monthFormatter.format(visibleMonth)}</span>
           <span className={styles.monthNavLabelShort}>{monthFormatterShort.format(visibleMonth)}</span>
         </span>
-        <Button aria-label="Próximo mês" onClick={goToNextMonth} size="icon" type="button" variant="secondary">
-          <ChevronRight size={18} />
-        </Button>
+        {nextButton}
       </div>
     );
   }
@@ -405,7 +514,7 @@ export function FinanceCalendar() {
         />
       </div>
       <div className={styles.mobileToolbar}>
-        <MonthNav />
+        <MonthNav stepper />
         <button
           aria-controls="calendar-filter-list"
           aria-expanded={filtersOpen}
@@ -584,75 +693,43 @@ export function FinanceCalendar() {
         </div>
       </section>
 
-      <Dialog
-        onOpenChange={(open) => {
-          setDetailOpen(open);
-          if (!open) setSelectedDayKey(null);
-        }}
-        open={detailOpen}
-      >
-        <DialogContent className="flex max-h-[min(90vh,44rem)] w-full flex-col gap-0 overflow-hidden p-0 sm:max-w-md">
-          {selectedDay ? (
-            <>
-              <DialogHeader className="pr-14" variant="section">
-                <DialogTitle className="capitalize">
-                  {dayFormatter.format(new Date(`${selectedDay.date}T12:00:00`))}
-                </DialogTitle>
-                <DialogDescription>Detalhes das movimentações do dia.</DialogDescription>
-              </DialogHeader>
-
-              <DialogBody>
-                <div className={styles.detailTotals}>
-                  <div className={styles.detailTotalRow}>
-                    <span>Entradas</span>
-                    <span className="amount-positive">{formatCurrency(selectedDay.income)}</span>
-                  </div>
-                  <div className={styles.detailTotalRow}>
-                    <span>Saídas</span>
-                    <span className="amount-negative">{formatCurrency(selectedDay.expense)}</span>
-                  </div>
-                </div>
-
-                <div className={styles.detailList}>
-                  {selectedDay.items.map((item) => (
-                    <article
-                      className={cn(
-                        styles.detailItem,
-                        isExpenseType(item.type) ? styles.detailItemExpense : styles.detailItemIncome
-                      )}
-                      key={item.id}
-                    >
-                      <div className={styles.detailMain}>
-                        <div className={styles.detailTitle}>
-                          <ItemLabel label={item.label} type={item.type} />
-                        </div>
-                        <div className={styles.detailMeta}>
-                          <span>{itemTypeLabel(item.type)}</span>
-                          {item.category ? (
-                            <CategoryTag
-                              color={item.category.color}
-                              icon={getCategoryIcon(item.category.icon)}
-                              name={item.category.name}
-                            />
-                          ) : null}
-                          {item.card ? (
-                            <CardTag color={item.card.color} name={item.card.name} />
-                          ) : null}
-                        </div>
-                      </div>
-                      <ItemAmount
-                        amount={item.amount}
-                        className={styles.detailAmount}
-                        expense={isExpenseType(item.type)}
-                      />
-                    </article>
-                  ))}
-                </div>
-              </DialogBody>
-            </>
-          ) : null}
-        </DialogContent>
-      </Dialog>
+      {isMobile ? (
+        <MobileOptionSheet
+          description="Detalhes das movimentações do dia."
+          onOpenChange={(next) => {
+            if (!next) {
+              dayDetailDrag.reset();
+              closeDayDetail();
+            }
+          }}
+          open={detailOpen}
+          sheetDrag={dayDetailDrag}
+          title={dayDetailTitle}
+          titleClassName="capitalize"
+        >
+          {dayDetailBody}
+        </MobileOptionSheet>
+      ) : (
+        <Dialog
+          onOpenChange={(open) => {
+            setDetailOpen(open);
+            if (!open) setSelectedDayKey(null);
+          }}
+          open={detailOpen}
+        >
+          <DialogContent className="flex max-h-[min(90vh,44rem)] w-full flex-col gap-0 overflow-hidden p-0 sm:max-w-md">
+            {selectedDay ? (
+              <>
+                <DialogHeader className="pr-14" variant="section">
+                  <DialogTitle className="capitalize">{dayDetailTitle}</DialogTitle>
+                  <DialogDescription>Detalhes das movimentações do dia.</DialogDescription>
+                </DialogHeader>
+                <DialogBody>{dayDetailBody}</DialogBody>
+              </>
+            ) : null}
+          </DialogContent>
+        </Dialog>
+      )}
     </div>
   );
 }

@@ -182,7 +182,7 @@ function InstallmentProgressCell({ installment }: { installment: Installment }) 
           <span className={styles.installmentProgressRemaining}>{remaining} restantes</span>
         </div>
         <div aria-hidden className={styles.installmentProgressBar}>
-          <div className={styles.installmentProgressFill} style={{ width: `${progress}%` }} />
+          <div className={cn(styles.installmentProgressFill, "finansee-progress-fill")} style={{ width: `${progress}%` }} />
         </div>
       </div>
     </TextCell>
@@ -606,7 +606,7 @@ export function InvoiceTimeline({
                     </div>
                     <div className="mt-2 h-1 overflow-hidden rounded-full bg-muted">
                       <div
-                        className="h-full rounded-full transition-[width] duration-300"
+                        className="finansee-progress-fill h-full rounded-full transition-[width] duration-300"
                         style={{
                           width: `${usage.percent}%`,
                           backgroundColor: brandColor,

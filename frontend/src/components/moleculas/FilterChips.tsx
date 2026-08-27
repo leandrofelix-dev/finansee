@@ -40,13 +40,14 @@ export function FilterChips<T extends string>({
               aria-pressed={isActive}
               className={cn(
                 "h-8 gap-1.5 rounded-full px-3 text-[0.78rem] font-semibold",
+                !isActive && styles.filterChipInactive,
                 isActive && styles.filterChipActive
               )}
               onClick={() => onChange(option.id)}
               role="tab"
               size="sm"
               type="button"
-              variant="secondary"
+              variant={isActive ? "white" : "outline"}
             >
               {Icon ? <Icon aria-hidden className="shrink-0" size={14} /> : null}
               {option.label}

@@ -1,5 +1,14 @@
 import { describe, expect, it } from "vitest";
-import { hrefForInvoice, hrefForTab, isLinkActive, tabToHref } from "@/lib/navigation";
+import {
+  chartsLink,
+  dockMoreLinks,
+  dockPrimaryLinks,
+  hrefForInvoice,
+  hrefForTab,
+  isLinkActive,
+  tabToHref,
+  timelineLink,
+} from "@/lib/navigation";
 
 describe("navigation", () => {
   it("maps tabs to hrefs", () => {
@@ -20,5 +29,23 @@ describe("navigation", () => {
     expect(isLinkActive("/cards/edit", "/cards")).toBe(true);
     expect(isLinkActive("/installments/timeline", "/installments", true)).toBe(false);
     expect(isLinkActive("/installments", "/installments", true)).toBe(true);
+  });
+
+  it("orders the mobile dock as Início, Dashboards, Calendário, Timeline", () => {
+    expect(dockPrimaryLinks.map((link) => link.href)).toEqual([
+      "/",
+      chartsLink.href,
+      "/calendar",
+      timelineLink.href,
+    ]);
+    expect(dockPrimaryLinks.map((link) => link.label)).toEqual([
+      "Início",
+      "Dashboards",
+      "Calendário",
+      "Timeline",
+    ]);
+    expect(dockMoreLinks.some((link) => link.href === timelineLink.href)).toBe(false);
+    expect(dockMoreLinks.some((link) => link.href === "/transactions")).toBe(true);
+    expect(dockMoreLinks.some((link) => link.href === "/debts")).toBe(false);
   });
 });
