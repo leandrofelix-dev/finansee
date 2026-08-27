@@ -3,6 +3,7 @@
 | Rota | Page | Endpoint API | Tipo domínio |
 |------|------|--------------|--------------|
 | `/` | DashboardPage | `GET /api/v1/dashboard` + coleções CRUD | — |
+| `/charts` | ChartsPage (mobile) | `GET /api/v1/dashboard` | — |
 | `/cards` | CardsPage | `GET /api/v1/cards` | `Cartao` |
 | `/categories` | CategoriesPage | `GET /api/v1/categories` | `Categoria` |
 | `/incomes` | IncomesPage | `GET /api/v1/incomes` | `Entrada` |
@@ -31,4 +32,4 @@ Definição de links e tabs: [`../src/lib/navigation.ts`](../src/lib/navigation.
 
 Rotas registradas em [`../src/routes/AppRouter.tsx`](../src/routes/AppRouter.tsx)
 
-> A timeline de parcelamentos fica na navegação principal (junto de Dashboard/Calendário/Projeções) e exibe parcelamentos de cartão e de dinheiro na mesma tela.
+> No mobile, o dock traz Início, Dashboards, Calendário, Timeline e Mais. A tela de dashboards (`/charts`) concentra os gráficos do overview; o início fica só com os cards. Gastos avulsos fica no menu Mais. `/debts` permanece no router (legado), mas não entra na navegação — dívida recorrente vai em Fixos, pontual em Gastos avulsos, financiamento em Parcelamentos. No desktop, a sidebar e o dashboard permanecem como estão (`/charts` redireciona para `/`).

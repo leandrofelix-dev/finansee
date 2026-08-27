@@ -9,7 +9,7 @@ import {
   YAxis,
 } from "recharts";
 import { ArrowDownLeft, ArrowUpRight, CalendarDays, PiggyBank, ReceiptText } from "lucide-react";
-import { formatCurrency, formatDate } from "@/lib/format";
+import { formatCurrency, formatCurrencyTick, formatDate } from "@/lib/format";
 import {
   ChartTooltipContent,
   ChartTooltipMeta,
@@ -75,13 +75,9 @@ export function ReserveEvolutionChart({ data }: ReserveEvolutionChartProps) {
       <ResponsiveContainer height="100%" width="100%">
         <ComposedChart data={data} margin={{ top: 12, right: 12, left: 0, bottom: 4 }}>
           <defs>
-            <linearGradient id="finanseeReserveGradient" x1="0" x2="0" y1="0" y2="1">
-              <stop offset="0%" stopColor="var(--finansee-gradient-start)" />
-              <stop offset="100%" stopColor="var(--finansee-gradient-end)" />
-            </linearGradient>
             <linearGradient id="finanseeReserveAreaGradient" x1="0" x2="0" y1="0" y2="1">
-              <stop offset="0%" stopColor="color-mix(in srgb, var(--finansee-gradient-start) 28%, transparent)" />
-              <stop offset="100%" stopColor="color-mix(in srgb, var(--finansee-gradient-end) 4%, transparent)" />
+              <stop offset="0%" stopColor="color-mix(in srgb, var(--finansee-chart-income) 18%, transparent)" />
+              <stop offset="100%" stopColor="color-mix(in srgb, var(--finansee-chart-income) 2%, transparent)" />
             </linearGradient>
           </defs>
           <CartesianGrid stroke="var(--finansee-border)" strokeDasharray="3 3" vertical={false} />
@@ -96,7 +92,7 @@ export function ReserveEvolutionChart({ data }: ReserveEvolutionChartProps) {
           <YAxis
             axisLine={false}
             tick={{ fill: "var(--finansee-muted)", fontSize: 11 }}
-            tickFormatter={(value) => formatCurrency(value).replace("R$", "R$ ")}
+            tickFormatter={formatCurrencyTick}
             tickLine={false}
             width={80}
           />
@@ -108,12 +104,12 @@ export function ReserveEvolutionChart({ data }: ReserveEvolutionChartProps) {
             type="monotone"
           />
           <Line
-            activeDot={{ r: 5, strokeWidth: 2, fill: "var(--finansee-surface)" }}
+            activeDot={{ r: 5, strokeWidth: 2, fill: "var(--finansee-surface)", stroke: "var(--finansee-chart-income)" }}
             dataKey="saldo"
-            dot={{ fill: "var(--finansee-gradient-start)", r: 3, strokeWidth: 0 }}
+            dot={{ fill: "var(--finansee-chart-income)", r: 3, strokeWidth: 0 }}
             name="Saldo"
-            stroke="url(#finanseeReserveGradient)"
-            strokeWidth={2.5}
+            stroke="var(--finansee-chart-income)"
+            strokeWidth={2.25}
             type="monotone"
           />
         </ComposedChart>

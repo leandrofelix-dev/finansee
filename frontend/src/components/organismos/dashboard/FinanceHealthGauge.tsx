@@ -3,13 +3,23 @@ import { cn } from "@/lib/utils";
 import { Gauge } from "lucide-react";
 import { DashboardSectionTitle } from "@/components/moleculas/DashboardSectionTitle";
 
-const GAUGE_ZONES = [
+export const FINANCE_HEALTH_ZONES = [
   { max: 34, label: "Péssimo", color: "var(--finansee-danger-fg)" },
   { max: 57, label: "Ruim", color: "var(--finansee-expense)" },
   { max: 77, label: "Regular", color: "var(--finansee-warning)" },
-  { max: 91, label: "Bom", color: "var(--finansee-gradient-start)" },
+  { max: 91, label: "Bom", color: "var(--finansee-success)" },
   { max: 100, label: "Excelente", color: "var(--finansee-success)" },
 ] as const;
+
+export function financeHealthZoneSegments() {
+  let previousMax = 0;
+
+  return FINANCE_HEALTH_ZONES.map((zone) => {
+    const width = zone.max - previousMax;
+    previousMax = zone.max;
+    return { ...zone, width };
+  });
+}
 
 const CX = 100;
 const CY = 108;
@@ -40,7 +50,7 @@ function scoreToAngle(score: number) {
 }
 
 function zoneColor(score: number) {
-  return GAUGE_ZONES.find((zone) => score <= zone.max)?.color ?? GAUGE_ZONES[0].color;
+  return FINANCE_HEALTH_ZONES.find((zone) => score <= zone.max)?.color ?? FINANCE_HEALTH_ZONES[0].color;
 }
 
 function easeOutCubic(t: number) {
@@ -111,7 +121,7 @@ export function FinanceHealthGauge({ score, label, className }: FinanceHealthGau
   const displayedScore = Math.round(animatedScore);
 
   let zoneStart = 0;
-  const zoneArcs = GAUGE_ZONES.map((zone) => {
+  const zoneArcs = FINANCE_HEALTH_ZONES.map((zone) => {
     const startAngle = scoreToAngle(zoneStart);
     const endAngle = scoreToAngle(zone.max);
     const path = arcPath(startAngle, endAngle);
@@ -197,7 +207,7 @@ export function FinanceHealthGauge({ score, label, className }: FinanceHealthGau
         </span>
       </div>
 
-      <div className="flex justify-between px-2 text-[0.68rem] font-medium text-muted-foreground/70">
+      <div className="flex justify-between px-2 text-[0.68rem] font-medium text-muted-foreground">
         <span>Péssimo</span>
         <span>Excelente</span>
       </div>

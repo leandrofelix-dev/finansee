@@ -19,6 +19,7 @@ import { CrudPanel, type CrudPanelPagination } from "@/components/moleculas/Crud
 import {
   CrudPageSkeleton,
   DashboardOverviewSkeleton,
+  ChartsOverviewSkeleton,
 } from "@/components/moleculas/PageSkeletons";
 import { FormScreen } from "@/components/moleculas/FormScreen";
 import {
@@ -205,7 +206,13 @@ function asRecord(item: unknown): Record<string, unknown> {
   return item && typeof item === "object" ? (item as Record<string, unknown>) : {};
 }
 
-export function FinanceDashboard({ initialTab = "overview" }: { initialTab?: Tab }) {
+export function FinanceDashboard({
+  initialTab = "overview",
+  surface = "dashboard",
+}: {
+  initialTab?: Tab;
+  surface?: "dashboard" | "charts";
+}) {
   const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
   const navigation = useDashboardNavigation();
@@ -988,10 +995,54 @@ export function FinanceDashboard({ initialTab = "overview" }: { initialTab?: Tab
     setInvoiceMonth((current) => new Date(current.getFullYear(), current.getMonth() + months, 1));
   }
 
+  function renderMetricCards({
+    hideScoreOnMobile = false,
+    showMetrics = true,
+  }: {
+    hideScoreOnMobile?: boolean;
+    showMetrics?: boolean;
+  } = {}) {
+    if (!totals) return null;
+
+    return (
+      <MetricCards
+        availableForMisc={totals.disponivelDiversos ?? 0}
+        committedOutflows={
+          (totals.fixosProjetados ?? 0) +
+          (totals.faturasProjetadas ?? 0) +
+          (totals.parcelamentosProjetados ?? 0) +
+          (totals.dividasProjetadas ?? 0)
+        }
+        dailySpendingAllowance={data.advice?.gastoDiarioSaudavel ?? totals.limiteDiarioDiversos ?? 0}
+        daysRemaining={data.advice?.diasRestantes ?? 1}
+        debts={data.debts}
+        expense={totals.saidasPeriodo}
+        financeScore={financeScore}
+        fixedExpenses={data.fixedExpenses}
+        hideScoreOnMobile={hideScoreOnMobile}
+        income={totals.rendaDisponivel}
+        incomes={data.incomes}
+        installments={data.installments}
+        invoices={data.invoices}
+        miscSpentToDate={totals.diversosGastosAteHoje ?? 0}
+        period={data.advice?.periodo}
+        periodDays={data.advice?.diasPeriodo ?? data.advice?.diasRestantes ?? 1}
+        periodLabel={data.advice?.periodo?.rotulo ?? "atual"}
+        projected={totals.saldoFimMes}
+        reserveAmount={totals.reservaEmergencia ?? 0}
+        reserveTarget={reserveTargetProgress}
+        showMetrics={showMetrics}
+        transactions={data.transactions}
+      />
+    );
+  }
+
   if (loading && !shouldShowFormScreen) {
     return (
       <div className={styles.page}>
-        {activeTab === "overview" ? (
+        {surface === "charts" ? (
+          <ChartsOverviewSkeleton />
+        ) : activeTab === "overview" ? (
           <DashboardOverviewSkeleton />
         ) : (
           <CrudPageSkeleton
@@ -1003,21 +1054,27 @@ export function FinanceDashboard({ initialTab = "overview" }: { initialTab?: Tab
     );
   }
 
+  function renderPeriodNavigator() {
+    if (!data.advice?.periodo) return null;
+
+    return (
+      <FinancialPeriodNavigator
+        isCurrentPeriod={periodOffset === 0}
+        loading={adviceLoading}
+        onNext={() => setPeriodOffset((current) => current + 1)}
+        onPrevious={() => setPeriodOffset((current) => current - 1)}
+        onReset={() => setPeriodOffset(0)}
+        periodLabel={data.advice.periodo.rotulo}
+      />
+    );
+  }
+
   return (
     <div className={styles.page}>
       <>
-      {(activeTab === "overview" || activeTab === "incomes") && data.advice?.periodo ? (
-        <FinancialPeriodNavigator
-          isCurrentPeriod={periodOffset === 0}
-          loading={adviceLoading}
-          onNext={() => setPeriodOffset((current) => current + 1)}
-          onPrevious={() => setPeriodOffset((current) => current - 1)}
-          onReset={() => setPeriodOffset(0)}
-          periodLabel={data.advice.periodo.rotulo}
-        />
-      ) : null}
+      {activeTab === "overview" || activeTab === "incomes" ? renderPeriodNavigator() : null}
 
-      {activeTab === "overview" && totals ? (
+      {activeTab === "overview" && totals && surface === "dashboard" ? (
         <section className={dashboardStyles.topRow}>
           <PatrimonyOverviewHeader
             actions={
@@ -1036,37 +1093,31 @@ export function FinanceDashboard({ initialTab = "overview" }: { initialTab?: Tab
             reserveTarget={reserveTargetProgress}
             showViewToggle={false}
           />
-          <MetricCards
-            debts={data.debts}
-            dailySpendingAllowance={data.advice?.gastoDiarioSaudavel ?? totals.limiteDiarioDiversos ?? 0}
-            daysRemaining={data.advice?.diasRestantes ?? 1}
-            expense={totals.saidasPeriodo}
-            financeScore={financeScore}
-            fixedExpenses={data.fixedExpenses}
-            income={totals.rendaDisponivel}
-            incomes={data.incomes}
-            installments={data.installments}
-            invoices={data.invoices}
-            period={data.advice?.periodo}
-            periodDays={data.advice?.diasPeriodo ?? data.advice?.diasRestantes ?? 1}
-            periodLabel={data.advice?.periodo?.rotulo ?? "atual"}
-            projected={totals.saldoFimMes}
-            reserveAmount={totals.reservaEmergencia ?? 0}
-            reserveTarget={reserveTargetProgress}
-            availableForMisc={totals.disponivelDiversos ?? 0}
-            committedOutflows={
-              (totals.fixosProjetados ?? 0) +
-              (totals.faturasProjetadas ?? 0) +
-              (totals.parcelamentosProjetados ?? 0) +
-              (totals.dividasProjetadas ?? 0)
-            }
-            miscSpentToDate={totals.diversosGastosAteHoje ?? 0}
-            transactions={data.transactions}
-          />
+          {renderMetricCards({
+            hideScoreOnMobile: true,
+          })}
         </section>
       ) : null}
 
-      {activeTab === "overview" ? (
+      {activeTab === "overview" && surface === "dashboard" ? (
+        <div className="hidden md:block">
+          <OverviewTab
+            advice={data.advice}
+            cards={data.cards}
+            categories={data.categories}
+            debts={data.debts}
+            fixedExpenses={data.fixedExpenses}
+            installments={data.installments}
+            invoices={data.invoices}
+            onEdit={(resource, item) => edit(resource, asRecord(item))}
+            onPatrimonyViewChange={setPatrimonyView}
+            patrimonyView={patrimonyView}
+            transactions={data.transactions}
+          />
+        </div>
+      ) : null}
+
+      {activeTab === "overview" && surface === "charts" ? (
         <OverviewTab
           advice={data.advice}
           cards={data.cards}
@@ -1078,6 +1129,7 @@ export function FinanceDashboard({ initialTab = "overview" }: { initialTab?: Tab
           onEdit={(resource, item) => edit(resource, asRecord(item))}
           onPatrimonyViewChange={setPatrimonyView}
           patrimonyView={patrimonyView}
+          showRecentTransactions={false}
           transactions={data.transactions}
         />
       ) : null}
@@ -1402,7 +1454,7 @@ export function FinanceDashboard({ initialTab = "overview" }: { initialTab?: Tab
           onQueryChange={(query) => updateDraftFilters("fixed", { q: query })}
           pagination={toCrudPagination(fixedPagination)}
           query={fixedFilter.q}
-          title="Fixos"
+          title="Gastos fixos"
         >
           <FixedExpensesOverview expenses={fixedSource} />
           <FixedExpensesTable

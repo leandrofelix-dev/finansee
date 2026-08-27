@@ -1,10 +1,13 @@
 import { useMemo, useState, type ReactNode } from "react";
 import { useNavigate } from "react-router-dom";
+import { useHideValues } from "@/hooks/useHideValues";
 import {
   AlertCircle,
   ArrowDownLeft,
+  ArrowLeftRight,
   ArrowUpRight,
   ChevronDown,
+  ChevronRight,
   CalendarDays,
   Coins,
   CreditCard,
@@ -26,6 +29,7 @@ import {
   DialogTitle,
 } from "@/components/atoms/dialog";
 import { Card, CardContent } from "@/components/atoms/card";
+import { AmountDisplay } from "@/components/moleculas/AmountDisplay";
 import { formatCurrency } from "@/lib/format";
 import { buildGlobalSearchUrl } from "@/lib/global-search";
 import {
@@ -51,14 +55,19 @@ import {
 } from "@/components/moleculas/search-result-item";
 import { debtStatusTone } from "@/components/moleculas/TableColumns";
 import { cn } from "@/lib/utils";
+import { useIsMobile } from "@/hooks/useIsMobile";
+import { FinanceHealthBar } from "@/components/organismos/dashboard/FinanceHealthBar";
 import { FinanceScoreContent } from "@/components/organismos/dashboard/FinanceScore";
 import type { FinanceHealthTopic } from "@/components/organismos/dashboard/FinanceScore";
 import { DashboardSectionTitle } from "@/components/moleculas/DashboardSectionTitle";
+import { PageSection } from "@/components/moleculas/PageSection";
 import dashboardStyles from "@/components/organismos/dashboard/dashboard.module.css";
 import type { ReserveTargetProgress } from "@/components/organismos/dashboard/PatrimonyOverviewHeader";
 import type { Advice, CompraParcelada, DespesaFixa, Divida, Entrada, Fatura, Movimentacao } from "@/types/domain";
 
 type MetricCardsProps = {
+  hideScoreOnMobile?: boolean;
+  showMetrics?: boolean;
   income: number;
   expense: number;
   periodLabel: string;
@@ -447,6 +456,8 @@ function IncomeBreakdownDialog({
 }
 
 export function MetricCards({
+  hideScoreOnMobile = false,
+  showMetrics = true,
   financeScore,
   income,
   expense,
@@ -468,6 +479,9 @@ export function MetricCards({
   committedOutflows = 0,
   reserveTarget = null,
 }: MetricCardsProps) {
+  const isMobile = useIsMobile();
+  const { hidden } = useHideValues();
+  const daysRemainingLabel = hidden ? "••" : String(daysRemaining);
   const [showIncomeDetail, setShowIncomeDetail] = useState(false);
   const [showExpenseDetail, setShowExpenseDetail] = useState(false);
   const incomeReceipts = useMemo(() => {
@@ -520,30 +534,97 @@ export function MetricCards({
     projected,
   ]);
 
-  return (
-    <>
-      <Card className="h-full w-full rounded-[var(--finansee-radius-lg)]">
-        <CardContent className="flex h-full flex-col justify-center p-4">
-          <FinanceScoreContent
-            availableForMisc={availableForMisc}
-            committedOutflows={committedOutflows}
-            dailySpendingAllowance={metrics.dailyAllowance}
-            daysRemaining={daysRemaining}
-            label={financeScore.label}
-            miscSpentToDate={miscSpentToDate}
-            periodDays={periodDays}
-            periodLabel={periodLabel}
-            projected={metrics.projectedTotal}
-            reserveAmount={reserveAmount}
-            reserveTarget={reserveTarget}
-            score={financeScore.score}
-            spendableIncome={metrics.incomeTotal}
-            topics={financeScore.topics}
-          />
-        </CardContent>
-      </Card>
-      <div className="grid min-w-0 gap-2 md:grid-cols-2">
-          <Card className="rounded-[var(--finansee-radius-lg)]">
+  const scoreCard = (
+    <Card
+      className={cn(
+        "h-full w-full rounded-[var(--finansee-radius-lg)]",
+        hideScoreOnMobile && "max-md:hidden"
+      )}
+    >
+      <CardContent className="flex h-full flex-col justify-center p-4">
+        <FinanceScoreContent
+          availableForMisc={availableForMisc}
+          committedOutflows={committedOutflows}
+          dailySpendingAllowance={metrics.dailyAllowance}
+          daysRemaining={daysRemaining}
+          label={financeScore.label}
+          miscSpentToDate={miscSpentToDate}
+          periodDays={periodDays}
+          periodLabel={periodLabel}
+          projected={metrics.projectedTotal}
+          reserveAmount={reserveAmount}
+          reserveTarget={reserveTarget}
+          score={financeScore.score}
+          spendableIncome={metrics.incomeTotal}
+          topics={financeScore.topics}
+        />
+      </CardContent>
+    </Card>
+  );
+
+  if (!showMetrics) {
+    return scoreCard;
+  }
+
+  const periodSnapshot = (
+    <article className={dashboardStyles.periodSnapshot}>
+      <button
+        className={dashboardStyles.periodSnapshotRow}
+        onClick={() => setShowIncomeDetail(true)}
+        type="button"
+      >
+        <span
+          aria-hidden
+          className={cn(dashboardStyles.periodSnapshotIcon, dashboardStyles.periodSnapshotIconIncome)}
+        >
+          <ArrowDownLeft size={14} />
+        </span>
+        <span className={dashboardStyles.periodSnapshotLabel}>Entradas</span>
+        <span className={cn(dashboardStyles.periodSnapshotValue, "amount-positive")}>
+          <AmountDisplay value={metrics.incomeTotal} />
+        </span>
+        <ChevronRight aria-hidden className={dashboardStyles.periodSnapshotChevron} size={16} />
+      </button>
+      <button
+        className={dashboardStyles.periodSnapshotRow}
+        onClick={() => setShowExpenseDetail(true)}
+        type="button"
+      >
+        <span
+          aria-hidden
+          className={cn(dashboardStyles.periodSnapshotIcon, dashboardStyles.periodSnapshotIconExpense)}
+        >
+          <ArrowUpRight size={14} />
+        </span>
+        <span className={dashboardStyles.periodSnapshotLabel}>Saídas</span>
+        <span className={cn(dashboardStyles.periodSnapshotValue, "amount-negative")}>
+          <AmountDisplay value={metrics.expenseTotal} />
+        </span>
+        <ChevronRight aria-hidden className={dashboardStyles.periodSnapshotChevron} size={16} />
+      </button>
+      <div className={dashboardStyles.periodSnapshotResult}>
+        <span className={dashboardStyles.periodSnapshotResultLabel}>
+          {metrics.projectedTotal < 0 ? "Déficit previsto" : "Sobra prevista"}
+        </span>
+        <span className={cn(dashboardStyles.periodSnapshotResultValue, projectedClass(metrics.projectedTotal))}>
+          <AmountDisplay value={metrics.projectedTotal} />
+        </span>
+        {metrics.dailyAllowance > 0 ? (
+          <p className={dashboardStyles.periodSnapshotMeta}>
+            <AmountDisplay value={metrics.dailyAllowance} /> / dia · {daysRemainingLabel} dias
+          </p>
+        ) : (
+          <p className={dashboardStyles.periodSnapshotMeta}>
+            {metrics.projectedTotal < 0 ? "Sem margem extra no período" : "Sem margem diária no período"}
+          </p>
+        )}
+      </div>
+    </article>
+  );
+
+  const desktopMetrics = (
+    <div className={dashboardStyles.homeMetrics}>
+          <Card className={cn("rounded-[var(--finansee-radius-lg)]", dashboardStyles.metricFlowCard)}>
             <CardContent className="grid gap-1.5 p-4">
               <button
                 className="grid gap-1.5 rounded-lg text-left -m-2 p-2"
@@ -560,17 +641,17 @@ export function MetricCards({
                   </DashboardSectionTitle>
                   <Info aria-hidden className="size-4 shrink-0 text-muted-foreground" />
                 </div>
-                <div className="text-xl font-bold tracking-tight amount-positive">
-                  {formatCurrency(metrics.incomeTotal)}
+                <div className={cn("font-bold tracking-tight amount-positive", dashboardStyles.metricFlowValue)}>
+                  <AmountDisplay value={metrics.incomeTotal} />
                 </div>
-                <span className="inline-flex items-center gap-1.5 text-xs font-medium text-primary">
+                <span className={cn("inline-flex items-center gap-1.5 text-xs font-medium text-muted-foreground", dashboardStyles.metricFlowHint)}>
                   <ArrowUpRight aria-hidden size={12} />
                   Ver recebimentos previstos
                 </span>
               </button>
             </CardContent>
           </Card>
-          <Card className="rounded-[var(--finansee-radius-lg)]">
+          <Card className={cn("rounded-[var(--finansee-radius-lg)]", dashboardStyles.metricFlowCard)}>
             <CardContent className="grid gap-1.5 p-4">
               <button
                 className="grid gap-1.5 rounded-lg text-left -m-2 p-2"
@@ -587,10 +668,10 @@ export function MetricCards({
                   </DashboardSectionTitle>
                   <Info aria-hidden className="size-4 shrink-0 text-muted-foreground" />
                 </div>
-                <div className="text-xl font-bold tracking-tight amount-negative">
-                  {formatCurrency(metrics.expenseTotal)}
+                <div className={cn("font-bold tracking-tight amount-negative", dashboardStyles.metricFlowValue)}>
+                  <AmountDisplay value={metrics.expenseTotal} />
                 </div>
-                <span className="inline-flex items-center gap-1.5 text-xs font-medium text-primary">
+                <span className={cn("inline-flex items-center gap-1.5 text-xs font-medium text-muted-foreground", dashboardStyles.metricFlowHint)}>
                   <ArrowDownLeft aria-hidden size={12} />
                   Ver saídas previstas
                 </span>
@@ -600,6 +681,7 @@ export function MetricCards({
           <Card
             className={cn(
               "rounded-[var(--finansee-radius-lg)] md:col-span-2",
+              dashboardStyles.homeMetricsProjection,
               dashboardStyles.projectionCard,
               metrics.projectedTotal < 0 && dashboardStyles.projectionCardNegative
             )}
@@ -616,7 +698,7 @@ export function MetricCards({
                     projectedClass(metrics.projectedTotal)
                   )}
                 >
-                  {formatCurrency(metrics.projectedTotal)}
+                  <AmountDisplay value={metrics.projectedTotal} />
                 </div>
               </div>
 
@@ -626,7 +708,7 @@ export function MetricCards({
                     <div className={dashboardStyles.projectionCardMetaItem}>
                       <span className={dashboardStyles.projectionCardMetaLabel}>Média diária</span>
                       <span className={cn(dashboardStyles.projectionCardMetaValue, "tabular-nums")}>
-                        {formatCurrency(metrics.dailyAllowance)}
+                        <AmountDisplay value={metrics.dailyAllowance} />
                       </span>
                     </div>
                     <div className={dashboardStyles.projectionCardMetaItem}>
@@ -637,7 +719,7 @@ export function MetricCards({
                         </span>
                       </span>
                       <span className={cn(dashboardStyles.projectionCardMetaValue, "tabular-nums")}>
-                        {daysRemaining}
+                        {daysRemainingLabel}
                       </span>
                     </div>
                   </div>
@@ -656,6 +738,40 @@ export function MetricCards({
             </CardContent>
           </Card>
         </div>
+  );
+
+  return (
+    <>
+      {scoreCard}
+      {isMobile ? (
+        <PageSection icon={ArrowLeftRight} title="Resumo do período">
+          {periodSnapshot}
+        </PageSection>
+      ) : (
+        desktopMetrics
+      )}
+
+      {isMobile && hideScoreOnMobile ? (
+        <div className={dashboardStyles.mobileHealthSlot}>
+          <FinanceHealthBar
+            key="finance-health-collapsed"
+            availableForMisc={availableForMisc}
+            committedOutflows={committedOutflows}
+            dailySpendingAllowance={metrics.dailyAllowance}
+            daysRemaining={daysRemaining}
+            label={financeScore.label}
+            miscSpentToDate={miscSpentToDate}
+            periodDays={periodDays}
+            periodLabel={periodLabel}
+            projected={metrics.projectedTotal}
+            reserveAmount={reserveAmount}
+            reserveTarget={reserveTarget}
+            score={financeScore.score}
+            spendableIncome={metrics.incomeTotal}
+            topics={financeScore.topics}
+          />
+        </div>
+      ) : null}
 
       {showExpenseDetail ? (
         <ExpenseBreakdownDialog

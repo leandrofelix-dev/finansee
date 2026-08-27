@@ -1,4 +1,5 @@
 import { parseLocalDate } from "@/lib/form-dates";
+import { HIDDEN_CURRENCY_MASK, areValuesHidden } from "@/lib/hide-values";
 
 const currencyFormatter = new Intl.NumberFormat("pt-BR", {
   style: "currency",
@@ -6,7 +7,14 @@ const currencyFormatter = new Intl.NumberFormat("pt-BR", {
 });
 
 export function formatCurrency(value: number) {
+  if (areValuesHidden()) return HIDDEN_CURRENCY_MASK;
   return currencyFormatter.format(value);
+}
+
+/** Axis / compact ticks: blank when masked so charts don't leak a wall of identical masks. */
+export function formatCurrencyTick(value: number) {
+  if (areValuesHidden()) return "";
+  return currencyFormatter.format(value).replace("R$", "R$ ");
 }
 
 export function formatDate(value?: string | Date | null) {

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import {
   Banknote,
   CalendarClock,
@@ -49,6 +49,8 @@ import { timelineBarColor } from "@/lib/timeline-bar-colors";
 import { buildGlobalSearchUrl } from "@/lib/global-search";
 import { tabToHref } from "@/lib/navigation";
 import { cn } from "@/lib/utils";
+import { ganttBarLabelShift } from "@/lib/gantt-bar-label";
+import { useIsMobile } from "@/hooks/useIsMobile";
 import type { Advice, Cartao, Categoria } from "@/types/domain";
 import styles from "./InstallmentTimeline.module.css";
 
@@ -64,6 +66,19 @@ function YearSelector({ year, onChange }: { year: number; onChange: (year: numbe
       <Button aria-label="Próximo ano" onClick={() => onChange(year + 1)} size="icon" variant="secondary">
         <ChevronRight size={18} />
       </Button>
+    </div>
+  );
+}
+
+function TimelineToolbar({ year, onYearChange }: { year: number; onYearChange: (year: number) => void }) {
+  return (
+    <div className={styles.toolbarActions}>
+      <YearSelector onChange={onYearChange} year={year} />
+      <Link className={styles.listLink} to="/installments">
+        <List size={16} />
+        <span className={styles.listLinkFull}>Lista de parcelamentos</span>
+        <span className={styles.listLinkShort}>Lista</span>
+      </Link>
     </div>
   );
 }
@@ -168,8 +183,12 @@ function GanttBar({
       title={`${span.descricao} · ${progressLabel} · Abrir na lista de parcelamentos`}
       type="button"
     >
-      <ShoppingBag aria-hidden className={styles.barIcon} size={12} />
-      <span className={styles.barText}>{span.descricao}</span>
+      <span className={styles.barStickySlot} data-gantt-label-slot="">
+        <span className={styles.barLabel} data-gantt-label="">
+          <ShoppingBag aria-hidden className={styles.barIcon} size={12} />
+          <span className={styles.barText}>{span.descricao}</span>
+        </span>
+      </span>
       {barWidth >= 2 ? (
         <ProgressTag finished={finished} progressLabel={progressLabel} tone="bar" />
       ) : null}
@@ -180,6 +199,7 @@ function GanttBar({
 export function InstallmentTimeline() {
   const navigate = useNavigate();
   const { links } = useApiDiscovery();
+  const isMobile = useIsMobile();
   const [year, setYear] = useState(() => new Date().getFullYear());
   const [paymentMethodFilter, setPaymentMethodFilter] = useState<"" | PaymentMethod>("");
   const [cardFilter, setCardFilter] = useState("");
@@ -350,6 +370,59 @@ export function InstallmentTimeline() {
     };
   }, [loading, layouts.length, currentMonthIndex, timelineRange]);
 
+  useLayoutEffect(() => {
+    const scroller = scrollRef.current;
+    if (!scroller || !isMobile || layouts.length === 0) {
+      return;
+    }
+
+    let frame = 0;
+
+    const update = () => {
+      frame = 0;
+      const viewportLeft = scroller.getBoundingClientRect().left;
+      const slots = scroller.querySelectorAll<HTMLElement>("[data-gantt-label-slot]");
+
+      slots.forEach((slot) => {
+        const label = slot.querySelector<HTMLElement>("[data-gantt-label]");
+        if (!label) {
+          return;
+        }
+
+        const slotRect = slot.getBoundingClientRect();
+        const shift = ganttBarLabelShift({
+          contentLeft: slotRect.left,
+          contentWidth: slot.clientWidth,
+          labelWidth: label.offsetWidth,
+          viewportLeft,
+        });
+        label.style.transform = shift > 0.5 ? `translate3d(${shift}px, 0, 0)` : "";
+      });
+    };
+
+    const onScroll = () => {
+      if (frame) {
+        return;
+      }
+      frame = requestAnimationFrame(update);
+    };
+
+    update();
+    scroller.addEventListener("scroll", onScroll, { passive: true });
+    window.addEventListener("resize", onScroll);
+
+    return () => {
+      scroller.removeEventListener("scroll", onScroll);
+      window.removeEventListener("resize", onScroll);
+      if (frame) {
+        cancelAnimationFrame(frame);
+      }
+      scroller.querySelectorAll<HTMLElement>("[data-gantt-label]").forEach((label) => {
+        label.style.transform = "";
+      });
+    };
+  }, [isMobile, layouts.length, loading]);
+
   function clearFilters() {
     setPaymentMethodFilter("");
     setCardFilter("");
@@ -367,20 +440,17 @@ export function InstallmentTimeline() {
 
   return (
     <div className={styles.page}>
-      <PageHeader
-        actions={
-          <div className="flex flex-wrap items-center gap-3">
-            <YearSelector onChange={setYear} year={year} />
-            <Link className={styles.listLink} to="/installments">
-              <List size={16} />
-              Lista de parcelamentos
-            </Link>
-          </div>
-        }
-        description="Cada parcelamento é uma barra contínua do primeiro ao último mês. A linha vertical marca o mês atual."
-        eyebrow="Saídas"
-        title="Timeline de parcelamentos"
-      />
+      <div className="hidden md:block">
+        <PageHeader
+          actions={<TimelineToolbar onYearChange={setYear} year={year} />}
+          description="Cada parcelamento é uma barra contínua do primeiro ao último mês. A linha vertical marca o mês atual."
+          eyebrow="Saídas"
+          title="Timeline de parcelamentos"
+        />
+      </div>
+      <div className={styles.mobileToolbar}>
+        <TimelineToolbar onYearChange={setYear} year={year} />
+      </div>
 
       <div className={styles.summarySection}>
         <button

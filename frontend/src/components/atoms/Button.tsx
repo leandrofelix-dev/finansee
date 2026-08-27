@@ -4,7 +4,7 @@ import { Loader2 } from "lucide-react";
 import { Button as ShadButton } from "./base-button";
 import { cn } from "@/lib/utils";
 
-type ButtonVariant = "primary" | "secondary" | "danger" | "alert" | "loading" | "gradient" | "white" | "ghost" | "field";
+type ButtonVariant = "primary" | "secondary" | "danger" | "alert" | "loading" | "gradient" | "white" | "ghost" | "field" | "outline";
 type ButtonSize = "default" | "sm" | "lg" | "icon";
 
 type ButtonProps = Omit<React.ComponentProps<typeof ShadButton>, "size" | "variant"> & {
@@ -15,7 +15,7 @@ type ButtonProps = Omit<React.ComponentProps<typeof ShadButton>, "size" | "varia
 
 const variantMap: Record<ButtonVariant, React.ComponentProps<typeof ShadButton>["variant"]> = {
   primary: "default",
-  secondary: "outline",
+  secondary: "secondary",
   danger: "destructive",
   alert: "alert",
   loading: "loading",
@@ -23,6 +23,7 @@ const variantMap: Record<ButtonVariant, React.ComponentProps<typeof ShadButton>[
   white: "white",
   ghost: "ghost",
   field: "field",
+  outline: "outline",
 };
 
 const sizeMap: Record<ButtonSize, React.ComponentProps<typeof ShadButton>["size"]> = {
@@ -73,7 +74,7 @@ export function IconButton({
     <ShadButton
       aria-label={label}
       className={cn(
-        "size-8",
+        "size-10 rounded-full bg-[var(--finansee-surface-elevated)] text-foreground",
         className
       )}
       size="icon"

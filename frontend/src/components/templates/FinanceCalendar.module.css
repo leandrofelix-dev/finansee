@@ -44,6 +44,15 @@
   gap: 8px;
 }
 
+.monthStepper {
+  flex: 1;
+  min-width: 0;
+}
+
+.monthStepperLabel {
+  text-transform: capitalize;
+}
+
 .monthNavLabel {
   min-width: 5.75rem;
   text-align: center;

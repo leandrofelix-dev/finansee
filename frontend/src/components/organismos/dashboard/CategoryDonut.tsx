@@ -2,6 +2,8 @@ import { Cell, Pie, PieChart, ResponsiveContainer, Tooltip } from "recharts";
 import { Banknote, Percent } from "lucide-react";
 import { colorGradientStops, colorGradientStyle } from "@/lib/color-gradient";
 import { formatCurrency } from "@/lib/format";
+import { areValuesHidden } from "@/lib/hide-values";
+import { useHideValues } from "@/hooks/useHideValues";
 import { CategoryTag } from "@/components/moleculas/TableColumns";
 import {
   ChartTooltipContent,
@@ -42,12 +44,13 @@ function CategoryDonutTooltip({
   const slice = payload[0].payload;
   const value = Number(payload[0].value ?? slice.gasto ?? 0);
   const percent = total > 0 ? Math.round((value / total) * 100) : 0;
+  const percentLabel = areValuesHidden() ? "••" : String(percent);
 
   return (
     <ChartTooltipContent>
       <CategoryTag color={slice.cor} name={slice.nome} />
       <ChartTooltipValue icon={Banknote}>{formatCurrency(value)}</ChartTooltipValue>
-      <ChartTooltipMeta icon={Percent}>{percent}% do total</ChartTooltipMeta>
+      <ChartTooltipMeta icon={Percent}>{percentLabel}% do total</ChartTooltipMeta>
     </ChartTooltipContent>
   );
 }
@@ -56,6 +59,7 @@ export function CategoryDonut({
   categories,
   emptyMessage = "Sem gastos por categoria neste mês.",
 }: CategoryDonutProps) {
+  const { hidden } = useHideValues();
   const slices = categories.filter((category) => category.gasto > 0);
 
   if (!slices.length) {
@@ -108,16 +112,19 @@ export function CategoryDonut({
           </PieChart>
         </ResponsiveContainer>
       </div>
-      <div className={styles.legend}>
-        {slices.map((slice) => (
-          <div className={styles.legendItem} key={slice.id}>
-            <span className={styles.legendDot} style={colorGradientStyle(slice.cor)} />
-            <span>
-              {slice.nome} ({Math.round((slice.gasto / total) * 100)}%)
-            </span>
-          </div>
-        ))}
-      </div>
+      <ul className={styles.legend}>
+        {slices.map((slice) => {
+          const percent = Math.round((slice.gasto / total) * 100);
+
+          return (
+            <li className={styles.legendItem} key={slice.id}>
+              <span className={styles.legendDot} style={colorGradientStyle(slice.cor)} />
+              <span className={styles.legendLabel}>{slice.nome}</span>
+              <span className={styles.legendPercent}>{hidden ? "••" : percent}%</span>
+            </li>
+          );
+        })}
+      </ul>
     </div>
   );
 }

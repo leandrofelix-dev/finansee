@@ -10,17 +10,21 @@ type SheetDrag = ReturnType<typeof useBottomSheetDrag>;
 export function MobileOptionSheet({
   bodyClassName,
   children,
+  description,
   onOpenChange,
   open,
   sheetDrag,
   title,
+  titleClassName,
 }: {
   bodyClassName?: string;
   children: ReactNode;
+  description?: string;
   onOpenChange: (open: boolean) => void;
   open: boolean;
   sheetDrag: SheetDrag;
   title: string;
+  titleClassName?: string;
 }) {
   return (
     <Sheet onOpenChange={onOpenChange} open={open}>
@@ -28,24 +32,30 @@ export function MobileOptionSheet({
         className={cn(
           "gap-0 overflow-hidden rounded-t-[var(--finansee-radius-xl)] border-border bg-background p-0",
           "transition-[height,max-height,border-radius,padding] duration-300 ease-out",
-          sheetDrag.expanded &&
-            "h-dvh max-h-dvh !rounded-none border-0 pt-[env(safe-area-inset-top)]"
+          sheetDrag.expanded
+            ? "h-dvh max-h-dvh !rounded-none border-0 pt-[env(safe-area-inset-top)]"
+            : "min-h-[52dvh]",
+          sheetDrag.dragging && "!transition-none"
         )}
         side="bottom"
         showCloseButton={false}
+        style={sheetDrag.sheetStyle}
       >
         <div
           className={cn(
             "flex min-h-0 flex-1 flex-col pb-[max(1.25rem,calc(0.75rem+env(safe-area-inset-bottom)))] pt-1",
             sheetDrag.dragging && "!transition-none"
           )}
-          style={sheetDrag.sheetStyle}
         >
-          <BottomSheetHandle sheetDrag={sheetDrag} title={title} />
+          <BottomSheetHandle
+            description={description}
+            sheetDrag={sheetDrag}
+            title={title}
+            titleClassName={titleClassName}
+          />
           <div
             className={cn(
-              "overflow-y-auto px-4 pb-3",
-              sheetDrag.expanded ? "min-h-0 flex-1" : "max-h-[min(60vh,28rem)]",
+              "min-h-0 flex-1 overflow-y-auto px-4 pb-3",
               bodyClassName
             )}
           >

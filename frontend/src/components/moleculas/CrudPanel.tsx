@@ -66,11 +66,15 @@ export function CrudPanel({
 
   return (
     <>
-      <Card className="gap-0 overflow-hidden rounded-[8px] border border-border bg-card p-0 ring-0 shadow-none">
-        <div className="flex items-center justify-between gap-3 border-b border-border px-4 py-4 sm:px-5">
+      <Card className="gap-0 overflow-hidden border border-border bg-card p-0 ring-0 shadow-none">
+        <div className="flex items-center justify-between gap-3 border-b border-border px-4 py-3 sm:px-5 sm:py-4">
           <div className="min-w-0">
-            <h2 className="m-0 text-base font-bold text-foreground">{title}</h2>
-            {description ? <span className="text-sm text-muted-foreground">{description}</span> : null}
+            <h2 className="m-0 text-[length:var(--finansee-text-title)] font-semibold text-foreground">{title}</h2>
+            {description ? (
+              <span className="hidden text-[length:var(--finansee-text-meta)] text-muted-foreground sm:inline">
+                {description}
+              </span>
+            ) : null}
           </div>
           {canCreate ? (
             <Button className="hidden shrink-0 md:inline-flex" onClick={onCreate} type="button">

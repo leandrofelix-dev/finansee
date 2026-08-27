@@ -1,8 +1,8 @@
 .topRow {
   display: grid;
-  grid-template-columns: minmax(240px, 0.85fr) minmax(240px, 360px) minmax(0, 2.15fr);
+  grid-template-columns: minmax(280px, 1.05fr) minmax(220px, 0.85fr) minmax(0, 1.55fr);
   min-width: 0;
-  gap: 12px;
+  gap: 16px;
   align-items: stretch;
 }
 
@@ -13,7 +13,8 @@
 }
 
 .topRow > :first-child .balanceHero {
-  flex: 1;
+  flex: 1 1 auto;
+  min-height: min-content;
 }
 
 .metricsRow {
@@ -59,8 +60,8 @@
 
 .periodNavigatorLabel {
   margin-top: 2px;
-  font-size: 1rem;
-  font-weight: 700;
+  font-size: var(--finansee-text-title);
+  font-weight: 600;
   color: var(--finansee-text);
   overflow: hidden;
   text-overflow: ellipsis;
@@ -82,6 +83,72 @@
 
 .periodNavigatorResetLabelShort {
   display: none;
+}
+
+.pageSection {
+  display: grid;
+  gap: 10px;
+  min-width: 0;
+}
+
+.pageSectionHeader {
+  margin: 0;
+  padding: 0 2px;
+  font-size: var(--finansee-text-label);
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--finansee-muted);
+}
+
+.pageSectionHeader .sectionTitleIcon {
+  color: var(--finansee-muted);
+}
+
+.periodStepper {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+  border: 1px solid var(--finansee-border);
+  border-radius: var(--finansee-radius-lg);
+  background: var(--finansee-surface);
+  padding: 6px 8px;
+}
+
+.periodStepperMain {
+  display: grid;
+  gap: 4px;
+  flex: 1;
+  min-width: 0;
+  justify-items: center;
+}
+
+.periodStepperLabel {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: var(--finansee-text-title);
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  color: var(--finansee-text);
+}
+
+.periodStepper > :global(button) {
+  width: 2.25rem;
+  height: 2.25rem;
+  border-color: transparent;
+  background: var(--finansee-surface-elevated);
+  color: var(--finansee-text);
+}
+
+.periodStepperMain :global(button) {
+  width: auto;
+  height: 1.5rem;
+  padding: 0 10px;
+  font-size: var(--finansee-text-meta);
+  font-weight: 600;
 }
 
 .middleRow {
@@ -109,7 +176,7 @@
 .card {
   min-width: 0;
   overflow: hidden;
-  border: none;
+  border: 1px solid var(--finansee-border);
   border-radius: var(--finansee-radius-lg);
   background: var(--finansee-surface);
   box-shadow: none;
@@ -149,8 +216,9 @@
   align-items: center;
   gap: 6px;
   margin: 0;
-  font-size: 1rem;
-  font-weight: 700;
+  font-size: var(--finansee-text-title);
+  font-weight: 600;
+  letter-spacing: -0.01em;
 }
 
 .sectionTitle {
@@ -161,12 +229,12 @@
 
 .sectionTitleIcon {
   flex-shrink: 0;
-  color: var(--finansee-gradient-start);
+  color: var(--finansee-muted);
 }
 
 .cardMeta {
   color: var(--finansee-muted);
-  font-size: 0.8rem;
+  font-size: var(--finansee-text-meta);
 }
 
 .cardBody {
@@ -178,21 +246,15 @@
   display: flex;
   flex-direction: column;
   justify-content: space-between;
+  border: 1px solid var(--finansee-border);
   border-radius: var(--finansee-radius-lg);
-  background: var(--finansee-gradient-card);
+  background: var(--finansee-surface);
   color: var(--finansee-text);
   padding: 16px;
   box-shadow: none;
   position: relative;
   overflow: hidden;
-}
-
-.balanceHero::before {
-  content: "";
-  position: absolute;
-  inset: 0;
-  background: radial-gradient(circle at 85% 15%, color-mix(in srgb, var(--finansee-gradient-start) 12%, transparent), transparent 55%);
-  pointer-events: none;
+  min-height: min-content;
 }
 
 .balanceHeroHeader {
@@ -202,6 +264,24 @@
   gap: 8px;
   position: relative;
   z-index: 1;
+}
+
+.balanceHeroSummary {
+  display: grid;
+  gap: 4px;
+  width: 100%;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.balanceHeroSummary:focus-visible {
+  outline: 2px solid var(--finansee-primary);
+  outline-offset: 3px;
+  border-radius: var(--finansee-radius-sm);
 }
 
 .balanceHeroToggle {
@@ -230,7 +310,7 @@
   display: flex;
   align-items: center;
   gap: 6px;
-  font-size: 0.875rem;
+  font-size: var(--finansee-text-label);
   color: var(--finansee-muted);
   font-weight: 500;
   position: relative;
@@ -242,19 +322,40 @@
 }
 
 .balanceValue {
+  display: block;
   margin-top: 4px;
-  font-size: clamp(1.5rem, 2.5vw, 1.875rem);
+  font-size: var(--finansee-text-hero);
   font-weight: 800;
   letter-spacing: -0.04em;
+  line-height: 1.1;
   color: var(--finansee-text);
   position: relative;
   z-index: 1;
 }
 
+.balanceAmountRow {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  min-width: 0;
+}
+
+.balanceAmountMeta {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+}
+
+.reserveTargetPercentInline {
+  display: none;
+}
+
 .balanceHint {
   margin-top: 6px;
   font-size: 0.82rem;
-  color: var(--finansee-success);
+  color: var(--finansee-muted);
   font-weight: 500;
   position: relative;
   z-index: 1;
@@ -294,7 +395,7 @@
 .reserveTargetFill {
   height: 100%;
   border-radius: inherit;
-  background: var(--finansee-gradient);
+  background: var(--finansee-success-fg);
   transition: width 220ms ease;
 }
 
@@ -319,18 +420,19 @@
 
 .balanceActionPrimary {
   border: 0 !important;
-  background-image: var(--finansee-gradient) !important;
-  color: #ffffff !important;
+  background: var(--finansee-primary) !important;
+  color: var(--finansee-on-primary) !important;
   border-radius: var(--finansee-radius-pill) !important;
 }
 
 .balanceActionPrimary:hover {
-  opacity: 0.9;
-  color: #ffffff !important;
+  background: var(--finansee-primary-hover) !important;
+  opacity: 1;
+  color: var(--finansee-on-primary) !important;
 }
 
 .balanceActionSecondary {
-  border: 1px solid color-mix(in srgb, var(--finansee-text) 30%, transparent) !important;
+  border: 1px solid color-mix(in srgb, var(--finansee-text) 10%, transparent) !important;
   background: transparent !important;
   color: var(--finansee-text) !important;
   border-radius: var(--finansee-radius-pill) !important;
@@ -341,62 +443,389 @@
   color: var(--finansee-text) !important;
 }
 
+.metricFlowValue {
+  font-size: var(--finansee-text-value);
+}
+
+.homeMetrics {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  min-width: 0;
+}
+
+.homeMetricsProjection {
+  grid-column: 1 / -1;
+}
+
+.periodSnapshot {
+  min-width: 0;
+  overflow: hidden;
+  border: 1px solid var(--finansee-border);
+  border-radius: var(--finansee-radius-lg);
+  background: var(--finansee-surface);
+}
+
+.periodSnapshotRow {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 52px;
+  padding: 14px 16px;
+  text-align: left;
+  color: inherit;
+  background: transparent;
+  border: 0;
+  border-bottom: 1px solid var(--finansee-border);
+  cursor: pointer;
+}
+
+.periodSnapshotRow:focus-visible {
+  outline: 2px solid var(--finansee-primary);
+  outline-offset: -2px;
+}
+
+@media (hover: hover) {
+  .periodSnapshotRow:hover {
+    background: var(--finansee-hover);
+  }
+}
+
+.periodSnapshotRow:active {
+  background: var(--finansee-hover);
+}
+
+.periodSnapshotIcon {
+  display: grid;
+  place-items: center;
+  width: 1.75rem;
+  height: 1.75rem;
+  border-radius: 999px;
+  flex-shrink: 0;
+}
+
+.periodSnapshotIconIncome {
+  background: color-mix(in srgb, var(--finansee-success) 16%, transparent);
+  color: var(--finansee-success);
+}
+
+.periodSnapshotIconExpense {
+  background: color-mix(in srgb, var(--finansee-danger-fg) 16%, transparent);
+  color: var(--finansee-danger-fg);
+}
+
+.periodSnapshotLabel {
+  flex: 1;
+  min-width: 0;
+  font-size: var(--finansee-text-body);
+  font-weight: 500;
+  color: var(--finansee-text);
+}
+
+.periodSnapshotValue {
+  font-size: 0.9375rem;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums;
+}
+
+.periodSnapshotChevron {
+  flex-shrink: 0;
+  color: var(--finansee-muted);
+}
+
+.periodSnapshotResult {
+  display: grid;
+  gap: 2px;
+  padding: 14px 16px 16px;
+  background: var(--finansee-surface-elevated);
+}
+
+.periodSnapshotResultLabel {
+  font-size: var(--finansee-text-label);
+  font-weight: 500;
+  color: var(--finansee-muted);
+}
+
+.periodSnapshotResultValue {
+  font-size: var(--finansee-text-value);
+  font-weight: 700;
+  letter-spacing: -0.03em;
+  line-height: 1.2;
+  font-variant-numeric: tabular-nums;
+}
+
+.periodSnapshotResultValue:global(.amount-positive),
+.periodSnapshotResultValue:global(.amount-negative),
+.periodSnapshotResultValue:global(.amount-neutral) {
+  font-weight: 700;
+}
+
+.periodSnapshotMeta {
+  margin: 2px 0 0;
+  font-size: var(--finansee-text-meta);
+  color: var(--finansee-muted);
+}
+
+.mobileHealthSlot {
+  display: none;
+}
+
+.healthBarCard {
+  display: grid;
+  gap: 12px;
+  width: 100%;
+  min-width: 0;
+  padding: 16px;
+  text-align: left;
+  color: inherit;
+  background: var(--finansee-surface);
+  border: 1px solid var(--finansee-border);
+  border-radius: var(--finansee-radius-lg);
+}
+
+.healthBarSummary {
+  display: grid;
+  gap: 12px;
+  width: 100%;
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.healthBarSummary:focus-visible {
+  outline: 2px solid var(--finansee-primary);
+  outline-offset: 2px;
+  border-radius: var(--finansee-radius-sm);
+}
+
+.healthBarHeadline {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+
+.healthBarScore {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 4px;
+  flex-shrink: 0;
+  font-size: var(--finansee-text-value);
+  font-weight: 700;
+  letter-spacing: -0.03em;
+  line-height: 1.2;
+  font-variant-numeric: tabular-nums;
+}
+
+.healthBarScoreUnit {
+  font-size: 0.75rem;
+  font-weight: 650;
+  letter-spacing: 0.02em;
+  color: var(--finansee-muted);
+}
+
+.healthBarScoreMasked {
+  color: var(--finansee-muted);
+}
+
+.healthBarBadge {
+  display: inline-flex;
+  align-items: center;
+  margin-right: auto;
+  border-radius: var(--finansee-radius-pill);
+  padding: 0.2rem 0.7rem;
+  font-size: 0.75rem;
+  font-weight: 650;
+  line-height: 1.2;
+}
+
+.healthBarBadgeMasked {
+  background-color: color-mix(in srgb, var(--finansee-muted) 14%, var(--finansee-surface-elevated));
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--finansee-muted) 28%, transparent);
+  color: var(--finansee-muted);
+}
+
+.healthBarChevron {
+  flex-shrink: 0;
+  color: var(--finansee-muted);
+}
+
+.healthBarTrack {
+  position: relative;
+  height: 10px;
+}
+
+.healthBarTrackInner {
+  position: relative;
+  overflow: hidden;
+  height: 100%;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--finansee-border) 75%, transparent);
+}
+
+.healthBarZones {
+  display: flex;
+  height: 100%;
+  opacity: 0.38;
+}
+
+.healthBarZone {
+  min-width: 0;
+  height: 100%;
+}
+
+.healthBarFill {
+  position: absolute;
+  inset: 0 auto 0 0;
+  height: 100%;
+  border-radius: inherit;
+  opacity: 0.72;
+  transition: width 220ms ease;
+}
+
+.healthBarMarker {
+  position: absolute;
+  top: -3px;
+  bottom: -3px;
+  z-index: 1;
+  width: 3px;
+  margin-left: -1.5px;
+  border-radius: 999px;
+  box-shadow: 0 0 0 2px var(--finansee-surface);
+}
+
+.healthBarScale {
+  display: flex;
+  justify-content: space-between;
+  margin-top: -4px;
+  font-size: var(--finansee-text-meta);
+  font-weight: 500;
+  color: var(--finansee-muted);
+}
+
+.healthBarTopics {
+  display: grid;
+  gap: 10px;
+  margin: 0;
+  padding: 10px 12px;
+  list-style: none;
+  border-radius: var(--finansee-radius-md);
+  background: var(--finansee-surface-elevated);
+}
+
+.healthBarTopic {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  grid-template-areas:
+    "icon label score"
+    "icon track track";
+  align-items: center;
+  column-gap: 8px;
+  row-gap: 4px;
+}
+
+.healthBarTopicIcon {
+  grid-area: icon;
+  display: grid;
+  place-items: center;
+  width: 1.5rem;
+  height: 1.5rem;
+  border-radius: 999px;
+  background: color-mix(in srgb, currentColor 14%, transparent);
+}
+
+.healthBarTopicLabelRow {
+  grid-area: label;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+}
+
+.healthBarTopicLabel {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: var(--finansee-text-body);
+  font-weight: 500;
+  color: var(--finansee-text);
+}
+
+.healthBarTopicInfo {
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: 1.25rem;
+  height: 1.25rem;
+  padding: 0;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--finansee-muted);
+  cursor: pointer;
+}
+
+.healthBarTopicInfo:focus-visible {
+  outline: 2px solid var(--finansee-primary);
+  outline-offset: 1px;
+}
+
+.healthBarTopicScore {
+  grid-area: score;
+  font-size: 0.8125rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+  white-space: nowrap;
+  color: var(--finansee-muted);
+}
+
+.healthBarTopicUnit {
+  font-weight: 500;
+}
+
+.healthBarTopicTrack {
+  grid-area: track;
+  overflow: hidden;
+  height: 4px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--finansee-border) 80%, transparent);
+}
+
+.healthBarTopicFill {
+  height: 100%;
+  border-radius: inherit;
+  transition: width 220ms ease;
+}
+
 .projectionCard {
   position: relative;
   overflow: hidden;
-  border: none !important;
-  background: var(--finansee-gradient-card) !important;
-  box-shadow: var(--shadow-glow);
-}
-
-.projectionCard::before {
-  content: "";
-  position: absolute;
-  inset: 0;
-  background: radial-gradient(
-    circle at 92% 8%,
-    color-mix(in srgb, var(--finansee-gradient-start) 16%, transparent),
-    transparent 52%
-  );
-  pointer-events: none;
-}
-
-.projectionCardNegative {
-  background: linear-gradient(
-    145deg,
-    color-mix(in srgb, var(--finansee-danger) 72%, #0a0a0a) 0%,
-    #0a0a0a 100%
-  ) !important;
-  box-shadow: 0 0 28px color-mix(in srgb, var(--finansee-expense) 14%, transparent);
-}
-
-:global(html.light) .projectionCardNegative {
-  background: linear-gradient(
-    145deg,
-    color-mix(in srgb, var(--finansee-expense) 16%, #ffffff) 0%,
-    color-mix(in srgb, var(--finansee-expense) 8%, var(--finansee-bg)) 100%
-  ) !important;
+  border: 1px solid var(--finansee-border) !important;
+  background: var(--finansee-surface) !important;
   box-shadow: none;
 }
 
-:global(html.light) .projectionCardNegative::before {
-  background: radial-gradient(
-    circle at 92% 8%,
-    color-mix(in srgb, var(--finansee-expense) 14%, transparent),
-    transparent 55%
-  );
+.projectionCardNegative {
+  background: var(--finansee-surface) !important;
+  box-shadow: none;
+  border-color: color-mix(in srgb, var(--finansee-danger-fg) 40%, var(--finansee-border)) !important;
+}
+
+:global(html.light) .projectionCardNegative {
+  background: color-mix(in srgb, var(--finansee-expense) 8%, var(--finansee-surface)) !important;
+  border-color: color-mix(in srgb, var(--finansee-expense) 28%, var(--finansee-border)) !important;
 }
 
 :global(html.light) .projectionCardNegative .projectionCardValue.amount-negative {
   color: #9f1239;
-}
-
-.projectionCardNegative::before {
-  background: radial-gradient(
-    circle at 92% 8%,
-    color-mix(in srgb, var(--finansee-expense) 14%, transparent),
-    transparent 52%
-  );
 }
 
 .projectionCardContent {
@@ -410,14 +839,13 @@
   display: flex;
   align-items: center;
   gap: 6px;
-  font-size: 0.82rem;
-  font-weight: 600;
-  letter-spacing: 0.02em;
-  color: color-mix(in srgb, var(--finansee-text) 72%, var(--finansee-muted));
+  font-size: var(--finansee-text-label);
+  font-weight: 500;
+  color: var(--finansee-muted);
 }
 
 .projectionCardLabelIcon {
-  color: var(--finansee-gradient-start);
+  color: var(--finansee-muted);
 }
 
 .projectionCardNegative .projectionCardLabelIcon {
@@ -425,10 +853,10 @@
 }
 
 .projectionCardValue {
-  font-size: 1.75rem;
-  font-weight: 800;
-  letter-spacing: -0.04em;
-  line-height: 1.1;
+  font-size: var(--finansee-text-value);
+  font-weight: 700;
+  letter-spacing: -0.03em;
+  line-height: 1.15;
 }
 
 .projectionCardMeta {
@@ -446,25 +874,25 @@
 }
 
 .projectionCardMetaLabel {
-  font-size: 0.7rem;
-  font-weight: 600;
-  letter-spacing: 0.04em;
+  font-size: var(--finansee-text-label);
+  font-weight: 500;
+  letter-spacing: 0.02em;
   text-transform: uppercase;
-  color: color-mix(in srgb, var(--finansee-text) 58%, var(--finansee-muted));
+  color: var(--finansee-muted);
 }
 
 .projectionCardMetaValue {
-  font-size: 1.05rem;
-  font-weight: 700;
+  font-size: var(--finansee-text-title);
+  font-weight: 600;
   letter-spacing: -0.02em;
   color: var(--finansee-text);
   font-variant-numeric: tabular-nums;
 }
 
 .projectionCardHint {
-  font-size: 0.8125rem;
-  line-height: 1.4;
-  color: color-mix(in srgb, var(--finansee-text) 68%, var(--finansee-muted));
+  font-size: var(--finansee-text-meta);
+  line-height: 1.45;
+  color: var(--finansee-muted);
 }
 
 .projectionCardHintStrong {
@@ -472,17 +900,10 @@
   color: var(--finansee-text);
 }
 
-@media (max-width: 640px) {
-  .projectionCardMeta {
-    grid-template-columns: 1fr;
-    gap: 0.65rem;
-  }
-}
-
 .balanceButton,
 .balanceButtonOutline {
   border: 0;
-  border-radius: 10px;
+  border-radius: var(--finansee-radius-sm);
   font-size: 0.86rem;
   font-weight: 600;
   padding: 10px 16px;
@@ -509,9 +930,9 @@
   display: flex;
   flex-direction: column;
   justify-content: space-between;
-  border: none;
-  border-radius: var(--finansee-radius);
-  background: var(--finansee-surface-elevated);
+  border: 1px solid var(--finansee-border);
+  border-radius: var(--finansee-radius-lg);
+  background: var(--finansee-surface);
   padding: 16px;
   box-shadow: none;
 }
@@ -523,8 +944,8 @@
 
 .metricValue {
   margin-top: 8px;
-  font-size: 1.35rem;
-  font-weight: 750;
+  font-size: var(--finansee-text-value);
+  font-weight: 700;
   letter-spacing: -0.03em;
 }
 
@@ -546,12 +967,12 @@
 
 .scoreLabel {
   color: var(--finansee-muted);
-  font-size: 0.82rem;
+  font-size: var(--finansee-text-label);
 }
 
 .scoreValue {
-  font-size: 1.6rem;
-  font-weight: 800;
+  font-size: var(--finansee-text-value);
+  font-weight: 700;
 }
 
 .scoreBar {
@@ -564,13 +985,46 @@
 .scoreBarFill {
   height: 100%;
   border-radius: inherit;
-  background: var(--finansee-gradient);
+  background: var(--finansee-primary);
 }
 
 .scoreHint {
   color: var(--finansee-muted);
-  font-size: 0.78rem;
+  font-size: var(--finansee-text-meta);
   line-height: 1.5;
+}
+
+.chartBlock {
+  display: grid;
+  gap: 10px;
+  min-width: 0;
+}
+
+.chartLegend {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px 16px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.chartLegendItem {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: var(--finansee-text-meta);
+  font-weight: 500;
+  line-height: 1.2;
+  color: var(--finansee-muted);
+}
+
+.chartLegendSwatch {
+  width: 8px;
+  height: 8px;
+  border-radius: 999px;
+  flex-shrink: 0;
 }
 
 .chartWrap {
@@ -585,9 +1039,28 @@
   overflow: hidden;
 }
 
+@media (max-width: 767px) {
+  .chartWrap {
+    height: 220px;
+  }
+
+  .reserveChartWrap {
+    height: 240px;
+  }
+}
+
 .investmentsChartWrap {
   min-width: 0;
   overflow: hidden;
+}
+
+:global(html[data-hide-values="true"]) .chartWrap,
+:global(html[data-hide-values="true"]) .reserveChartWrap,
+:global(html[data-hide-values="true"]) .investmentsChartWrap,
+:global(html[data-hide-values="true"]) .donutChart {
+  filter: blur(7px);
+  pointer-events: none;
+  user-select: none;
 }
 
 .advisor {
@@ -598,8 +1071,8 @@
 
 .advisorTitle {
   margin: 0;
-  font-size: 1.05rem;
-  font-weight: 700;
+  font-size: var(--finansee-text-title);
+  font-weight: 600;
 }
 
 .advisorText {
@@ -627,16 +1100,17 @@
 
 .advisorButton:hover {
   border-color: transparent;
-  background-image: var(--finansee-gradient);
-  color: #ffffff;
+  background: var(--finansee-primary);
+  color: var(--finansee-on-primary);
 }
 
 .advisorHighlight {
+  border: 1px solid var(--finansee-border);
   border-radius: var(--finansee-radius);
-  background-image: var(--finansee-gradient);
-  color: #ffffff;
-  font-size: 0.9rem;
-  font-weight: 700;
+  background: var(--finansee-surface-elevated);
+  color: var(--finansee-text);
+  font-size: var(--finansee-text-body);
+  font-weight: 600;
   padding: 12px 14px;
 }
 
@@ -659,21 +1133,40 @@
   display: grid;
   gap: 8px;
   min-width: 140px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
 }
 
 .legendItem {
   display: flex;
   align-items: center;
   gap: 8px;
+  min-width: 0;
   color: var(--finansee-muted);
-  font-size: 0.8rem;
+  font-size: var(--finansee-text-meta);
+  font-weight: 500;
+  line-height: 1.2;
 }
 
 .legendDot {
-  height: 10px;
-  width: 10px;
+  height: 8px;
+  width: 8px;
   border-radius: 999px;
   flex-shrink: 0;
+}
+
+.legendLabel {
+  min-width: 0;
+  flex: 1;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.legendPercent {
+  flex-shrink: 0;
+  font-variant-numeric: tabular-nums;
 }
 
 .fynixTable,
@@ -741,9 +1234,44 @@
   }
 }
 
-@media (max-width: 720px) {
-  .balanceHeroToggle {
-    display: inline-flex;
+@media (max-width: 767px) {
+  .cardHeader {
+    align-items: flex-start;
+    padding: 14px 16px 0;
+  }
+
+  .cardTitle {
+    font-size: 0.9375rem;
+  }
+
+  .cardBody {
+    padding: 12px 16px 16px;
+  }
+
+  .topRow {
+    gap: 20px;
+  }
+
+  .mobileHealthSlot {
+    display: grid;
+    order: 1;
+    min-width: 0;
+  }
+
+  .topRow > :first-child {
+    order: 2;
+    height: auto;
+    min-height: auto;
+  }
+
+  .topRow > :first-child .balanceHero {
+    flex: none;
+    height: auto;
+    overflow: visible;
+  }
+
+  .balanceHero {
+    padding: 16px;
   }
 
   .balanceHeroCollapsed .balanceHeroDetails {
@@ -752,22 +1280,66 @@
 
   .balanceHeroCollapsed .reserveTarget {
     gap: 0;
-    margin-top: 10px;
+    margin-top: 12px;
   }
 
-  .periodNavigator {
+  .balanceHero:not(.balanceHeroCollapsed) {
+    gap: 12px;
+    height: auto;
+    overflow: visible;
+    padding: 16px;
+  }
+
+  .balanceHero:not(.balanceHeroCollapsed) .balanceHeroMain {
     gap: 10px;
-    padding: 10px 12px;
   }
 
-  .periodNavigatorLabel {
-    font-size: 0.92rem;
+  .balanceHero:not(.balanceHeroCollapsed) .reserveTarget {
+    margin-top: 4px;
+    gap: 8px;
   }
 
-  .periodNavigatorActions {
-    gap: 6px;
+  .balanceHero:not(.balanceHeroCollapsed) .balanceHint {
+    margin-top: 0;
   }
 
+  .balanceHero:not(.balanceHeroCollapsed) .balanceActions {
+    margin-top: 4px;
+  }
+
+  .balanceAmountRow {
+    align-items: center;
+  }
+
+  .balanceValue {
+    margin-top: 0;
+    font-size: 1.75rem;
+    font-weight: 800;
+    letter-spacing: -0.04em;
+  }
+
+  .reserveTargetPercentInline {
+    display: inline-flex;
+    align-items: center;
+    height: 1.375rem;
+    padding: 0 8px;
+    border-radius: var(--finansee-radius-pill);
+    background: var(--finansee-surface-elevated);
+    font-size: 0.75rem;
+    font-weight: 600;
+    color: var(--finansee-muted);
+  }
+
+  .reserveTargetMeta .reserveTargetPercent {
+    display: none;
+  }
+
+  .reserveTargetTrack {
+    height: 8px;
+  }
+}
+
+@media (max-width: 720px) {
   .periodNavigatorResetLabelFull {
     display: none;
   }
@@ -799,5 +1371,7 @@
   .legend {
     min-width: 0;
     width: 100%;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px 12px;
   }
 }

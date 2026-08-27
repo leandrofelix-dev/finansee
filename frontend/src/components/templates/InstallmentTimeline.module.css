@@ -129,13 +129,24 @@
   text-transform: uppercase;
 }
 
+.toolbarActions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+}
+
+.mobileToolbar {
+  display: none;
+}
+
 .listLink {
   display: inline-flex;
   height: 2.5rem;
   align-items: center;
   gap: 0.5rem;
   border: 1px solid var(--finansee-border);
-  border-radius: 0.625rem;
+  border-radius: var(--finansee-radius-md);
   background: var(--finansee-surface);
   padding: 0 1rem;
   font-size: 0.875rem;
@@ -146,6 +157,10 @@
 
 .listLink:hover {
   background: color-mix(in srgb, var(--finansee-muted) 8%, transparent);
+}
+
+.listLinkShort {
+  display: none;
 }
 
 .detailCard {
@@ -630,6 +645,19 @@
   transition: transform 0.15s ease;
 }
 
+.barStickySlot {
+  flex: 1;
+  min-width: 0;
+}
+
+.barLabel {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  max-width: 100%;
+}
+
 .bar:hover {
   transform: translateY(-1px);
 }
@@ -708,6 +736,39 @@
     width: 100%;
     max-width: 100%;
     overflow-x: clip;
+    gap: 12px;
+  }
+
+  .mobileToolbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+
+  .toolbarActions {
+    width: 100%;
+    flex-wrap: nowrap;
+    justify-content: space-between;
+    gap: 8px;
+  }
+
+  .monthLabel {
+    min-width: 4.5rem;
+    font-size: 0.9rem;
+  }
+
+  .listLink {
+    flex-shrink: 0;
+    padding: 0 0.75rem;
+  }
+
+  .listLinkFull {
+    display: none;
+  }
+
+  .listLinkShort {
+    display: inline;
   }
 
   .panel {
@@ -724,6 +785,19 @@
     overflow-x: auto;
     overflow-y: visible;
     -webkit-overflow-scrolling: touch;
+  }
+
+  .bar:hover {
+    transform: none;
+  }
+
+  .barLabel {
+    width: max-content;
+    max-width: min(100%, calc(100vw - 24px));
+  }
+
+  .barText {
+    flex: 0 1 auto;
   }
 
   .empty {

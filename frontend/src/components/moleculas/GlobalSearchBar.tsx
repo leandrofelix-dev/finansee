@@ -3,6 +3,7 @@ import { type SearchItem } from "@/context/DashboardNavigationContext";
 import { apiGetCollection } from "@/lib/api-client";
 import { linkWithQuery } from "@/lib/hateoas-helpers";
 import {
+  chartsLink,
   hrefForTab,
   incomeLinks,
   mainLinks,
@@ -105,6 +106,7 @@ function hrefToTab(href: string): DashboardTab {
 
   if (href.startsWith("/installments")) return "installments";
   if (href.startsWith("/calendar")) return "overview";
+  if (href.startsWith("/charts")) return "overview";
   if (href.startsWith("/patrimony")) return "overview";
   if (href.startsWith("/profile")) return "overview";
 
@@ -123,6 +125,7 @@ function mapNavLink(item: NavLinkItem): SearchItem {
 
 const staticSearchItems: SearchItem[] = [
   ...mainLinks.map(mapNavLink),
+  mapNavLink(chartsLink),
   mapNavLink(timelineLink),
   ...incomeLinks.map(mapNavLink),
   ...navSections.outcome.links.map(mapNavLink),
@@ -442,7 +445,7 @@ export function GlobalSearchBar() {
 
       {showPanel ? (
         <div
-          className="absolute top-[calc(100%+8px)] z-50 max-h-80 w-full overflow-hidden rounded-xl border border-[var(--finansee-border)] bg-popover shadow-lg"
+          className="absolute top-[calc(100%+8px)] z-50 max-h-80 w-full overflow-hidden rounded-[var(--finansee-radius-lg)] border border-[var(--finansee-border)] bg-popover shadow-lg"
           id="global-search-results"
           role="listbox"
         >

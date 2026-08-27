@@ -342,7 +342,7 @@ export function ProfileFinancialPreferencesForm({
               role="progressbar"
             >
               <span
-                className={styles.reserveProgressFill}
+                className={cn(styles.reserveProgressFill, "finansee-progress-fill")}
                 style={{ width: showReserveStats ? `${reserveProgressPercent}%` : "0%" }}
               />
             </div>

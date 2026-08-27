@@ -8,9 +8,10 @@ const buttonVariants = cva(
   {
     variants: {
       variant: {
-        default: "bg-[image:var(--finansee-gradient)] text-white hover:opacity-90",
+        default:
+          "bg-[var(--finansee-primary)] text-[var(--finansee-on-primary)] hover:bg-[var(--finansee-primary-hover)]",
         outline:
-          "border-[color-mix(in_srgb,var(--finansee-text)_25%,transparent)] bg-transparent text-foreground hover:bg-[var(--finansee-surface-elevated)]",
+          "border-[color-mix(in_srgb,var(--finansee-text)_10%,transparent)] bg-transparent text-foreground hover:bg-[var(--finansee-surface-elevated)]",
         secondary:
           "bg-[var(--finansee-surface-elevated)] text-foreground hover:bg-[color-mix(in_srgb,var(--finansee-surface-elevated),var(--finansee-text)_8%)]",
         ghost:
@@ -22,10 +23,10 @@ const buttonVariants = cva(
         loading:
           "border-border bg-muted text-muted-foreground",
         field:
-          "rounded-[8px] border border-border bg-card font-normal text-foreground hover:bg-card aria-expanded:border-primary aria-expanded:ring-2 aria-expanded:ring-primary/20",
-        link: "rounded-none bg-[image:var(--finansee-gradient)] bg-clip-text text-transparent underline-offset-4 hover:opacity-90 hover:underline",
+          "rounded-[var(--finansee-radius)] border border-border bg-card font-normal text-foreground hover:bg-card aria-expanded:border-primary aria-expanded:ring-2 aria-expanded:ring-primary/20",
+        link: "rounded-none bg-transparent text-[var(--finansee-primary)] underline-offset-4 hover:underline",
         gradient:
-          "bg-[image:var(--finansee-gradient)] text-white hover:opacity-90",
+          "bg-[var(--finansee-primary)] text-[var(--finansee-on-primary)] hover:bg-[var(--finansee-primary-hover)]",
         white:
           "bg-white text-black hover:bg-white/90",
       },

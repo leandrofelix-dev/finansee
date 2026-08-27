@@ -1,11 +1,9 @@
-import { Link } from "react-router-dom";
 import {
   ArrowLeftRight,
   PiggyBank,
   ReceiptText,
   TrendingUp,
 } from "lucide-react";
-import { Button } from "@/components/atoms/Button";
 import { CashflowChart } from "@/components/organismos/dashboard/CashflowChart";
 import { ExpenseCategoryPieCard } from "@/components/organismos/dashboard/ExpenseCategoryPieCard";
 import { InvoiceEvolutionCard } from "@/components/organismos/dashboard/InvoiceEvolutionCard";
@@ -44,6 +42,7 @@ export function OverviewTab({
   invoices,
   onPatrimonyViewChange,
   patrimonyView = "reserve",
+  showRecentTransactions = true,
   transactions,
   onEdit,
 }: {
@@ -56,6 +55,7 @@ export function OverviewTab({
   invoices: Fatura[];
   onPatrimonyViewChange?: (view: PatrimonyView) => void;
   patrimonyView?: PatrimonyView;
+  showRecentTransactions?: boolean;
   transactions: Transaction[];
   onEdit: (resource: Tab, item: unknown) => void;
 }) {
@@ -114,15 +114,6 @@ export function OverviewTab({
             ) : (
               <InvestmentsCompositionChart data={advice?.investimentos ?? []} />
             )}
-            <div className="mt-3 flex justify-end">
-              <Button
-                render={<Link to={isReserveChart ? "/patrimony" : "/patrimony?view=investments"} />}
-                size="sm"
-                variant="secondary"
-              >
-                {isReserveChart ? "Gerenciar aportes" : "Gerenciar investimentos"}
-              </Button>
-            </div>
           </div>
         </article>
       </section>
@@ -154,31 +145,33 @@ export function OverviewTab({
         />
       </section>
 
-      <section className={dashboardStyles.bottomRow}>
-        <article className={dashboardStyles.card}>
-          <div className={dashboardStyles.cardHeader}>
-            <DashboardSectionTitle as="h2" className={dashboardStyles.cardTitle} icon={ReceiptText}>
-              Transações recentes
-            </DashboardSectionTitle>
-            <span className={dashboardStyles.cardMeta}>Compras e entradas</span>
-          </div>
-          <div className={dashboardStyles.cardBody}>
-            <RecentTransactionsTable
-              onEdit={(item) => onEdit("transactions", item)}
-              sort={transactionsPagination.sort}
-              transactions={transactionsPagination.pageItems}
-            />
-            <TablePagination
-              onPageChange={transactionsPagination.setPage}
-              onPageSizeChange={transactionsPagination.setPageSize}
-              page={transactionsPagination.page}
-              pageSize={transactionsPagination.pageSize}
-              totalItems={transactionsPagination.totalItems}
-              totalPages={transactionsPagination.totalPages}
-            />
-          </div>
-        </article>
-      </section>
+      {showRecentTransactions ? (
+        <section className={dashboardStyles.bottomRow}>
+          <article className={dashboardStyles.card}>
+            <div className={dashboardStyles.cardHeader}>
+              <DashboardSectionTitle as="h2" className={dashboardStyles.cardTitle} icon={ReceiptText}>
+                Transações recentes
+              </DashboardSectionTitle>
+              <span className={dashboardStyles.cardMeta}>Compras e entradas</span>
+            </div>
+            <div className={dashboardStyles.cardBody}>
+              <RecentTransactionsTable
+                onEdit={(item) => onEdit("transactions", item)}
+                sort={transactionsPagination.sort}
+                transactions={transactionsPagination.pageItems}
+              />
+              <TablePagination
+                onPageChange={transactionsPagination.setPage}
+                onPageSizeChange={transactionsPagination.setPageSize}
+                page={transactionsPagination.page}
+                pageSize={transactionsPagination.pageSize}
+                totalItems={transactionsPagination.totalItems}
+                totalPages={transactionsPagination.totalPages}
+              />
+            </div>
+          </article>
+        </section>
+      ) : null}
     </div>
   );
 }

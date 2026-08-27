@@ -7,6 +7,7 @@ const EXPAND_DISTANCE_PX = 72;
 const COLLAPSE_DISTANCE_PX = 96;
 const DISMISS_VELOCITY_PX_PER_MS = 0.45;
 const EXPAND_VELOCITY_PX_PER_MS = -0.4;
+const MAX_DISMISS_DRAG_PX = 320;
 
 export type BottomSheetSnap = "default" | "expanded";
 
@@ -14,6 +15,10 @@ type UseBottomSheetDragOptions = {
   onDismiss: () => void;
   enabled?: boolean;
 };
+
+function viewportHeight() {
+  return window.visualViewport?.height ?? window.innerHeight;
+}
 
 /**
  * Bottom-sheet drag: pull down to dismiss (or collapse from fullscreen),
@@ -25,6 +30,7 @@ export function useBottomSheetDrag({ onDismiss, enabled = true }: UseBottomSheet
   const [dragging, setDragging] = useState(false);
   const snapRef = useRef<BottomSheetSnap>("default");
   const startYRef = useRef(0);
+  const startHeightRef = useRef(0);
   const offsetRef = useRef(0);
   const lastYRef = useRef(0);
   const lastTimeRef = useRef(0);
@@ -35,6 +41,7 @@ export function useBottomSheetDrag({ onDismiss, enabled = true }: UseBottomSheet
     draggingRef.current = false;
     offsetRef.current = 0;
     velocityRef.current = 0;
+    startHeightRef.current = 0;
     snapRef.current = "default";
     setDragging(false);
     setOffsetY(0);
@@ -52,6 +59,8 @@ export function useBottomSheetDrag({ onDismiss, enabled = true }: UseBottomSheet
         return;
       }
 
+      const sheet = event.currentTarget.closest("[data-slot='sheet-content']");
+      startHeightRef.current = sheet?.getBoundingClientRect().height ?? 0;
       draggingRef.current = true;
       startYRef.current = event.clientY;
       lastYRef.current = event.clientY;
@@ -71,9 +80,11 @@ export function useBottomSheetDrag({ onDismiss, enabled = true }: UseBottomSheet
     }
 
     const raw = event.clientY - startYRef.current;
-    // default: down (dismiss) or up (expand); expanded: mostly down (collapse)
+    const maxUp = Math.max(0, viewportHeight() - startHeightRef.current);
     const dy =
-      snapRef.current === "expanded" ? Math.max(0, raw) : Math.max(-220, Math.min(320, raw));
+      snapRef.current === "expanded"
+        ? Math.max(0, raw)
+        : Math.max(-maxUp, Math.min(MAX_DISMISS_DRAG_PX, raw));
 
     const dt = event.timeStamp - lastTimeRef.current;
     if (dt > 0) {
@@ -118,14 +129,31 @@ export function useBottomSheetDrag({ onDismiss, enabled = true }: UseBottomSheet
   }, [onDismiss, setSnapState]);
 
   const expanded = snap === "expanded";
+  const stretching = !expanded && offsetY < 0;
+  const stretchHeight = stretching ? startHeightRef.current - offsetY : 0;
 
-  const sheetStyle: CSSProperties | undefined =
-    offsetY !== 0
-      ? {
-          transform: `translate3d(0, ${offsetY}px, 0)`,
-          transition: dragging ? "none" : undefined,
-        }
-      : undefined;
+  const sheetStyle: CSSProperties | undefined = (() => {
+    if (offsetY === 0) {
+      return undefined;
+    }
+
+    const style: CSSProperties = {
+      transition: dragging ? "none" : undefined,
+    };
+
+    if (offsetY > 0) {
+      style.transform = `translate3d(0, ${offsetY}px, 0)`;
+      return style;
+    }
+
+    if (stretchHeight > 0) {
+      style.height = stretchHeight;
+      style.maxHeight = "100dvh";
+      return style;
+    }
+
+    return undefined;
+  })();
 
   const sheetClassName = cn(
     dragging && "!transition-none",
@@ -140,6 +168,7 @@ export function useBottomSheetDrag({ onDismiss, enabled = true }: UseBottomSheet
     expanded,
     offsetY,
     snap,
+    stretching,
     reset,
     sheetClassName,
     sheetStyle,

@@ -8,7 +8,7 @@ import {
   YAxis,
 } from "recharts";
 import { TrendingUp } from "lucide-react";
-import { formatCurrency } from "@/lib/format";
+import { formatCurrency, formatCurrencyTick } from "@/lib/format";
 import {
   ChartTooltipContent,
   ChartTooltipTitle,
@@ -58,15 +58,15 @@ export function InvestmentsCompositionChart({ data }: InvestmentsCompositionChar
         <BarChart data={data} layout="vertical" margin={{ top: 8, right: 16, left: 0, bottom: 4 }}>
           <defs>
             <linearGradient id="finanseeInvestmentsGradient" x1="0" x2="1" y1="0" y2="0">
-              <stop offset="0%" stopColor="var(--finansee-gradient-start)" />
-              <stop offset="100%" stopColor="var(--finansee-gradient-end)" />
+              <stop offset="0%" stopColor="var(--finansee-chart-income)" />
+              <stop offset="100%" stopColor="color-mix(in srgb, var(--finansee-chart-income) 55%, #000000)" />
             </linearGradient>
           </defs>
           <CartesianGrid horizontal={false} stroke="var(--finansee-border)" strokeDasharray="3 3" />
           <XAxis
             axisLine={false}
             tick={{ fill: "var(--finansee-muted)", fontSize: 11 }}
-            tickFormatter={(value) => formatCurrency(value).replace("R$", "R$ ")}
+            tickFormatter={formatCurrencyTick}
             tickLine={false}
             type="number"
           />

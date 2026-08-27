@@ -10,7 +10,7 @@ import {
   YAxis,
 } from "recharts";
 import { Banknote, CalendarDays, CreditCard, Layers } from "lucide-react";
-import { formatCurrency, formatMonthYear } from "@/lib/format";
+import { formatCurrency, formatCurrencyTick, formatMonthYear } from "@/lib/format";
 import type { InvoiceEvolutionPoint } from "@/lib/invoice-evolution";
 import {
   ChartTooltipContent,
@@ -70,13 +70,9 @@ export function InvoiceEvolutionChart({ currentInvoiceMonth, data }: InvoiceEvol
       <ResponsiveContainer height="100%" width="100%">
         <ComposedChart data={data} margin={{ top: 18, right: 12, left: 0, bottom: 4 }}>
           <defs>
-            <linearGradient id="finanseeInvoiceGradient" x1="0" x2="0" y1="0" y2="1">
-              <stop offset="0%" stopColor="var(--finansee-gradient-start)" />
-              <stop offset="100%" stopColor="var(--finansee-gradient-end)" />
-            </linearGradient>
             <linearGradient id="finanseeInvoiceAreaGradient" x1="0" x2="0" y1="0" y2="1">
-              <stop offset="0%" stopColor="color-mix(in srgb, var(--finansee-gradient-start) 28%, transparent)" />
-              <stop offset="100%" stopColor="color-mix(in srgb, var(--finansee-gradient-end) 4%, transparent)" />
+              <stop offset="0%" stopColor="color-mix(in srgb, var(--finansee-chart-income) 18%, transparent)" />
+              <stop offset="100%" stopColor="color-mix(in srgb, var(--finansee-chart-income) 2%, transparent)" />
             </linearGradient>
           </defs>
           <CartesianGrid stroke="var(--finansee-border)" strokeDasharray="3 3" vertical={false} />
@@ -91,7 +87,7 @@ export function InvoiceEvolutionChart({ currentInvoiceMonth, data }: InvoiceEvol
           <YAxis
             axisLine={false}
             tick={{ fill: "var(--finansee-muted)", fontSize: 11 }}
-            tickFormatter={(value) => formatCurrency(value).replace("R$", "R$ ")}
+            tickFormatter={formatCurrencyTick}
             tickLine={false}
             width={80}
           />
@@ -106,7 +102,7 @@ export function InvoiceEvolutionChart({ currentInvoiceMonth, data }: InvoiceEvol
                 fontSize: 11,
                 fontWeight: 600,
               }}
-              stroke="var(--finansee-gradient-start)"
+              stroke="var(--finansee-chart-income)"
               strokeDasharray="4 4"
               strokeWidth={1.5}
               x={currentMonthLabel}
@@ -124,12 +120,12 @@ export function InvoiceEvolutionChart({ currentInvoiceMonth, data }: InvoiceEvol
             type="monotone"
           />
           <Line
-            activeDot={{ r: 5, strokeWidth: 2, fill: "var(--finansee-surface)" }}
+            activeDot={{ r: 5, strokeWidth: 2, fill: "var(--finansee-surface)", stroke: "var(--finansee-chart-income)" }}
             dataKey="total"
-            dot={{ fill: "var(--finansee-gradient-start)", r: 3, strokeWidth: 0 }}
+            dot={{ fill: "var(--finansee-chart-income)", r: 3, strokeWidth: 0 }}
             name="Valor"
-            stroke="url(#finanseeInvoiceGradient)"
-            strokeWidth={2.5}
+            stroke="var(--finansee-chart-income)"
+            strokeWidth={2.25}
             type="monotone"
           />
         </ComposedChart>

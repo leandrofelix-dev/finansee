@@ -1,10 +1,10 @@
 import type { ComponentType } from "react";
 import {
-  AlertCircle,
   ArrowDownCircle,
   BadgeDollarSign,
   CalendarDays,
   ChartGantt,
+  ChartPie,
   CreditCard,
   LayoutDashboard,
   PiggyBank,
@@ -85,10 +85,16 @@ export const timelineLink: NavLinkItem = {
   icon: ChartGantt,
 };
 
+export const chartsLink: NavLinkItem = {
+  href: "/charts",
+  label: "Dashboards",
+  icon: ChartPie,
+};
+
 export const incomeLinks: NavLinkItem[] = [{ href: "/incomes", label: "Entradas", icon: BadgeDollarSign }];
 
 export const outcomeLinks: NavLinkItem[] = [
-  { href: "/fixed", label: "Fixos", icon: WalletCards },
+  { href: "/fixed", label: "Gastos fixos", icon: WalletCards },
   { href: "/installments", label: "Parcelamentos", icon: ShoppingBag, exact: true },
   { href: "/transactions", label: "Gastos avulsos", icon: ShoppingBag },
 ];
@@ -106,18 +112,17 @@ export const managementLinks: NavLinkItem[] = [
 
 export const dockPrimaryLinks: NavLinkItem[] = [
   { href: "/", label: "Início", icon: LayoutDashboard },
-  { href: "/transactions", label: "Gastos", icon: ShoppingBag },
+  chartsLink,
   { href: "/calendar", label: "Calendário", icon: CalendarDays },
   timelineLink,
 ];
 
 export const dockMoreLinks: NavLinkItem[] = [
   ...incomeLinks,
-  ...outcomeLinks.filter((link) => link.href !== "/transactions"),
+  ...outcomeLinks,
   ...creditCardLinks,
   { href: "/patrimony", label: "Reserva & investimentos", icon: PiggyBank },
   { href: "/categories", label: "Categorias", icon: Settings2 },
-  { href: "/debts", label: "Dívidas", icon: AlertCircle },
 ];
 
 export const navSections = {

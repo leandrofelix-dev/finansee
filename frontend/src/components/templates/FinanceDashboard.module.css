@@ -2,7 +2,15 @@
   display: grid;
   min-width: 0;
   max-width: 100%;
-  gap: 20px;
+  gap: 16px;
+}
+
+@media (max-width: 767px) {
+  .page {
+    gap: 20px;
+    flex-shrink: 0;
+    min-height: min-content;
+  }
 }
 
 .overviewStack {
@@ -41,13 +49,13 @@
 
 .panelTitle {
   margin: 0;
-  font-size: 1rem;
-  font-weight: 700;
+  font-size: var(--finansee-text-title);
+  font-weight: 600;
 }
 
 .panelMeta {
   color: var(--finansee-muted);
-  font-size: 0.8rem;
+  font-size: var(--finansee-text-meta);
 }
 
 .panelBody {
@@ -94,8 +102,8 @@
 .searchPanelTitle {
   margin: 0;
   color: var(--finansee-text);
-  font-size: 0.86rem;
-  font-weight: 750;
+  font-size: var(--finansee-text-title);
+  font-weight: 600;
 }
 
 .searchFields {
@@ -178,7 +186,7 @@
 .select {
   width: 100%;
   border: 1px solid var(--finansee-border);
-  border-radius: 10px;
+  border-radius: var(--finansee-radius);
   background: var(--finansee-surface);
   color: var(--finansee-text);
   padding: 10px 11px;
@@ -245,7 +253,7 @@
   gap: 10px;
   overflow: hidden;
   border: 1px solid var(--finansee-border);
-  border-radius: 12px;
+  border-radius: var(--finansee-radius);
   background: var(--finansee-surface);
   color: var(--finansee-text);
   cursor: pointer;
@@ -265,7 +273,7 @@
   width: 28px;
   flex: 0 0 auto;
   border: 2px solid var(--finansee-surface);
-  border-radius: 9px;
+  border-radius: var(--finansee-radius-sm);
   box-shadow: 0 0 0 1px var(--finansee-border);
 }
 
@@ -285,7 +293,7 @@
 .colorSwatch {
   height: 32px;
   border: 2px solid var(--finansee-surface);
-  border-radius: 10px;
+  border-radius: var(--finansee-radius-sm);
   box-shadow: 0 0 0 1px var(--finansee-border);
   cursor: pointer;
 }
@@ -307,7 +315,7 @@
   aspect-ratio: 1;
   place-items: center;
   border: 1px solid var(--finansee-border);
-  border-radius: 12px;
+  border-radius: var(--finansee-radius);
   background: var(--finansee-surface);
   color: var(--finansee-muted);
   cursor: pointer;
@@ -332,7 +340,7 @@
   align-items: center;
   gap: 12px;
   border: 1px solid var(--finansee-border);
-  border-radius: 14px;
+  border-radius: var(--finansee-radius);
   background: linear-gradient(145deg, var(--finansee-surface), var(--finansee-bg));
   padding: 12px;
 }
@@ -350,7 +358,7 @@
   flex: 0 0 42px;
   height: 42px;
   width: 42px;
-  border-radius: 14px;
+  border-radius: var(--finansee-radius);
   box-shadow: 0 10px 22px color-mix(in srgb, var(--finansee-text) 12%, transparent);
 }
 
@@ -377,7 +385,7 @@
 
 .button {
   border: 0;
-  border-radius: 10px;
+  border-radius: var(--finansee-radius-sm);
   background: var(--finansee-accent);
   color: var(--finansee-surface);
   font-weight: 700;
@@ -391,7 +399,7 @@
 .secondaryButton,
 .dangerButton {
   border: 1px solid var(--finansee-border);
-  border-radius: 10px;
+  border-radius: var(--finansee-radius-sm);
   background: var(--finansee-surface);
   color: var(--finansee-text);
   font-weight: 650;
@@ -409,7 +417,7 @@
   width: 38px;
   place-items: center;
   border: 1px solid var(--finansee-border);
-  border-radius: 10px;
+  border-radius: var(--finansee-radius-sm);
   background: var(--finansee-surface);
   color: var(--finansee-text);
   padding: 0;
@@ -427,7 +435,7 @@
   width: 34px;
   place-items: center;
   border: 1px solid var(--finansee-border);
-  border-radius: 10px;
+  border-radius: var(--finansee-radius-sm);
   background: var(--finansee-surface);
   color: var(--finansee-muted);
   padding: 0;
@@ -724,12 +732,12 @@
   height: 28px;
   width: 28px;
   flex: 0 0 auto;
-  border-radius: 10px;
+  border-radius: var(--finansee-radius-sm);
   box-shadow: 0 0 0 1px color-mix(in srgb, var(--finansee-border) 70%, transparent);
 }
 
 .positive {
-  color: var(--finansee-accent-dark);
+  color: var(--finansee-success-fg);
   font-weight: 600;
 }
 

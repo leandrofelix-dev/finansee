@@ -41,8 +41,9 @@ function notificationVisual(item: Notificacao): {
   if (item.tipo === "RECEBIMENTO") {
     return {
       Icon: ArrowDownLeft,
-      iconClass: "text-emerald-700 dark:text-emerald-400",
-      shellClass: "bg-emerald-500/15 ring-1 ring-emerald-600/25",
+      iconClass: "text-[var(--finansee-success-fg)]",
+      shellClass:
+        "bg-[color-mix(in_srgb,var(--finansee-success)_16%,transparent)] ring-1 ring-[color-mix(in_srgb,var(--finansee-success)_28%,transparent)]",
     };
   }
 
@@ -56,8 +57,9 @@ function notificationVisual(item: Notificacao): {
 
   return {
     Icon: ArrowUpRight,
-    iconClass: "text-rose-700 dark:text-rose-400",
-    shellClass: "bg-rose-500/15 ring-1 ring-rose-600/25",
+    iconClass: "text-[var(--finansee-danger-fg)]",
+    shellClass:
+      "bg-[color-mix(in_srgb,var(--finansee-danger-fg)_16%,transparent)] ring-1 ring-[color-mix(in_srgb,var(--finansee-danger-fg)_28%,transparent)]",
   };
 }
 
@@ -244,17 +246,17 @@ export function NotificationBell() {
             : "Notificações"
         }
         className={cn(
-          "relative grid size-9 place-items-center rounded-sm text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          "relative grid size-9 place-items-center rounded-full bg-[var(--finansee-surface-elevated)] text-foreground transition-colors hover:bg-[var(--finansee-hover)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring md:size-10"
         )}
       >
         <Bell size={18} />
         {unreadCount > 0 ? (
-          <span className="absolute right-0.5 top-0.5 flex h-4 min-w-4 items-center justify-center rounded-sm bg-primary px-1 text-[10px] font-semibold text-primary-foreground">
+          <span className="absolute right-0.5 top-0.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-primary px-1 text-[10px] font-semibold text-primary-foreground">
             {unreadCount > 99 ? "99+" : unreadCount}
           </span>
         ) : null}
       </PopoverTrigger>
-      <PopoverContent align="end" className="w-80 gap-0 rounded-sm p-0 sm:w-96">
+      <PopoverContent align="end" className="w-80 gap-0 rounded-[var(--finansee-radius-lg)] p-0 sm:w-96">
         <PopoverHeader className="flex flex-row items-center justify-between gap-2 border-b border-border px-3 py-2.5">
           <div>
             <PopoverTitle>Notificações</PopoverTitle>
@@ -264,7 +266,7 @@ export function NotificationBell() {
           </div>
           {canMarkAllRead && unreadCount > 0 ? (
             <Button
-              className="h-8 gap-1 rounded-sm px-2 text-xs"
+              className="h-8 gap-1 rounded-full px-2 text-xs"
               size="sm"
               type="button"
               variant="ghost"

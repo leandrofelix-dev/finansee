@@ -92,11 +92,11 @@ function formatFactorPoints(points: number) {
 const dialogIconWrapClass =
   "flex size-10 shrink-0 items-center justify-center rounded-lg bg-[var(--finansee-surface-muted)] text-[var(--finansee-muted)] ring-1 ring-[color-mix(in_srgb,var(--finansee-border)_82%,var(--finansee-muted)_18%)]";
 const itemIconWrapClass =
-  "flex size-9 shrink-0 items-center justify-center rounded-full bg-[var(--finansee-surface-muted)] text-primary ring-1 ring-[color-mix(in_srgb,var(--finansee-border)_82%,var(--finansee-muted)_18%)]";
+  "flex size-9 shrink-0 items-center justify-center rounded-full bg-[var(--finansee-surface-muted)] text-muted-foreground ring-1 ring-[color-mix(in_srgb,var(--finansee-border)_82%,var(--finansee-muted)_18%)]";
 const dialogItemCardClass =
   "rounded-[var(--finansee-radius-lg)] border border-[color-mix(in_srgb,var(--finansee-muted)_18%,var(--finansee-border))] bg-[var(--finansee-surface-muted)] p-4";
 
-function financeHealthScoreBadgeStyle(score: number): CSSProperties {
+export function financeHealthScoreBadgeStyle(score: number): CSSProperties {
   const color = getFinanceHealthZoneColor(score);
 
   return {
@@ -106,7 +106,7 @@ function financeHealthScoreBadgeStyle(score: number): CSSProperties {
   };
 }
 
-type FinanceScoreContext = {
+export type FinanceScoreContentProps = {
   score: number;
   label: string;
   periodLabel?: string;
@@ -123,7 +123,7 @@ type FinanceScoreContext = {
   topics?: FinanceHealthTopic[];
 };
 
-type FinanceScoreProps = FinanceScoreContext;
+type FinanceScoreProps = FinanceScoreContentProps;
 
 export function FinanceScoreContent({
   score,
@@ -181,7 +181,7 @@ export function FinanceScoreContent({
       <div className="grid gap-2">
         <FinanceHealthGauge label={label} score={score} />
         <button
-          className="inline-flex items-center justify-center gap-1.5 pt-3 text-xs font-medium text-primary"
+          className="inline-flex items-center justify-center gap-1.5 pt-3 text-xs font-medium text-muted-foreground transition-colors hover:text-foreground"
           onClick={() => setShowDetails(true)}
           type="button"
         >
@@ -242,7 +242,7 @@ export function FinanceScore({
   );
 }
 
-function FinanceHealthDetailDialog({
+export function FinanceHealthDetailDialog({
   advice,
   label,
   onClose,
@@ -270,7 +270,7 @@ function FinanceHealthDetailDialog({
               <DialogDescription className="flex flex-wrap items-center gap-2">
                 {periodLabel ? (
                   <span className="inline-flex items-center gap-1.5">
-                    <CalendarDays aria-hidden className="size-3.5 shrink-0 text-primary" />
+                    <CalendarDays aria-hidden className="size-3.5 shrink-0 text-muted-foreground" />
                     <span>Período {periodLabel}</span>
                   </span>
                 ) : null}
@@ -288,7 +288,7 @@ function FinanceHealthDetailDialog({
         <DialogBody className="flex flex-col gap-5 px-6 py-5">
           <section className="grid gap-3">
             <div className="flex items-center gap-2">
-              <Activity aria-hidden className="size-4 text-primary" />
+              <Activity aria-hidden className="size-4 text-muted-foreground" />
               <h3 className="text-sm font-semibold text-foreground">O que influencia sua nota</h3>
             </div>
             <div className="grid gap-3">
@@ -327,7 +327,7 @@ function FinanceHealthDetailDialog({
 
           <section className="grid gap-3">
             <div className="flex items-center gap-2">
-              <ListChecks aria-hidden className="size-4 text-primary" />
+              <ListChecks aria-hidden className="size-4 text-muted-foreground" />
               <h3 className="text-sm font-semibold text-foreground">Próximos passos</h3>
             </div>
             <div className="grid gap-3">
@@ -629,7 +629,7 @@ function buildTopics(input: FinanceHealthInput): FinanceHealthTopic[] {
       detail: folgaDetail(projected, spendableIncome),
       icon: TrendingUp,
       id: "folga",
-      label: "Folga do período",
+      label: "Sobra prevista",
       score: folgaScore,
       value: formatCurrency(projected),
       weight: FINANCE_HEALTH_WEIGHTS.folga,
@@ -639,7 +639,7 @@ function buildTopics(input: FinanceHealthInput): FinanceHealthTopic[] {
       detail: ritmoDetail(miscSpentToDate, availableForMisc, paceLabel),
       icon: ShoppingBag,
       id: "ritmo",
-      label: "Ritmo de avulsos",
+      label: "Gastos avulsos",
       score: ritmoScore,
       value: `${formatCurrency(miscSpentToDate)} gastos · ${formatCurrency(Math.max(0, availableForMisc))} restantes`,
       weight: FINANCE_HEALTH_WEIGHTS.ritmo,
@@ -649,7 +649,7 @@ function buildTopics(input: FinanceHealthInput): FinanceHealthTopic[] {
       detail: cargaDetail(loadPercent),
       icon: Layers,
       id: "carga",
-      label: "Carga comprometida",
+      label: "Renda comprometida",
       score: cargaScore,
       value: `${loadPercent.toFixed(0)}% da renda`,
       weight: FINANCE_HEALTH_WEIGHTS.carga,

@@ -8,7 +8,7 @@ import { UserAvatar } from "@/components/atoms/UserAvatar";
 type UserAvatarButtonProps = {
   className?: string;
   expanded?: boolean;
-  variant?: "header" | "sidebar" | "dock";
+  variant?: "header" | "sidebar";
 };
 
 async function signOutAndRedirect() {
@@ -44,34 +44,6 @@ export function UserAvatarButton({
     />
   );
 
-  if (variant === "dock") {
-    return (
-      <button
-        aria-current={isProfileActive ? "page" : undefined}
-        aria-label="Ir para meu perfil"
-        className={cn(
-          "flex min-w-0 flex-1 items-center justify-center px-0.5 py-1.5 transition-colors",
-          "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
-          isProfileActive ? "text-foreground" : "text-muted-foreground",
-          className
-        )}
-        onClick={() => navigate("/profile")}
-        type="button"
-      >
-        <span
-          className={cn(
-            "grid size-9 shrink-0 overflow-hidden rounded-full border transition-colors",
-            isProfileActive
-              ? "border-white/90 bg-white"
-              : "border-[color-mix(in_srgb,var(--finansee-border)_80%,transparent)] bg-[var(--finansee-surface-elevated)]"
-          )}
-        >
-          {avatarContent}
-        </span>
-      </button>
-    );
-  }
-
   if (variant === "sidebar") {
     return (
       <button
@@ -85,7 +57,7 @@ export function UserAvatarButton({
             ? cn(
                 "w-full grid-cols-[2.25rem_minmax(0,1fr)] items-center gap-2 px-3 py-2 text-left",
                 isProfileActive
-                  ? "bg-[image:var(--finansee-gradient)] text-white [&_.sidebar-nav-label]:text-white"
+                  ? "bg-white text-black [&_.sidebar-nav-label]:text-black"
                   : "text-muted-foreground hover:text-foreground"
               )
             : "mx-auto size-10 place-items-center",
@@ -118,7 +90,7 @@ export function UserAvatarButton({
         "bg-[var(--finansee-surface-elevated)] transition-colors",
         "hover:bg-[color-mix(in_srgb,var(--finansee-surface-elevated),var(--finansee-text)_8%)]",
         "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
-        isProfileActive && "ring-2 ring-[color-mix(in_srgb,var(--finansee-gradient-start)_55%,transparent)]",
+        isProfileActive && "ring-2 ring-white/80",
         className
       )}
       onClick={() => navigate("/profile")}
