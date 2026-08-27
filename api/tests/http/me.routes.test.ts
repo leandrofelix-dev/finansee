@@ -16,14 +16,16 @@ const getUserPreferences = vi.hoisted(() =>
     financialPeriodStartDay: 1,
     emergencyReserveTargetMonths: 3,
     emergencyReserveMarginPercent: 20,
+    accentColor: null,
   })
 );
 const updateUserPreferences = vi.hoisted(() =>
-  vi.fn().mockImplementation((_userId: string, input: Record<string, number | undefined>) =>
+  vi.fn().mockImplementation((_userId: string, input: Record<string, number | string | null | undefined>) =>
     Promise.resolve({
       financialPeriodStartDay: input.financialPeriodStartDay ?? 1,
       emergencyReserveTargetMonths: input.emergencyReserveTargetMonths ?? 3,
       emergencyReserveMarginPercent: input.emergencyReserveMarginPercent ?? 20,
+      accentColor: input.accentColor === undefined ? null : input.accentColor,
     })
   )
 );
@@ -91,6 +93,7 @@ describe("me routes", () => {
     expect(response.body.data.financialPeriodStartDay).toBe(1);
     expect(response.body.data.emergencyReserveTargetMonths).toBe(3);
     expect(response.body.data.emergencyReserveMarginPercent).toBe(20);
+    expect(response.body.data.accentColor).toBeNull();
     expect(response.body.data.periodLabel).toBe("Jun/2026");
   });
 
@@ -104,6 +107,7 @@ describe("me routes", () => {
       financialPeriodStartDay: 10,
       emergencyReserveTargetMonths: undefined,
       emergencyReserveMarginPercent: undefined,
+      accentColor: undefined,
     });
     expect(response.body.data.financialPeriodStartDay).toBe(10);
   });
@@ -118,6 +122,7 @@ describe("me routes", () => {
       financialPeriodStartDay: undefined,
       emergencyReserveTargetMonths: 6,
       emergencyReserveMarginPercent: undefined,
+      accentColor: undefined,
     });
     expect(response.body.data.emergencyReserveTargetMonths).toBe(6);
   });
@@ -132,8 +137,24 @@ describe("me routes", () => {
       financialPeriodStartDay: undefined,
       emergencyReserveTargetMonths: undefined,
       emergencyReserveMarginPercent: 25,
+      accentColor: undefined,
     });
     expect(response.body.data.emergencyReserveMarginPercent).toBe(25);
+  });
+
+  it("PUT /me/preferences updates accent color", async () => {
+    const response = await request(app)
+      .put("/api/v1/me/preferences")
+      .send({ accentColor: "#1E9BFF" });
+
+    expect(response.status).toBe(200);
+    expect(updateUserPreferences).toHaveBeenCalledWith(TEST_USER.id, {
+      financialPeriodStartDay: undefined,
+      emergencyReserveTargetMonths: undefined,
+      emergencyReserveMarginPercent: undefined,
+      accentColor: "#1E9BFF",
+    });
+    expect(response.body.data.accentColor).toBe("#1E9BFF");
   });
 
   it("GET /openapi.json returns spec", async () => {

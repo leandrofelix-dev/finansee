@@ -21,6 +21,7 @@ function preferencesPayload(
     financialPeriodStartDay: preferences.financialPeriodStartDay,
     emergencyReserveTargetMonths: preferences.emergencyReserveTargetMonths,
     emergencyReserveMarginPercent: preferences.emergencyReserveMarginPercent,
+    accentColor: preferences.accentColor,
     periodLabel: period.label,
     period: {
       start: period.period.start.toISOString(),
@@ -92,17 +93,22 @@ meRouter.put(
   "/me/preferences",
   requireAuth,
   asyncHandler(async (req, res) => {
-    const { financialPeriodStartDay, emergencyReserveTargetMonths, emergencyReserveMarginPercent } =
-      req.body;
+    const {
+      financialPeriodStartDay,
+      emergencyReserveTargetMonths,
+      emergencyReserveMarginPercent,
+      accentColor,
+    } = req.body;
 
     if (
       financialPeriodStartDay === undefined &&
       emergencyReserveTargetMonths === undefined &&
-      emergencyReserveMarginPercent === undefined
+      emergencyReserveMarginPercent === undefined &&
+      accentColor === undefined
     ) {
       throw new AppError(
         400,
-        "Informe financialPeriodStartDay, emergencyReserveTargetMonths e/ou emergencyReserveMarginPercent"
+        "Informe financialPeriodStartDay, emergencyReserveTargetMonths, emergencyReserveMarginPercent e/ou accentColor"
       );
     }
 
@@ -120,6 +126,12 @@ meRouter.put(
           emergencyReserveMarginPercent === undefined
             ? undefined
             : Number.parseInt(String(emergencyReserveMarginPercent), 10),
+        accentColor:
+          accentColor === undefined
+            ? undefined
+            : accentColor === null || accentColor === ""
+              ? null
+              : String(accentColor),
       });
       const period = await getUserFinancialPeriod(req.user!.id);
       res.json(
@@ -130,6 +142,7 @@ meRouter.put(
                 financialPeriodStartDay: updated.financialPeriodStartDay,
                 emergencyReserveTargetMonths: updated.emergencyReserveTargetMonths,
                 emergencyReserveMarginPercent: updated.emergencyReserveMarginPercent,
+                accentColor: updated.accentColor,
               },
               period
             )

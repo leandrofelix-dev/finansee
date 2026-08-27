@@ -19,7 +19,10 @@ export type UserPreferences = {
   financialPeriodStartDay: number;
   emergencyReserveTargetMonths: number;
   emergencyReserveMarginPercent: number;
+  accentColor: string | null;
 };
+
+const ACCENT_HEX = /^#([0-9a-fA-F]{6})$/;
 
 export function computeEmergencyReserveTarget(params: {
   fixedProjected: number;
@@ -67,6 +70,7 @@ export async function getUserPreferences(usuarioId: string): Promise<UserPrefere
       financialPeriodStartDay: true,
       emergencyReserveTargetMonths: true,
       emergencyReserveMarginPercent: true,
+      accentColor: true,
     },
   });
 
@@ -76,6 +80,7 @@ export async function getUserPreferences(usuarioId: string): Promise<UserPrefere
       user?.emergencyReserveTargetMonths ?? DEFAULT_EMERGENCY_RESERVE_TARGET_MONTHS,
     emergencyReserveMarginPercent:
       user?.emergencyReserveMarginPercent ?? DEFAULT_EMERGENCY_RESERVE_MARGIN_PERCENT,
+    accentColor: user?.accentColor ?? null,
   };
 }
 
@@ -109,6 +114,13 @@ function validateEmergencyReserveMarginPercent(percent: number) {
   }
 }
 
+function validateAccentColor(color: string | null) {
+  if (color === null) return;
+  if (!ACCENT_HEX.test(color)) {
+    throw new Error("accentColor must be a hex color in the form #RRGGBB");
+  }
+}
+
 export async function updateUserFinancialPeriodStartDay(usuarioId: string, startDay: number) {
   validateFinancialPeriodStartDay(startDay);
 
@@ -120,6 +132,7 @@ export async function updateUserFinancialPeriodStartDay(usuarioId: string, start
       financialPeriodStartDay: true,
       emergencyReserveTargetMonths: true,
       emergencyReserveMarginPercent: true,
+      accentColor: true,
     },
   });
 }
@@ -130,12 +143,14 @@ export async function updateUserPreferences(
     financialPeriodStartDay?: number;
     emergencyReserveTargetMonths?: number;
     emergencyReserveMarginPercent?: number;
+    accentColor?: string | null;
   }
 ) {
   const data: {
     financialPeriodStartDay?: number;
     emergencyReserveTargetMonths?: number;
     emergencyReserveMarginPercent?: number;
+    accentColor?: string | null;
   } = {};
 
   if (input.financialPeriodStartDay !== undefined) {
@@ -153,6 +168,11 @@ export async function updateUserPreferences(
     data.emergencyReserveMarginPercent = input.emergencyReserveMarginPercent;
   }
 
+  if (input.accentColor !== undefined) {
+    validateAccentColor(input.accentColor);
+    data.accentColor = input.accentColor === null ? null : input.accentColor.toUpperCase();
+  }
+
   if (Object.keys(data).length === 0) {
     throw new Error("No preferences to update");
   }
@@ -165,6 +185,7 @@ export async function updateUserPreferences(
       financialPeriodStartDay: true,
       emergencyReserveTargetMonths: true,
       emergencyReserveMarginPercent: true,
+      accentColor: true,
     },
   });
 }

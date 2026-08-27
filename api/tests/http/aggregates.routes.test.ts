@@ -95,6 +95,7 @@ vi.mock("../../src/domain/user/preferences.js", async (importOriginal) => {
       financialPeriodStartDay: 1,
       emergencyReserveTargetMonths: 3,
       emergencyReserveMarginPercent: 20,
+      accentColor: null,
     }),
   };
 });
