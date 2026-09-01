@@ -1,0 +1,337 @@
+.page {
+  display: grid;
+  gap: 1.25rem;
+  min-width: 0;
+}
+
+.heroCard {
+  display: grid;
+  gap: 0.75rem;
+  border: 1px solid var(--finansee-border);
+  border-radius: var(--finansee-radius-lg);
+  background: var(--finansee-surface);
+  padding: 1.25rem 1.35rem 1.35rem;
+}
+
+.heroEyebrow {
+  font-size: var(--finansee-text-label);
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--finansee-muted);
+}
+
+.heroAge {
+  font-size: clamp(1.85rem, 5vw, 2.6rem);
+  font-weight: 800;
+  letter-spacing: -0.04em;
+  line-height: 1.05;
+  color: var(--finansee-text);
+}
+
+.heroAmount {
+  font-size: var(--finansee-text-hero);
+  font-weight: 800;
+  letter-spacing: -0.04em;
+  line-height: 1.1;
+}
+
+.heroCaption {
+  font-size: var(--finansee-text-label);
+  font-weight: 500;
+  color: var(--finansee-muted);
+}
+
+.heroHint {
+  max-width: 36rem;
+  font-size: var(--finansee-text-body);
+  line-height: 1.5;
+  color: var(--finansee-muted);
+}
+
+.metricsGrid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.75rem;
+}
+
+@media (max-width: 767px) {
+  .metricsGrid {
+    grid-template-columns: 1fr;
+  }
+}
+
+.metricCard {
+  display: grid;
+  gap: 0.35rem;
+  min-width: 0;
+  border: 1px solid var(--finansee-border);
+  border-radius: var(--finansee-radius-lg);
+  background: var(--finansee-surface);
+  padding: 1rem 1.1rem;
+}
+
+.metricLabel {
+  font-size: var(--finansee-text-label);
+  font-weight: 500;
+  color: var(--finansee-muted);
+}
+
+.metricValue {
+  font-size: var(--finansee-text-value);
+  font-weight: 700;
+  letter-spacing: -0.03em;
+  line-height: 1.15;
+}
+
+.metricMeta {
+  font-size: var(--finansee-text-meta);
+  color: var(--finansee-muted);
+}
+
+.panel {
+  display: grid;
+  gap: 1rem;
+  border: 1px solid var(--finansee-border);
+  border-radius: var(--finansee-radius-lg);
+  background: var(--finansee-surface);
+  padding: 1.1rem 1.15rem 1.25rem;
+}
+
+.panelCollapsed {
+  gap: 0;
+}
+
+.panelToggle {
+  display: flex;
+  width: 100%;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  background: none;
+  border: 0;
+  padding: 0;
+  color: var(--finansee-text);
+  cursor: pointer;
+  text-align: left;
+}
+
+.panelBody {
+  display: grid;
+  gap: 1rem;
+  min-width: 0;
+}
+
+.planBar {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+
+@media (max-width: 720px) {
+  .planBar {
+    flex-direction: column;
+    align-items: stretch;
+  }
+}
+
+.panelHeader {
+  display: grid;
+  gap: 0.25rem;
+  min-width: 0;
+}
+
+.panelTitle {
+  margin: 0;
+  font-size: var(--finansee-text-title);
+  font-weight: 600;
+}
+
+.panelSubtitle {
+  margin: 0;
+  font-size: var(--finansee-text-meta);
+  line-height: 1.45;
+  color: var(--finansee-muted);
+}
+
+.split {
+  display: grid;
+  grid-template-columns: minmax(0, 1.05fr) minmax(0, 0.95fr);
+  gap: 1rem;
+  align-items: start;
+}
+
+@media (max-width: 959px) {
+  .split {
+    grid-template-columns: 1fr;
+  }
+}
+
+.wageNote {
+  font-size: var(--finansee-text-meta);
+  line-height: 1.45;
+  color: var(--finansee-muted);
+}
+
+.wageNote a {
+  color: inherit;
+  font-weight: 600;
+  text-underline-offset: 2px;
+}
+
+.breakdown {
+  display: grid;
+  gap: 0.65rem;
+}
+
+.breakdownRow {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 1rem;
+  font-size: 0.92rem;
+}
+
+.breakdownRow strong {
+  font-variant-numeric: tabular-nums;
+}
+
+.milestones {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.75rem;
+  position: relative;
+  padding-top: 0.85rem;
+}
+
+.milestones::before {
+  content: "";
+  position: absolute;
+  top: 0.2rem;
+  left: 8%;
+  right: 8%;
+  height: 1px;
+  background: var(--finansee-border);
+}
+
+@media (max-width: 767px) {
+  .milestones {
+    grid-template-columns: 1fr;
+  }
+
+  .milestones::before {
+    display: none;
+  }
+}
+
+.milestone {
+  display: grid;
+  gap: 0.2rem;
+  min-width: 0;
+}
+
+.milestoneDot {
+  width: 8px;
+  height: 8px;
+  border-radius: 99px;
+  background: var(--finansee-chart-income);
+  margin-bottom: 0.35rem;
+}
+
+.milestoneYear {
+  font-size: var(--finansee-text-label);
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--finansee-muted);
+}
+
+.milestoneAmount {
+  font-size: var(--finansee-text-title);
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+
+.milestoneLabel {
+  font-size: var(--finansee-text-meta);
+  color: var(--finansee-muted);
+}
+
+.scenarios {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.75rem;
+}
+
+@media (max-width: 767px) {
+  .scenarios {
+    grid-template-columns: 1fr;
+  }
+}
+
+.scenarioCard {
+  display: grid;
+  gap: 0.3rem;
+  border: 1px solid var(--finansee-border);
+  border-radius: var(--finansee-radius);
+  background: var(--finansee-surface-elevated);
+  padding: 0.9rem 1rem;
+}
+
+.scenarioCard[data-active="true"] {
+  border-color: color-mix(in srgb, var(--finansee-text) 22%, var(--finansee-border));
+}
+
+.assumptionsToggle {
+  display: flex;
+  width: 100%;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  background: none;
+  border: 0;
+  padding: 0;
+  color: var(--finansee-text);
+  cursor: pointer;
+  text-align: left;
+}
+
+.assumptionsList {
+  display: grid;
+  gap: 0.55rem;
+  margin: 0;
+}
+
+.assumptionsList div {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+  font-size: 0.88rem;
+}
+
+.assumptionsList dt {
+  color: var(--finansee-muted);
+}
+
+.assumptionsList dd {
+  margin: 0;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+
+.emptyHint {
+  display: grid;
+  gap: 0.75rem;
+  border: 1px solid var(--finansee-border);
+  border-radius: var(--finansee-radius-lg);
+  background: var(--finansee-surface);
+  padding: 1.15rem;
+}
+
+.emptyHint p {
+  margin: 0;
+  color: var(--finansee-muted);
+  line-height: 1.5;
+}

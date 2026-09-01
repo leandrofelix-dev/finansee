@@ -702,7 +702,8 @@ button {
   z-index: 9999;
   display: grid;
   place-items: center;
-  background: #000000;
+  background: var(--finansee-bg);
+  color: var(--finansee-text);
   transition: opacity 0.45s ease, visibility 0.45s ease;
 }
 
@@ -718,15 +719,52 @@ button {
   justify-items: center;
 }
 
-.app-splash__logo {
+.app-splash__mark {
+  display: grid;
+  place-items: center;
+  width: 72px;
+  height: 72px;
+  overflow: hidden;
+  border-radius: 22%;
+  background: #000;
   animation: splashPulse 1.2s ease-in-out infinite;
 }
 
+.app-splash__glyph {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  width: 43%;
+  height: 48%;
+}
+
+.app-splash__arch {
+  display: block;
+  width: 100%;
+  aspect-ratio: 2 / 1;
+  border-radius: 999px 999px 0 0;
+  background: linear-gradient(
+    90deg,
+    color-mix(in srgb, var(--finansee-primary) 72%, #000),
+    var(--finansee-primary)
+  );
+}
+
+.app-splash__arch--bottom {
+  background: linear-gradient(
+    90deg,
+    color-mix(in srgb, var(--finansee-primary) 42%, #000),
+    color-mix(in srgb, var(--finansee-primary) 58%, #000)
+  );
+}
+
 .app-splash__wordmark {
-  color: #ffffff;
-  font-size: 1.1rem;
-  font-weight: 700;
-  letter-spacing: -0.02em;
+  color: var(--finansee-text);
+  font-size: 1.35rem;
+  font-weight: 800;
+  letter-spacing: 0.01em;
+  line-height: 1;
+  text-transform: uppercase;
 }
 
 .app-loading-screen {

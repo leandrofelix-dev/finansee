@@ -17,6 +17,21 @@ export function formatCurrencyTick(value: number) {
   return currencyFormatter.format(value).replace("R$", "R$ ");
 }
 
+export function formatCompactCurrency(value: number) {
+  if (areValuesHidden()) return HIDDEN_CURRENCY_MASK;
+  const abs = Math.abs(value);
+  const formatted = (amount: number, digits: number) =>
+    amount.toLocaleString("pt-BR", { maximumFractionDigits: digits, minimumFractionDigits: 0 });
+
+  if (abs >= 1_000_000) {
+    return `R$ ${formatted(value / 1_000_000, 2)}M`;
+  }
+  if (abs >= 1_000) {
+    return `R$ ${formatted(value / 1_000, abs >= 10_000 ? 0 : 1)} mil`;
+  }
+  return currencyFormatter.format(value);
+}
+
 export function formatDate(value?: string | Date | null) {
   if (!value) return "-";
   if (value instanceof Date) {

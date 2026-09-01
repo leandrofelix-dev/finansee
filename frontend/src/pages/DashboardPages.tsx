@@ -4,6 +4,7 @@ import { FinanceCalendar } from "@/components/templates/FinanceCalendar";
 import { FinanceDashboard } from "@/components/templates/FinanceDashboard";
 import { InstallmentTimeline } from "@/components/templates/InstallmentTimeline";
 import { PatrimonyManager } from "@/components/templates/PatrimonyManager";
+import { CoastFirePlanner } from "@/components/templates/CoastFirePlanner";
 import type { DashboardTab } from "@/lib/navigation";
 
 type Props = {
@@ -78,4 +79,8 @@ export function CalendarPage() {
 
 export function PatrimonyPage() {
   return <PatrimonyManager />;
+}
+
+export function RetirementPage() {
+  return <CoastFirePlanner />;
 }
