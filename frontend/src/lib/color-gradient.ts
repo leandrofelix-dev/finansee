@@ -68,7 +68,7 @@ export function snapToSystemSwatch(color: string): string {
     return SYSTEM_SWATCH_PALETTE[0];
   }
 
-  let best = SYSTEM_SWATCH_PALETTE[0];
+  let best: string = SYSTEM_SWATCH_PALETTE[0];
   let bestDist = Number.POSITIVE_INFINITY;
 
   for (const swatch of SYSTEM_SWATCH_PALETTE) {

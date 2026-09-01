@@ -174,16 +174,14 @@ export function DateInput({
     !selectedDate && "text-muted-foreground",
     className
   );
+  const disabledDates = [
+    ...(minDate ? [{ before: minDate }] : []),
+    ...(maxDate ? [{ after: maxDate }] : []),
+  ];
   const calendarProps = {
     captionLayout: "dropdown" as const,
     defaultMonth: selectedDate,
-    disabled:
-      minDate || maxDate
-        ? {
-            ...(minDate ? { before: minDate } : {}),
-            ...(maxDate ? { after: maxDate } : {}),
-          }
-        : undefined,
+    disabled: disabledDates.length > 0 ? disabledDates : undefined,
     disableNavigation: true,
     endMonth: rangeEnd,
     mode: "single" as const,
