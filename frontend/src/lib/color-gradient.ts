@@ -5,6 +5,22 @@ const MUTED_NEUTRAL: [number, number, number] = [28, 28, 30];
 const BRAND_MUTED_START = "#3d5563";
 const BRAND_MUTED_END = "#1e3330";
 
+/** Paleta escura e dessaturada usada em categorias, cartões e chips. */
+export const SYSTEM_SWATCH_PALETTE = [
+  "#3d5563",
+  "#2d4a45",
+  "#4a5568",
+  "#5c6b5a",
+  "#6b5b52",
+  "#52596b",
+  "#4d5d6b",
+  "#3f4f4a",
+  "#5a6068",
+  "#6a6358",
+  "#45525a",
+  "#8e8e93",
+] as const;
+
 export function normalizeHex(color: string): string | null {
   const trimmed = color.trim();
   const match = trimmed.match(HEX_COLOR);
@@ -45,8 +61,35 @@ export function muteColor(hex: string, grayMix = 0.24, desaturateFactor = 0.58):
   return rgbToHex(desat[0], desat[1], desat[2]);
 }
 
+/** Encaixa uma cor na paleta dessaturada do sistema. */
+export function snapToSystemSwatch(color: string): string {
+  const rgb = hexToRgb(color);
+  if (!rgb) {
+    return SYSTEM_SWATCH_PALETTE[0];
+  }
+
+  let best = SYSTEM_SWATCH_PALETTE[0];
+  let bestDist = Number.POSITIVE_INFINITY;
+
+  for (const swatch of SYSTEM_SWATCH_PALETTE) {
+    const other = hexToRgb(swatch);
+    if (!other) {
+      continue;
+    }
+
+    const dist =
+      (rgb[0] - other[0]) ** 2 + (rgb[1] - other[1]) ** 2 + (rgb[2] - other[2]) ** 2;
+    if (dist < bestDist) {
+      bestDist = dist;
+      best = swatch;
+    }
+  }
+
+  return best;
+}
+
 export function colorGradientStops(color: string): { from: string; to: string } {
-  const base = normalizeHex(color) ?? BRAND_MUTED_START;
+  const base = snapToSystemSwatch(normalizeHex(color) ?? BRAND_MUTED_START);
   const from = muteColor(base);
   const to = darkenColor(from, 0.22);
   return { from, to };

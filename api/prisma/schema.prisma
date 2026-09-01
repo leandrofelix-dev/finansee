@@ -69,6 +69,14 @@ model Usuario {
   emergencyReserveTargetMonths Int  @default(3)
   emergencyReserveMarginPercent Int @default(20)
   accentColor             String?
+  birthDate               DateTime? @map("birth_date") @db.Date
+  retirementAge           Int       @default(60) @map("retirement_age")
+  plannedMonthlyContribution Float  @default(0) @map("planned_monthly_contribution")
+  plannedReserveContribution Float  @default(0) @map("planned_reserve_contribution")
+  desiredMonthlyIncome    Float     @default(0) @map("desired_monthly_income")
+  realReturnRatePercent   Float     @default(4) @map("real_return_rate_percent")
+  withdrawalRatePercent   Float     @default(4) @map("withdrawal_rate_percent")
+  targetCoastAge          Int?      @map("target_coast_age")
   createdAt               DateTime  @default(now())
   updatedAt               DateTime  @updatedAt
   sessions                Session[]

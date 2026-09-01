@@ -116,6 +116,8 @@ export function DateInput({
   className,
   defaultToToday = true,
   defaultValue,
+  maxDate,
+  minDate,
   name,
   onChange,
   required,
@@ -123,6 +125,10 @@ export function DateInput({
 }: Omit<React.ComponentProps<typeof Input>, "type"> & {
   /** When true (default), empty values fall back to today's date. */
   defaultToToday?: boolean;
+  /** First selectable date (also used as the year dropdown start). */
+  minDate?: Date;
+  /** Last selectable date (also used as the year dropdown end). */
+  maxDate?: Date;
 }) {
   const isMobile = useIsMobile();
   const sheetId = useId();
@@ -137,6 +143,8 @@ export function DateInput({
     onDismiss: () => setOpen(false),
   });
   sheetDragRef.current = sheetDrag;
+  const rangeStart = minDate ?? new Date(1900, 0, 1);
+  const rangeEnd = maxDate ?? new Date(new Date().getFullYear() + 20, 11, 31);
 
   function updateValue(date?: Date) {
     const nextValue = date ? toDateInputValue(date) : "";
@@ -166,6 +174,24 @@ export function DateInput({
     !selectedDate && "text-muted-foreground",
     className
   );
+  const calendarProps = {
+    captionLayout: "dropdown" as const,
+    defaultMonth: selectedDate,
+    disabled:
+      minDate || maxDate
+        ? {
+            ...(minDate ? { before: minDate } : {}),
+            ...(maxDate ? { after: maxDate } : {}),
+          }
+        : undefined,
+    disableNavigation: true,
+    endMonth: rangeEnd,
+    mode: "single" as const,
+    onSelect: selectDate,
+    reverseYears: true,
+    selected: selectedDate,
+    startMonth: rangeStart,
+  };
 
   return (
     <>
@@ -217,9 +243,7 @@ export function DateInput({
                         : "max-w-[22rem] p-1 [--cell-size:--spacing(10)]"
                     )}
                     fill={sheetDrag.expanded}
-                    mode="single"
-                    onSelect={selectDate}
-                    selected={selectedDate}
+                    {...calendarProps}
                   />
                 </div>
               </div>
@@ -242,7 +266,7 @@ export function DateInput({
             {triggerLabel}
           </PopoverTrigger>
           <PopoverContent align="start" className="w-auto p-0">
-            <Calendar mode="single" onSelect={selectDate} selected={selectedDate} />
+            <Calendar {...calendarProps} />
           </PopoverContent>
         </Popover>
       )}

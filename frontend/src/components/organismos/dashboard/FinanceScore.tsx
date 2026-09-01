@@ -28,6 +28,7 @@ import { formatCurrency } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import { FinanceHealthGauge, getFinanceHealthZoneColor } from "@/components/organismos/dashboard/FinanceHealthGauge";
 import type { ReserveTargetProgress } from "@/components/organismos/dashboard/PatrimonyOverviewHeader";
+import { useHideValues } from "@/hooks/useHideValues";
 
 export type FinanceHealthTip = {
   title: string;
@@ -257,6 +258,8 @@ export function FinanceHealthDetailDialog({
   periodLabel?: string;
   score: number;
 }) {
+  const { hidden } = useHideValues();
+
   return (
     <Dialog onOpenChange={(next) => !next && onClose()} open={open}>
       <DialogContent className="flex max-h-[min(90vh,52rem)] w-full flex-col gap-0 overflow-hidden p-0 sm:max-w-2xl">
@@ -276,9 +279,9 @@ export function FinanceHealthDetailDialog({
                 ) : null}
                 <span
                   className="inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-semibold tabular-nums"
-                  style={financeHealthScoreBadgeStyle(score)}
+                  style={hidden ? undefined : financeHealthScoreBadgeStyle(score)}
                 >
-                  {score}/100 · {label}
+                  {hidden ? "Oculto" : `${score}/100 · ${label}`}
                 </span>
               </DialogDescription>
             </div>

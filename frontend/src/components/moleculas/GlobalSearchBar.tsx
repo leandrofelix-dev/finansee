@@ -252,7 +252,7 @@ function SearchResultOption({ item }: { item: SearchItem }) {
   );
 }
 
-export function GlobalSearchBar() {
+export function GlobalSearchBar({ autoFocus = false }: { autoFocus?: boolean } = {}) {
   const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
   const { links } = useApiDiscovery();
@@ -353,6 +353,14 @@ export function GlobalSearchBar() {
   }, [urlSearch.query]);
 
   useEffect(() => {
+    if (!autoFocus) {
+      return;
+    }
+
+    inputRef.current?.focus();
+  }, [autoFocus]);
+
+  useEffect(() => {
     function onKeyDown(event: KeyboardEvent) {
       if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "k") {
         event.preventDefault();
@@ -391,7 +399,7 @@ export function GlobalSearchBar() {
     <div ref={containerRef} className="relative flex min-w-0 flex-1 items-center">
       <Search
         aria-hidden
-        className="pointer-events-none absolute left-4 z-10 text-muted-foreground"
+        className="pointer-events-none absolute left-4 z-10 text-muted-foreground md:text-foreground/70"
         size={18}
       />
       <input
@@ -403,7 +411,12 @@ export function GlobalSearchBar() {
         className={cn(
           "flex h-11 w-full min-w-0 cursor-text rounded-full border-0 bg-[var(--finansee-surface-elevated)] py-2 pl-11 pr-14 text-sm outline-none",
           "placeholder:font-normal placeholder:text-muted-foreground",
-          "focus-visible:ring-2 focus-visible:ring-primary/30"
+          "transition-colors duration-150",
+          "focus-visible:ring-2 focus-visible:ring-primary/30",
+          "md:bg-[color-mix(in_srgb,var(--finansee-surface-elevated)_90%,var(--finansee-text)_10%)]",
+          "md:ring-1 md:ring-inset md:ring-[color-mix(in_srgb,var(--finansee-text)_14%,transparent)]",
+          "md:hover:bg-[color-mix(in_srgb,var(--finansee-surface-elevated)_84%,var(--finansee-text)_16%)]",
+          "md:focus-visible:ring-primary/35"
         )}
         id="global-search-input"
         placeholder="Buscar transações, categorias..."
@@ -439,7 +452,7 @@ export function GlobalSearchBar() {
           }
         }}
       />
-      <kbd className="pointer-events-none absolute right-4 hidden rounded-md border border-[var(--finansee-border)] bg-[var(--finansee-surface)] px-1.5 py-0.5 text-[0.65rem] font-medium text-muted-foreground md:inline">
+      <kbd className="pointer-events-none absolute right-4 hidden rounded-md border border-[color-mix(in_srgb,var(--finansee-text)_16%,transparent)] bg-[var(--finansee-surface)] px-1.5 py-0.5 text-[0.65rem] font-medium text-muted-foreground md:inline">
         Ctrl K
       </kbd>
 
