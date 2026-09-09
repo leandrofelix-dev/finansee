@@ -112,9 +112,9 @@ describe("buildPeriodOutflowReceipts", () => {
     expect(receipts.find((receipt) => receipt.kind === "parcela")?.detailLabel).toBe("Parcela 3/3");
     expect(receipts.find((receipt) => receipt.kind === "avulso")?.description).toBe("Mercado");
     expect(receipts.find((receipt) => receipt.kind === "avulso")?.href).toBe("/transactions");
-    expect(receipts.find((receipt) => receipt.kind === "fatura")?.amount).toBe(1120);
+    expect(receipts.find((receipt) => receipt.kind === "fatura")?.amount).toBe(1200);
     expect(receipts.find((receipt) => receipt.kind === "fatura")?.href).toContain("invoiceId=inv-1");
-    expect(totalOutflowsForPeriod(receipts)).toBe(3270);
+    expect(totalOutflowsForPeriod(receipts)).toBe(3350);
   });
 
   it("includes only invoices whose due date falls in the period", () => {

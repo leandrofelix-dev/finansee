@@ -231,42 +231,19 @@ function invoiceDueDate(invoice: Fatura) {
   );
 }
 
-function invoiceRemainingForPeriod(
-  invoice: Fatura,
-  transactions: Movimentacao[],
-  period: DateRange
-) {
-  if (invoice.status === "PAGA" || !invoiceIsDueInPeriod(invoice, period)) {
-    return 0;
-  }
-
-  const effective = invoiceEffectiveAmount(invoice);
-  const cardOutflows = transactions
-    .filter(
-      (transaction) =>
-        transaction.tipo === "SAIDA" &&
-        transaction.cartaoId === invoice.cartaoId &&
-        isInRange(parseLocalDate(transaction.data) ?? new Date(transaction.data), period)
-    )
-    .reduce((total, transaction) => total + moneyAmount(transaction.valor), 0);
-
-  return Math.max(0, effective - cardOutflows);
-}
-
 function invoicePeriodAmount(
   invoice: Fatura,
-  transactions: Movimentacao[],
+  _transactions: Movimentacao[],
   period: DateRange
 ) {
   if (!invoiceIsDueInPeriod(invoice, period)) {
     return 0;
   }
 
-  if (invoice.status === "PAGA") {
-    return invoiceEffectiveAmount(invoice);
-  }
-
-  return invoiceRemainingForPeriod(invoice, transactions, period);
+  // Match API `invoiceEffectiveTotalForPeriod`: card purchases are not counted as
+  // avulsos (they are excluded via cartaoId), so the invoice must contribute its
+  // full effective amount once — never subtract those purchases again here.
+  return invoiceEffectiveAmount(invoice);
 }
 
 function debtDueDateInPeriod(debt: Divida, periodo?: { inicio: string } | null) {
@@ -368,18 +345,22 @@ export function buildPeriodOutflowReceipts(
   for (const expense of input.fixedExpenses) {
     const amount = fixedExpenseAmount(expense);
     const paid = fixedExpenseIsPaidForPeriod(expense, input.periodo);
+    const isReservePlan = Boolean(expense.reservaEmergencia);
     for (const date of fixedExpenseOccurrenceDatesForPeriod(expense, input.period)) {
       receipts.push({
         description: expense.descricao,
         date,
         amount,
         kind: "fixo",
+        detailLabel: isReservePlan ? "Aportes mensais" : undefined,
         paid,
         resourceId: expense.id,
         href: hrefForOutflowKind("fixo"),
         categoriaId: expense.categoriaId ?? expense.categoria?.id ?? null,
-        categoriaNome: expense.categoria?.nome ?? null,
-        categoriaCor: expense.categoria?.cor ?? null,
+        categoriaNome:
+          expense.categoria?.nome ??
+          (isReservePlan ? "Aportes mensais" : null),
+        categoriaCor: expense.categoria?.cor ?? (isReservePlan ? "#0f766e" : null),
       });
     }
   }
