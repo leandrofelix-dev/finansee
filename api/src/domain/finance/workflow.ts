@@ -11,6 +11,7 @@ export function buildWorkflowSteps(params: {
   spendableIncome: number;
   emergencyReservePaid: boolean;
   emergencyReserveAmount: number;
+  emergencyReserveIsPlan?: boolean;
   fixedRemaining: number;
   fixedPaid: number;
   fixedProjected: number;
@@ -35,10 +36,12 @@ export function buildWorkflowSteps(params: {
       done: params.emergencyReserveAmount === 0 || params.emergencyReservePaid,
       hint:
         params.emergencyReserveAmount === 0
-          ? "Cadastre um fixo como reserva"
-          : params.emergencyReservePaid
-            ? "Reserva paga no período"
-            : "Marque a reserva como paga",
+          ? "Cadastre o aporte mensal em Reserva & investimentos"
+          : params.emergencyReserveIsPlan
+            ? "Aporte mensal planejado"
+            : params.emergencyReservePaid
+              ? "Reserva paga no período"
+              : "Marque a reserva como paga",
       amount: params.emergencyReserveAmount,
     },
     {

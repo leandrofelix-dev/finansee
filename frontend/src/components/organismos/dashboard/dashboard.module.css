@@ -298,12 +298,127 @@
   cursor: pointer;
 }
 
+.balanceHeroCollapse {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  width: 2rem;
+  height: 2rem;
+  padding: 0;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--finansee-muted);
+  cursor: pointer;
+}
+
+.balanceHeroCollapse:focus-visible {
+  outline: 2px solid var(--finansee-primary);
+  outline-offset: 2px;
+}
+
 .balanceHeroChevron {
   transition: transform 180ms ease;
 }
 
 .balanceHeroChevronOpen {
   transform: rotate(180deg);
+}
+
+.balanceHeroViewport {
+  flex: 1 1 auto;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
+  touch-action: pan-y;
+  overscroll-behavior-x: contain;
+  user-select: none;
+  cursor: grab;
+  outline: none;
+}
+
+.balanceHeroViewport:focus-visible {
+  outline: 2px solid var(--finansee-primary);
+  outline-offset: 3px;
+  border-radius: var(--finansee-radius-sm);
+}
+
+.balanceHeroTrack {
+  display: flex;
+  flex: 1 1 auto;
+  align-items: stretch;
+  min-height: 0;
+  will-change: transform;
+  transition: transform 280ms ease;
+}
+
+.balanceHeroTrack[data-dragging="true"] {
+  cursor: grabbing;
+  transition: none;
+}
+
+.balanceHeroSlide {
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  flex: 0 0 100%;
+  width: 100%;
+  min-width: 0;
+}
+
+.balanceHeroSlide .balanceActions {
+  margin-top: auto;
+  padding-top: 12px;
+}
+
+.balanceHeroPager {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  margin-top: 12px;
+  position: relative;
+  z-index: 1;
+}
+
+.balanceHeroDot {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 22px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+}
+
+.balanceHeroDot::after {
+  content: "";
+  width: 8px;
+  height: 8px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--finansee-text) 22%, transparent);
+  transition: width 180ms ease, background 180ms ease;
+}
+
+.balanceHeroDot[aria-selected="true"]::after {
+  width: 18px;
+  background: var(--finansee-primary);
+}
+
+.balanceHeroDot:focus-visible {
+  outline: 2px solid var(--finansee-primary);
+  outline-offset: 2px;
+  border-radius: 999px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .balanceHeroTrack {
+    transition: none;
+  }
 }
 
 .balanceLabel {
@@ -1267,7 +1382,7 @@
   .topRow > :first-child .balanceHero {
     flex: none;
     height: auto;
-    overflow: visible;
+    overflow: hidden;
   }
 
   .balanceHero {
@@ -1286,7 +1401,7 @@
   .balanceHero:not(.balanceHeroCollapsed) {
     gap: 12px;
     height: auto;
-    overflow: visible;
+    overflow: hidden;
     padding: 16px;
   }
 

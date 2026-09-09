@@ -2,7 +2,7 @@ import { prisma } from "../../infrastructure/prisma/client.js";
 import { chargeDateForInstallmentNumber } from "../card/billing-cycle.js";
 import { invoiceEffectiveAmount } from "../invoice/index.js";
 import { moneyAmount } from "../money.js";
-import { getUserFinancialPeriod } from "../user/preferences.js";
+import { getUserFinancialPeriod, getUserPreferences, plannedMonthlyAportesTotal } from "../user/preferences.js";
 import {
   fixedExpenseAmountForPeriod,
   fixedExpenseIsPaidForPeriod,
@@ -381,7 +381,7 @@ export async function getFinancialSnapshot(userId: string, referenceDate = new D
   const today = todayForPeriodView(period, realToday);
   const month = period;
 
-  const [incomes, fixedExpenses, installments, rawTransactions, categories, allInvoices, debts] =
+  const [incomes, fixedExpenses, installments, rawTransactions, categories, allInvoices, debts, preferences] =
     await Promise.all([
       prisma.entrada.findMany({
         where: {
@@ -457,6 +457,7 @@ export async function getFinancialSnapshot(userId: string, referenceDate = new D
         include: { categoria: true },
         orderBy: { data: "asc" },
       }),
+      getUserPreferences(userId),
     ]);
 
   const transactions = rawTransactions.filter((transaction) =>
@@ -561,12 +562,16 @@ export async function getFinancialSnapshot(userId: string, referenceDate = new D
         !transaction.cartaoId
     )
     .reduce((sum, transaction) => sum + moneyAmount(transaction.valor), 0);
+  const plannedReserveContribution = Math.max(0, preferences.plannedReserveContribution);
+  const plannedInvestmentContribution = Math.max(0, preferences.plannedMonthlyContribution);
+  const plannedAportes = plannedMonthlyAportesTotal(preferences);
   const periodOutflows =
     fixedProjected +
     cashInstallmentProjected +
     debtProjected +
     invoicePeriodTotal +
-    miscOutflowInPeriod;
+    miscOutflowInPeriod +
+    plannedAportes;
   const daysRemaining = Math.max(1, Math.ceil((period.end.getTime() - today.getTime()) / MS_PER_DAY));
   const periodDays = countDaysInPeriod(period);
   const { availableForMisc, miscDailyAllowance } = computeMiscAllowance({
@@ -620,8 +625,9 @@ export async function getFinancialSnapshot(userId: string, referenceDate = new D
   const workflowSteps = buildWorkflowSteps({
     incomeToDate: incomeToDate + inflowTransactionsToDate,
     spendableIncome,
-    emergencyReservePaid,
+    emergencyReservePaid: emergencyReserveAmount > 0 ? emergencyReservePaid : true,
     emergencyReserveAmount,
+    emergencyReserveIsPlan: false,
     fixedRemaining,
     fixedPaid,
     fixedProjected,
@@ -645,10 +651,13 @@ export async function getFinancialSnapshot(userId: string, referenceDate = new D
     fixedPaid,
     fixedRemaining,
     emergencyReserveAmount,
+    plannedReserveContribution,
+    plannedInvestmentContribution,
     installmentProjected,
     remainingInstallment,
     debtProjected,
     invoiceProjected,
+    invoicePeriodTotal,
     outflowToDate,
     outflowsToDate,
     healthyDailySpend,

@@ -36,6 +36,29 @@ describe("buildWorkflowSteps", () => {
     expect(reserveStep?.hint).toBe("Marque a reserva como paga");
   });
 
+  it("points empty reserve to the patrimony monthly contribution", () => {
+    const steps = buildWorkflowSteps({
+      ...baseParams,
+      emergencyReserveAmount: 0,
+    });
+    const reserveStep = steps.find((step) => step.id === "reserve");
+
+    expect(reserveStep?.done).toBe(true);
+    expect(reserveStep?.hint).toBe("Cadastre o aporte mensal em Reserva & investimentos");
+  });
+
+  it("treats a planned reserve contribution as a budget item", () => {
+    const steps = buildWorkflowSteps({
+      ...baseParams,
+      emergencyReserveAmount: 500,
+      emergencyReservePaid: true,
+      emergencyReserveIsPlan: true,
+    });
+    const reserveStep = steps.find((step) => step.id === "reserve");
+
+    expect(reserveStep?.hint).toBe("Aporte mensal planejado");
+  });
+
   it("marks fixed step done when nothing remains", () => {
     const steps = buildWorkflowSteps(baseParams);
     const fixedStep = steps.find((step) => step.id === "fixed");

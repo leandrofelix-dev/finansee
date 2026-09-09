@@ -13,6 +13,7 @@ import {
   CreditCard,
   Info,
   Layers,
+  PiggyBank,
   Receipt,
   Repeat,
   ShoppingBag,
@@ -54,7 +55,9 @@ import {
   SearchResultItemContent,
 } from "@/components/moleculas/search-result-item";
 import { debtStatusTone } from "@/components/moleculas/TableColumns";
+import { MobileOptionSheet } from "@/components/moleculas/MobileOptionSheet";
 import { cn } from "@/lib/utils";
+import { useBottomSheetDrag } from "@/hooks/useBottomSheetDrag";
 import { useIsMobile } from "@/hooks/useIsMobile";
 import { FinanceHealthBar } from "@/components/organismos/dashboard/FinanceHealthBar";
 import { FinanceScoreContent } from "@/components/organismos/dashboard/FinanceScore";
@@ -93,6 +96,8 @@ type MetricCardsProps = {
   miscSpentToDate?: number;
   committedOutflows?: number;
   reserveTarget?: ReserveTargetProgress | null;
+  plannedReserveContribution?: number;
+  plannedInvestmentContribution?: number;
 };
 
 function projectedClass(projected: number) {
@@ -312,6 +317,7 @@ const OUTFLOW_SECTION_META: Record<PeriodOutflowKind, BreakdownSectionMeta> = {
   divida: { icon: AlertCircle },
   fatura: { icon: CreditCard },
   avulso: { icon: Receipt },
+  aporte: { icon: PiggyBank },
 };
 
 function OutflowReceiptRow({
@@ -367,6 +373,54 @@ function OutflowSectionBlock({
   );
 }
 
+function BreakdownOverlay({
+  children,
+  description,
+  icon: Icon,
+  onClose,
+  title,
+}: {
+  children: ReactNode;
+  description: string;
+  icon: LucideIcon;
+  onClose: () => void;
+  title: string;
+}) {
+  const isMobile = useIsMobile();
+  const sheetDrag = useBottomSheetDrag({
+    enabled: isMobile,
+    onDismiss: onClose,
+  });
+
+  if (isMobile) {
+    return (
+      <MobileOptionSheet
+        description={description}
+        onOpenChange={(next) => {
+          if (!next) {
+            sheetDrag.reset();
+            onClose();
+          }
+        }}
+        open
+        sheetDrag={sheetDrag}
+        title={title}
+      >
+        {children}
+      </MobileOptionSheet>
+    );
+  }
+
+  return (
+    <Dialog onOpenChange={(open) => !open && onClose()} open>
+      <DialogContent className={breakdownDialogClass}>
+        <BreakdownDialogHeader description={description} icon={Icon} title={title} />
+        <DialogBody className="flex flex-col pt-4">{children}</DialogBody>
+      </DialogContent>
+    </Dialog>
+  );
+}
+
 function ExpenseBreakdownDialog({
   expenseTotal,
   onClose,
@@ -379,35 +433,27 @@ function ExpenseBreakdownDialog({
   receipts: PeriodOutflowReceipt[];
 }) {
   const sections = useMemo(() => groupPeriodOutflowReceipts(receipts), [receipts]);
+  const description = `Organizado por tipo entre ${periodLabel}.`;
 
   return (
-    <Dialog onOpenChange={(open) => !open && onClose()} open>
-      <DialogContent className={breakdownDialogClass}>
-        <BreakdownDialogHeader
-          description={<>Organizado por tipo entre {periodLabel}.</>}
-          icon={ArrowUpRight}
-          title="Saídas do período"
-        />
-        <DialogBody className="flex flex-col pt-4">
-          {sections.length > 0 ? (
-            <div>
-              {sections.map((section) => (
-                <OutflowSectionBlock key={section.kind} onNavigate={onClose} section={section} />
-              ))}
-            </div>
-          ) : (
-            <p className="text-sm text-muted-foreground">Nenhuma saída prevista neste período.</p>
-          )}
+    <BreakdownOverlay description={description} icon={ArrowUpRight} onClose={onClose} title="Saídas do período">
+      {sections.length > 0 ? (
+        <div>
+          {sections.map((section) => (
+            <OutflowSectionBlock key={section.kind} onNavigate={onClose} section={section} />
+          ))}
+        </div>
+      ) : (
+        <p className="text-sm text-muted-foreground">Nenhuma saída prevista neste período.</p>
+      )}
 
-          <footer className={cn("mt-5 border-t pt-4", breakdownDividerClass)}>
-            <div className="flex items-center justify-between gap-3">
-              <span className="text-sm font-medium text-muted-foreground">Total do período</span>
-              <span className="text-base font-bold tabular-nums amount-negative">{formatCurrency(expenseTotal)}</span>
-            </div>
-          </footer>
-        </DialogBody>
-      </DialogContent>
-    </Dialog>
+      <footer className={cn("mt-5 border-t pt-4", breakdownDividerClass)}>
+        <div className="flex items-center justify-between gap-3">
+          <span className="text-sm font-medium text-muted-foreground">Total do período</span>
+          <span className="text-base font-bold tabular-nums amount-negative">{formatCurrency(expenseTotal)}</span>
+        </div>
+      </footer>
+    </BreakdownOverlay>
   );
 }
 
@@ -423,35 +469,27 @@ function IncomeBreakdownDialog({
   receipts: PeriodIncomeReceipt[];
 }) {
   const sections = useMemo(() => groupPeriodIncomeReceipts(receipts), [receipts]);
+  const description = `Organizado por tipo entre ${periodLabel}.`;
 
   return (
-    <Dialog onOpenChange={(open) => !open && onClose()} open>
-      <DialogContent className={breakdownDialogClass}>
-        <BreakdownDialogHeader
-          description={<>Organizado por tipo entre {periodLabel}.</>}
-          icon={ArrowDownLeft}
-          title="Entradas do período"
-        />
-        <DialogBody className="flex flex-col pt-4">
-          {sections.length > 0 ? (
-            <div>
-              {sections.map((section) => (
-                <IncomeSectionBlock key={section.kind} onNavigate={onClose} section={section} />
-              ))}
-            </div>
-          ) : (
-            <p className="text-sm text-muted-foreground">Nenhuma entrada prevista neste período.</p>
-          )}
+    <BreakdownOverlay description={description} icon={ArrowDownLeft} onClose={onClose} title="Entradas do período">
+      {sections.length > 0 ? (
+        <div>
+          {sections.map((section) => (
+            <IncomeSectionBlock key={section.kind} onNavigate={onClose} section={section} />
+          ))}
+        </div>
+      ) : (
+        <p className="text-sm text-muted-foreground">Nenhuma entrada prevista neste período.</p>
+      )}
 
-          <footer className={cn("mt-5 border-t pt-4", breakdownDividerClass)}>
-            <div className="flex items-center justify-between gap-3">
-              <span className="text-sm font-medium text-muted-foreground">Total do período</span>
-              <span className="text-base font-bold tabular-nums amount-positive">{formatCurrency(incomeTotal)}</span>
-            </div>
-          </footer>
-        </DialogBody>
-      </DialogContent>
-    </Dialog>
+      <footer className={cn("mt-5 border-t pt-4", breakdownDividerClass)}>
+        <div className="flex items-center justify-between gap-3">
+          <span className="text-sm font-medium text-muted-foreground">Total do período</span>
+          <span className="text-base font-bold tabular-nums amount-positive">{formatCurrency(incomeTotal)}</span>
+        </div>
+      </footer>
+    </BreakdownOverlay>
   );
 }
 
@@ -478,6 +516,8 @@ export function MetricCards({
   miscSpentToDate = 0,
   committedOutflows = 0,
   reserveTarget = null,
+  plannedReserveContribution = 0,
+  plannedInvestmentContribution = 0,
 }: MetricCardsProps) {
   const isMobile = useIsMobile();
   const { hidden } = useHideValues();
@@ -505,9 +545,20 @@ export function MetricCards({
       invoices,
       period: range,
       periodo: period,
+      plannedInvestmentContribution,
+      plannedReserveContribution,
       transactions,
     });
-  }, [debts, fixedExpenses, installments, invoices, period, transactions]);
+  }, [
+    debts,
+    fixedExpenses,
+    installments,
+    invoices,
+    period,
+    plannedInvestmentContribution,
+    plannedReserveContribution,
+    transactions,
+  ]);
   const metrics = useMemo(() => {
     if (!periodRangeFromAdvice(period)) {
       return {
@@ -724,7 +775,7 @@ export function MetricCards({
                     </div>
                   </div>
                   <p className={dashboardStyles.projectionCardHint}>
-                    Depois de fixos, faturas, parcelas e avulsos já feitos, esse é o teto médio por dia até o
+                    Depois de fixos, aportes, faturas, parcelas e avulsos já feitos, esse é o teto médio por dia até o
                     fim do período.
                   </p>
                 </>
@@ -732,7 +783,7 @@ export function MetricCards({
                 <p className={dashboardStyles.projectionCardHint}>
                   {metrics.projectedTotal < 0
                     ? "A projeção está negativa. Não há margem diária para gastos extras neste período."
-                    : "Sem margem diária para gastos extras após fixos, faturas, parcelas e avulsos já registrados."}
+                    : "Sem margem diária para gastos extras após fixos, aportes, faturas, parcelas e avulsos já registrados."}
                 </p>
               )}
             </CardContent>
