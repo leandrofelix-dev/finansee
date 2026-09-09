@@ -20,6 +20,7 @@ const PERIOD_OUTFLOW_SECTION_TITLE_SHORT: Record<PeriodOutflowKind, string> = {
   divida: "Dívidas",
   fatura: "Faturas",
   avulso: "Avulsos",
+  aporte: "Aportes",
 };
 
 export const EXPENSE_KIND_FILTER_OPTIONS: Array<{ id: ExpenseKindFilter; label: string }> = [
@@ -27,6 +28,7 @@ export const EXPENSE_KIND_FILTER_OPTIONS: Array<{ id: ExpenseKindFilter; label: 
   { id: "fixo", label: PERIOD_OUTFLOW_SECTION_TITLE_SHORT.fixo },
   { id: "parcela", label: PERIOD_OUTFLOW_SECTION_TITLE_SHORT.parcela },
   { id: "avulso", label: PERIOD_OUTFLOW_SECTION_TITLE_SHORT.avulso },
+  { id: "aporte", label: PERIOD_OUTFLOW_SECTION_TITLE_SHORT.aporte },
 ];
 
 const UNCATEGORIZED_ID = "__uncategorized__";

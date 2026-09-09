@@ -6,9 +6,9 @@ import { formatMonthYear } from "@/lib/format";
 import { getMonthRange, type DateRange } from "@/lib/income-receipts";
 import { hrefForInvoice, hrefForTab } from "@/lib/navigation";
 import { moneyAmount } from "@/lib/money";
-import type { CompraParcelada, DespesaFixa, Divida, Fatura, Movimentacao } from "@/types/domain";
+import type { CompraParcelada, DespesaFixa, Divida, Fatura, Movimentacao, MovimentoPatrimonial } from "@/types/domain";
 
-export type PeriodOutflowKind = "fixo" | "parcela" | "divida" | "fatura" | "avulso";
+export type PeriodOutflowKind = "fixo" | "parcela" | "divida" | "fatura" | "avulso" | "aporte";
 
 export type PeriodOutflowReceipt = {
   description: string;
@@ -30,6 +30,7 @@ export const PERIOD_OUTFLOW_KIND_LABEL: Record<PeriodOutflowKind, string> = {
   divida: "Dívida",
   fatura: "Fatura",
   avulso: "Avulso",
+  aporte: "Aporte",
 };
 
 export const PERIOD_OUTFLOW_SECTION_ORDER: PeriodOutflowKind[] = [
@@ -38,6 +39,7 @@ export const PERIOD_OUTFLOW_SECTION_ORDER: PeriodOutflowKind[] = [
   "divida",
   "fatura",
   "avulso",
+  "aporte",
 ];
 
 export const PERIOD_OUTFLOW_SECTION_TITLE: Record<PeriodOutflowKind, string> = {
@@ -46,6 +48,7 @@ export const PERIOD_OUTFLOW_SECTION_TITLE: Record<PeriodOutflowKind, string> = {
   divida: "Dívidas",
   fatura: "Faturas",
   avulso: "Avulsos",
+  aporte: "Aportes / investimentos",
 };
 
 export type PeriodOutflowSection = {
@@ -75,6 +78,10 @@ function hrefForOutflowKind(kind: PeriodOutflowKind, invoice?: Fatura) {
       year: invoice.ano,
       cardId: invoice.cartaoId,
     });
+  }
+
+  if (kind === "aporte") {
+    return "/patrimony";
   }
 
   const tabs = {
@@ -359,13 +366,36 @@ export function buildPeriodOutflowReceipts(
     debts: Divida[];
     invoices: Fatura[];
     transactions: Movimentacao[];
+    reserveMovements?: MovimentoPatrimonial[];
     period: DateRange;
     periodo?: { inicio: string } | null;
   }
 ): PeriodOutflowReceipt[] {
   const receipts: PeriodOutflowReceipt[] = [];
+  const reserveMovements = input.reserveMovements ?? [];
+  const aporteMovements = reserveMovements.filter(
+    (movement) =>
+      movement.tipo === "APORTE" &&
+      (movement.escopo === "RESERVA_EMERGENCIA" || movement.escopo === "OUTRO_INVESTIMENTO")
+  );
+  const aporteAmount = aporteMovements.reduce((sum, movement) => {
+    const date = parseLocalDate(movement.data);
+    if (!date || !isInRange(date, input.period)) {
+      return sum;
+    }
+    return sum + moneyAmount(movement.valor);
+  }, 0);
+  const reserveExpenses = input.fixedExpenses.filter((expense) => expense.reservaEmergencia);
+  const skipPaidReservePlan =
+    aporteAmount > 0 &&
+    reserveExpenses.length > 0 &&
+    reserveExpenses.every((expense) => fixedExpenseIsPaidForPeriod(expense, input.periodo));
 
   for (const expense of input.fixedExpenses) {
+    if (skipPaidReservePlan && expense.reservaEmergencia) {
+      continue;
+    }
+
     const amount = fixedExpenseAmount(expense);
     const paid = fixedExpenseIsPaidForPeriod(expense, input.periodo);
     for (const date of fixedExpenseOccurrenceDatesForPeriod(expense, input.period)) {
@@ -451,6 +481,29 @@ export function buildPeriodOutflowReceipts(
       categoriaId: transaction.categoriaId ?? transaction.categoria?.id ?? null,
       categoriaNome: transaction.categoria?.nome ?? null,
       categoriaCor: transaction.categoria?.cor ?? null,
+    });
+  }
+
+  for (const movement of aporteMovements) {
+    const date = parseLocalDate(movement.data);
+    if (!date || !isInRange(date, input.period)) {
+      continue;
+    }
+
+    receipts.push({
+      description: movement.descricao,
+      date,
+      amount: moneyAmount(movement.valor),
+      kind: "aporte",
+      detailLabel:
+        movement.escopo === "OUTRO_INVESTIMENTO" ? "Investimento" : "Reserva de emergência",
+      paid: true,
+      resourceId: movement.id,
+      href: hrefForOutflowKind("aporte"),
+      categoriaId: null,
+      categoriaNome:
+        movement.escopo === "OUTRO_INVESTIMENTO" ? "Investimentos" : "Aportes / Reserva",
+      categoriaCor: "#0f766e",
     });
   }
 

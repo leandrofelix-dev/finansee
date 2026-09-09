@@ -63,7 +63,7 @@ import { DashboardSectionTitle } from "@/components/moleculas/DashboardSectionTi
 import { PageSection } from "@/components/moleculas/PageSection";
 import dashboardStyles from "@/components/organismos/dashboard/dashboard.module.css";
 import type { ReserveTargetProgress } from "@/components/organismos/dashboard/PatrimonyOverviewHeader";
-import type { Advice, CompraParcelada, DespesaFixa, Divida, Entrada, Fatura, Movimentacao } from "@/types/domain";
+import type { Advice, CompraParcelada, DespesaFixa, Divida, Entrada, Fatura, Movimentacao, MovimentoPatrimonial } from "@/types/domain";
 
 type MetricCardsProps = {
   hideScoreOnMobile?: boolean;
@@ -78,6 +78,7 @@ type MetricCardsProps = {
   debts: Divida[];
   invoices: Fatura[];
   transactions: Movimentacao[];
+  reserveMovements?: MovimentoPatrimonial[];
   financeScore: {
     score: number;
     label: string;
@@ -467,6 +468,7 @@ export function MetricCards({
   debts,
   invoices,
   transactions,
+  reserveMovements = [],
   period,
   periodLabel,
   projected,
@@ -505,9 +507,10 @@ export function MetricCards({
       invoices,
       period: range,
       periodo: period,
+      reserveMovements,
       transactions,
     });
-  }, [debts, fixedExpenses, installments, invoices, period, transactions]);
+  }, [debts, fixedExpenses, installments, invoices, period, reserveMovements, transactions]);
   const metrics = useMemo(() => {
     if (!periodRangeFromAdvice(period)) {
       return {

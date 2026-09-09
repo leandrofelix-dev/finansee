@@ -1030,6 +1030,7 @@ export function FinanceDashboard({
         periodLabel={data.advice?.periodo?.rotulo ?? "atual"}
         projected={totals.saldoFimMes}
         reserveAmount={totals.reservaEmergencia ?? 0}
+        reserveMovements={data.reserveMovements}
         reserveTarget={reserveTargetProgress}
         showMetrics={showMetrics}
         transactions={data.transactions}
@@ -1112,6 +1113,7 @@ export function FinanceDashboard({
             onEdit={(resource, item) => edit(resource, asRecord(item))}
             onPatrimonyViewChange={setPatrimonyView}
             patrimonyView={patrimonyView}
+            reserveMovements={data.reserveMovements}
             transactions={data.transactions}
           />
         </div>
@@ -1129,6 +1131,7 @@ export function FinanceDashboard({
           onEdit={(resource, item) => edit(resource, asRecord(item))}
           onPatrimonyViewChange={setPatrimonyView}
           patrimonyView={patrimonyView}
+          reserveMovements={data.reserveMovements}
           showRecentTransactions={false}
           transactions={data.transactions}
         />

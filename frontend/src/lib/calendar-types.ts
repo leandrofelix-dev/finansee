@@ -1,11 +1,11 @@
 export type CalendarDayItem = {
   id: string;
-  type: "income" | "fixed_expense" | "installment" | "invoice" | "misc_expense";
+  type: "income" | "fixed_expense" | "installment" | "invoice" | "misc_expense" | "reserve_aporte";
   label: string;
   amount: number;
   category?: { name: string; color: string; icon?: string } | null;
   card?: { name: string; color: string } | null;
-  source: "income" | "fixed_expense" | "installment" | "invoice" | "transaction";
+  source: "income" | "fixed_expense" | "installment" | "invoice" | "transaction" | "reserve_aporte";
 };
 
 export type CalendarDaySummary = {
