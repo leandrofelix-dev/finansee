@@ -43,10 +43,19 @@ function receiptSliceMeta(receipt: PeriodOutflowReceipt) {
   }
 
   const categoriaId = receipt.categoriaId?.trim();
+  const categoriaNome = receipt.categoriaNome?.trim();
   if (categoriaId) {
     return {
       id: categoriaId,
-      nome: receipt.categoriaNome?.trim() || "Categoria",
+      nome: categoriaNome || "Categoria",
+      cor: receipt.categoriaCor?.trim() || "#8e8e93",
+    };
+  }
+
+  if (categoriaNome) {
+    return {
+      id: `name:${categoriaNome.toLowerCase()}`,
+      nome: categoriaNome,
       cor: receipt.categoriaCor?.trim() || "#8e8e93",
     };
   }

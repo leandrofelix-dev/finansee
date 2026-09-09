@@ -773,7 +773,12 @@ export async function getMonthlyCashflow(userId: string, periods = 12, reference
         .reduce((sum, transaction) => sum + moneyAmount(transaction.valor), 0);
 
     const nonInstallmentOutflow = periodTransactions
-      .filter((transaction) => transaction.tipo === "SAIDA" && !transaction.compraParceladaId)
+      .filter(
+        (transaction) =>
+          transaction.tipo === "SAIDA" &&
+          !transaction.compraParceladaId &&
+          !transaction.cartaoId
+      )
       .reduce((sum, transaction) => sum + moneyAmount(transaction.valor), 0);
 
     const periodInstallments = installments
@@ -940,6 +945,7 @@ async function loadCalendarData(userId: string, range: { start: Date; end: Date 
         usuarioId: userId,
         tipo: "SAIDA",
         compraParceladaId: null,
+        cartaoId: null,
         data: { gte: range.start, lte: range.end },
       },
       include: { categoria: true, cartao: true },
