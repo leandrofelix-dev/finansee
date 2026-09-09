@@ -112,9 +112,9 @@ describe("buildPeriodOutflowReceipts", () => {
     expect(receipts.find((receipt) => receipt.kind === "parcela")?.detailLabel).toBe("Parcela 3/3");
     expect(receipts.find((receipt) => receipt.kind === "avulso")?.description).toBe("Mercado");
     expect(receipts.find((receipt) => receipt.kind === "avulso")?.href).toBe("/transactions");
-    expect(receipts.find((receipt) => receipt.kind === "fatura")?.amount).toBe(1120);
+    expect(receipts.find((receipt) => receipt.kind === "fatura")?.amount).toBe(1200);
     expect(receipts.find((receipt) => receipt.kind === "fatura")?.href).toContain("invoiceId=inv-1");
-    expect(totalOutflowsForPeriod(receipts)).toBe(3270);
+    expect(totalOutflowsForPeriod(receipts)).toBe(3350);
   });
 
   it("includes only invoices whose due date falls in the period", () => {
@@ -337,5 +337,100 @@ describe("groupPeriodOutflowReceipts", () => {
     expect(sections.map((section) => section.kind)).toEqual(["fixo", "parcela", "fatura"]);
     expect(sections[0]?.total).toBe(480);
     expect(sections[1]?.title).toBe("Parcelamentos");
+  });
+
+  it("includes one-off reserve aportes in period outflows", () => {
+    const september = periodRangeFromAdvice({
+      inicio: "2026-09-01",
+      fim: "2026-09-30",
+    })!;
+
+    const receipts = buildPeriodOutflowReceipts({
+      fixedExpenses: [
+        {
+          id: "plan-1",
+          descricao: "Aportes mensais",
+          valor: 200,
+          margemVariacao: 0,
+          diaVencimento: 5,
+          tipoRecorrencia: "MENSAL",
+          diaRecorrencia: 5,
+          mesRecorrencia: null,
+          categoriaId: "cat-r",
+          categoria: { id: "cat-r", nome: "Reserva", cor: "#0f0", icone: "piggy" },
+          dataInicio: "2026-01-01",
+          dataFim: null,
+          ativo: true,
+          reservaEmergencia: true,
+        },
+      ],
+      installments: [],
+      debts: [],
+      invoices: [],
+      transactions: [],
+      reserveMovements: [
+        {
+          id: "mov-1",
+          escopo: "RESERVA_EMERGENCIA",
+          tipo: "APORTE",
+          valor: 777,
+          data: "2026-09-10",
+          descricao: "QA Aporte Debit Probe 777",
+        },
+      ],
+      period: september,
+      periodo: { inicio: "2026-09-01" },
+    });
+
+    expect(totalOutflowsForPeriod(receipts)).toBe(977);
+    expect(receipts.some((receipt) => receipt.kind === "aporte" && receipt.amount === 777)).toBe(true);
+  });
+
+  it("drops paid monthly reserve plan when a one-off aporte already liquidated it", () => {
+    const september = periodRangeFromAdvice({
+      inicio: "2026-09-01",
+      fim: "2026-09-30",
+    })!;
+
+    const receipts = buildPeriodOutflowReceipts({
+      fixedExpenses: [
+        {
+          id: "plan-1",
+          descricao: "Aportes mensais",
+          valor: 200,
+          margemVariacao: 0,
+          diaVencimento: 5,
+          tipoRecorrencia: "MENSAL",
+          diaRecorrencia: 5,
+          mesRecorrencia: null,
+          categoriaId: "cat-r",
+          categoria: { id: "cat-r", nome: "Reserva", cor: "#0f0", icone: "piggy" },
+          dataInicio: "2026-01-01",
+          dataFim: null,
+          ativo: true,
+          reservaEmergencia: true,
+          pagamentos: [{ id: "p1", pago: true, mes: 9, ano: 2026 }],
+        },
+      ],
+      installments: [],
+      debts: [],
+      invoices: [],
+      transactions: [],
+      reserveMovements: [
+        {
+          id: "mov-1",
+          escopo: "RESERVA_EMERGENCIA",
+          tipo: "APORTE",
+          valor: 777,
+          data: "2026-09-10",
+          descricao: "QA Aporte",
+        },
+      ],
+      period: september,
+      periodo: { inicio: "2026-09-01" },
+    });
+
+    expect(totalOutflowsForPeriod(receipts)).toBe(777);
+    expect(receipts.some((receipt) => receipt.kind === "fixo")).toBe(false);
   });
 });

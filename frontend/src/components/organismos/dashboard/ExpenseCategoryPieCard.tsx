@@ -54,6 +54,7 @@ export function ExpenseCategoryPieCard({
   periodo,
   plannedInvestmentContribution = 0,
   plannedReserveContribution = 0,
+  reserveMovements = [],
   transactions,
 }: {
   categories: Categoria[];
@@ -64,6 +65,7 @@ export function ExpenseCategoryPieCard({
   periodo?: { inicio: string; fim: string; rotulo?: string } | null;
   plannedInvestmentContribution?: number;
   plannedReserveContribution?: number;
+  reserveMovements?: import("@/types/domain").MovimentoPatrimonial[];
   transactions: Movimentacao[];
 }) {
   const [kind, setKind] = useState<ExpenseKindFilter>("todos");
@@ -90,6 +92,7 @@ export function ExpenseCategoryPieCard({
         },
         plannedInvestmentContribution,
         plannedReserveContribution,
+        reserveMovements,
         transactions,
       }),
     [
@@ -100,6 +103,7 @@ export function ExpenseCategoryPieCard({
       monthRange,
       plannedInvestmentContribution,
       plannedReserveContribution,
+      reserveMovements,
       transactions,
     ]
   );

@@ -1,4 +1,5 @@
 import type { TipoRecorrencia } from "@prisma/client";
+import { parseLocalDateInput } from "../dates.js";
 import {
   dueDayFromRecurrenceDay,
   normalizeRecurrenceType,
@@ -43,6 +44,7 @@ export function buildFixedExpenseData(body: FixedExpensePayload) {
     mesRecorrencia: body.mesRecorrencia ?? body.recurrenceMonth,
   });
   const { diaRecorrencia, mesRecorrencia } = schedule;
+
 
   // Default start is the recurrence day in the current civil month so the first
   // occurrence is visible immediately when "Início opcional" is left empty.

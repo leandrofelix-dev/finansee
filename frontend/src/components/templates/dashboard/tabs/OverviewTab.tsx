@@ -17,6 +17,7 @@ import type {
   Divida,
   Fatura,
   Movimentacao as Transaction,
+  MovimentoPatrimonial,
 } from "@/types/domain";
 import type { PatrimonyView } from "@/lib/patrimony-views";
 import { cn } from "@/lib/utils";
@@ -32,6 +33,7 @@ export function OverviewTab({
   invoices,
   onPatrimonyViewChange,
   patrimonyView = "reserve",
+  reserveMovements = [],
   transactions,
 }: {
   advice: Advice | null;
@@ -43,6 +45,7 @@ export function OverviewTab({
   invoices: Fatura[];
   onPatrimonyViewChange?: (view: PatrimonyView) => void;
   patrimonyView?: PatrimonyView;
+  reserveMovements?: MovimentoPatrimonial[];
   transactions: Transaction[];
 }) {
   const isReserveChart = patrimonyView === "reserve";
@@ -124,6 +127,7 @@ export function OverviewTab({
           periodo={advice?.periodo}
           plannedInvestmentContribution={advice?.totais.aporteMensalInvestimentos ?? 0}
           plannedReserveContribution={advice?.totais.aporteMensalReserva ?? 0}
+          reserveMovements={reserveMovements}
           transactions={transactions}
         />
       </section>

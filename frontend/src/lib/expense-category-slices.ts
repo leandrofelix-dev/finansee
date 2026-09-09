@@ -28,6 +28,7 @@ export const EXPENSE_KIND_FILTER_OPTIONS: Array<{ id: ExpenseKindFilter; label: 
   { id: "fixo", label: PERIOD_OUTFLOW_SECTION_TITLE_SHORT.fixo },
   { id: "parcela", label: PERIOD_OUTFLOW_SECTION_TITLE_SHORT.parcela },
   { id: "avulso", label: PERIOD_OUTFLOW_SECTION_TITLE_SHORT.avulso },
+  { id: "aporte", label: PERIOD_OUTFLOW_SECTION_TITLE_SHORT.aporte },
 ];
 
 const UNCATEGORIZED_ID = "__uncategorized__";
@@ -43,10 +44,19 @@ function receiptSliceMeta(receipt: PeriodOutflowReceipt) {
   }
 
   const categoriaId = receipt.categoriaId?.trim();
+  const categoriaNome = receipt.categoriaNome?.trim();
   if (categoriaId) {
     return {
       id: categoriaId,
-      nome: receipt.categoriaNome?.trim() || "Categoria",
+      nome: categoriaNome || "Categoria",
+      cor: receipt.categoriaCor?.trim() || "#8e8e93",
+    };
+  }
+
+  if (categoriaNome) {
+    return {
+      id: `name:${categoriaNome.toLowerCase()}`,
+      nome: categoriaNome,
       cor: receipt.categoriaCor?.trim() || "#8e8e93",
     };
   }

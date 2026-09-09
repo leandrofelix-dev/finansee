@@ -270,6 +270,7 @@ export type DashboardDataState = {
   transactions: Movimentacao[];
   debts: Divida[];
   invoices: Fatura[];
+  reserveMovements: MovimentoPatrimonial[];
 };
 
 export const RESOURCE_DATA_KEY = {
@@ -293,6 +294,7 @@ export const emptyDashboardData: DashboardDataState = {
   transactions: [],
   debts: [],
   invoices: [],
+  reserveMovements: [],
 };
 
 export type CollectionLinksState = Record<CrudResourceKey, Record<string, Link>>;

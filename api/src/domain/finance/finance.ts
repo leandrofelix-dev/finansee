@@ -34,6 +34,10 @@ import {
   type DateRange,
 } from "./financial-period.js";
 import { buildWorkflowSteps } from "./workflow.js";
+import {
+  paidReservePlanAmountToSkip,
+  reserveAporteAmountForPeriod,
+} from "../patrimony/reserve-aporte-outflows.js";
 
 export { startOfDay, getMonthRange, getFinancialPeriodRange } from "./financial-period.js";
 
@@ -381,8 +385,17 @@ export async function getFinancialSnapshot(userId: string, referenceDate = new D
   const today = todayForPeriodView(period, realToday);
   const month = period;
 
-  const [incomes, fixedExpenses, installments, rawTransactions, categories, allInvoices, debts, preferences] =
-    await Promise.all([
+  const [
+    incomes,
+    fixedExpenses,
+    installments,
+    rawTransactions,
+    categories,
+    allInvoices,
+    debts,
+    reserveMovements,
+    preferences,
+  ] = await Promise.all([
       prisma.entrada.findMany({
         where: {
           usuarioId: userId,
@@ -455,6 +468,14 @@ export async function getFinancialSnapshot(userId: string, referenceDate = new D
           ],
         },
         include: { categoria: true },
+        orderBy: { data: "asc" },
+      }),
+      prisma.movimentoPatrimonial.findMany({
+        where: {
+          usuarioId: userId,
+          tipo: "APORTE",
+          data: { gte: period.start, lte: period.end },
+        },
         orderBy: { data: "asc" },
       }),
       getUserPreferences(userId),
@@ -562,16 +583,27 @@ export async function getFinancialSnapshot(userId: string, referenceDate = new D
         !transaction.cartaoId
     )
     .reduce((sum, transaction) => sum + moneyAmount(transaction.valor), 0);
+  const reserveAporteAmount = reserveAporteAmountForPeriod(reserveMovements, period);
+  const skippedPaidReservePlan = paidReservePlanAmountToSkip(
+    reserveExpenses,
+    paymentKey,
+    reserveAporteAmount,
+    (expense) => fixedExpenseAmountForPeriod(expense, period)
+  );
   const plannedReserveContribution = Math.max(0, preferences.plannedReserveContribution);
   const plannedInvestmentContribution = Math.max(0, preferences.plannedMonthlyContribution);
   const plannedAportes = plannedMonthlyAportesTotal(preferences);
+  // Prefer actual one-off aportes already recorded; keep only the unpaid planned remainder.
+  const plannedAportesRemaining = Math.max(0, plannedAportes - reserveAporteAmount);
   const periodOutflows =
-    fixedProjected +
+    fixedProjected -
+    skippedPaidReservePlan +
     cashInstallmentProjected +
     debtProjected +
     invoicePeriodTotal +
     miscOutflowInPeriod +
-    plannedAportes;
+    reserveAporteAmount +
+    plannedAportesRemaining;
   const daysRemaining = Math.max(1, Math.ceil((period.end.getTime() - today.getTime()) / MS_PER_DAY));
   const periodDays = countDaysInPeriod(period);
   const { availableForMisc, miscDailyAllowance } = computeMiscAllowance({
@@ -750,19 +782,24 @@ function debtsForMonth(
 export async function getMonthlyCashflow(userId: string, periods = 12, referenceDate = new Date()) {
   const today = startOfDay(referenceDate);
   const { startDay } = await getUserFinancialPeriod(userId, referenceDate);
-  const [incomes, fixedExpenses, installments, transactions, debts, invoices] = await Promise.all([
+  const [incomes, fixedExpenses, installments, transactions, debts, invoices, reserveMovements] = await Promise.all([
     prisma.entrada.findMany({ where: { usuarioId: userId }, orderBy: { data: "asc" } }),
     prisma.despesaFixa.findMany({ where: { usuarioId: userId, ativo: true }, include: { categoria: true, pagamentos: true } }),
     prisma.compraParcelada.findMany({ where: { usuarioId: userId }, include: { cartao: true, categoria: true } }),
     prisma.movimentacao.findMany({ where: { usuarioId: userId }, orderBy: { data: "asc" } }),
     prisma.divida.findMany({ where: { usuarioId: userId, pago: false }, include: { categoria: true } }),
     prisma.faturaCartao.findMany({ where: { usuarioId: userId }, include: { cartao: true } }),
+    prisma.movimentoPatrimonial.findMany({
+      where: { usuarioId: userId, tipo: "APORTE" },
+      orderBy: { data: "asc" },
+    }),
   ]);
 
   const formatter = new Intl.DateTimeFormat("pt-BR", { month: "short", year: "2-digit" });
   const periodRanges = iterateFinancialPeriods(startDay, today, periods);
   const points: MonthlyCashflowPoint[] = periodRanges.map((period) => {
     const periodTransactions = transactions.filter((transaction) => isInRange(transaction.data, period));
+    const paymentKey = getPeriodPaymentKey(period);
 
     const income =
       incomes.reduce((sum, item) => sum + incomeAmountForPeriod(item, period), 0) +
@@ -771,7 +808,12 @@ export async function getMonthlyCashflow(userId: string, periods = 12, reference
         .reduce((sum, transaction) => sum + moneyAmount(transaction.valor), 0);
 
     const nonInstallmentOutflow = periodTransactions
-      .filter((transaction) => transaction.tipo === "SAIDA" && !transaction.compraParceladaId)
+      .filter(
+        (transaction) =>
+          transaction.tipo === "SAIDA" &&
+          !transaction.compraParceladaId &&
+          !transaction.cartaoId
+      )
       .reduce((sum, transaction) => sum + moneyAmount(transaction.valor), 0);
 
     const periodInstallments = installments
@@ -795,6 +837,14 @@ export async function getMonthlyCashflow(userId: string, periods = 12, reference
       (sum, expense) => sum + fixedExpenseAmountForPeriod(expense, period),
       0
     );
+    const reserveExpenses = fixedExpenses.filter((expense) => expense.reservaEmergencia);
+    const aporteAmount = reserveAporteAmountForPeriod(reserveMovements, period);
+    const skippedPaidReservePlan = paidReservePlanAmountToSkip(
+      reserveExpenses,
+      paymentKey,
+      aporteAmount,
+      (expense) => fixedExpenseAmountForPeriod(expense, period)
+    );
 
     const debtTotal = debts
       .filter((debt) => {
@@ -808,9 +858,11 @@ export async function getMonthlyCashflow(userId: string, periods = 12, reference
     const expense =
       nonInstallmentOutflow +
       periodInstallments +
-      fixedTotal +
+      fixedTotal -
+      skippedPaidReservePlan +
       debtTotal +
-      invoiceRemainingForPeriod(invoices, periodTransactions, period);
+      invoiceRemainingForPeriod(invoices, periodTransactions, period) +
+      aporteAmount;
 
     return {
       month: formatter.format(period.start),
@@ -824,12 +876,12 @@ export async function getMonthlyCashflow(userId: string, periods = 12, reference
 
 export type CalendarDayItem = {
   id: string;
-  type: "income" | "fixed_expense" | "installment" | "invoice" | "misc_expense";
+  type: "income" | "fixed_expense" | "installment" | "invoice" | "misc_expense" | "reserve_aporte";
   label: string;
   amount: number;
   category?: { name: string; color: string; icon: string } | null;
   card?: { name: string; color: string } | null;
-  source: "income" | "fixed_expense" | "installment" | "invoice" | "transaction";
+  source: "income" | "fixed_expense" | "installment" | "invoice" | "transaction" | "reserve_aporte";
 };
 
 export type CalendarDaySummary = {
@@ -874,7 +926,8 @@ const calendarItemTypeOrder: Record<CalendarDayItem["type"], number> = {
   fixed_expense: 1,
   installment: 2,
   misc_expense: 3,
-  invoice: 4,
+  reserve_aporte: 4,
+  invoice: 5,
 };
 
 type CalendarDataBundle = Awaited<ReturnType<typeof loadCalendarData>>;
@@ -938,17 +991,27 @@ async function loadCalendarData(userId: string, range: { start: Date; end: Date 
         usuarioId: userId,
         tipo: "SAIDA",
         compraParceladaId: null,
+        cartaoId: null,
         data: { gte: range.start, lte: range.end },
       },
       include: { categoria: true, cartao: true },
       orderBy: { data: "asc" },
     }),
-  ]).then(([incomes, fixedExpenses, installments, invoices, miscTransactions]) => ({
+    prisma.movimentoPatrimonial.findMany({
+      where: {
+        usuarioId: userId,
+        tipo: "APORTE",
+        data: { gte: range.start, lte: range.end },
+      },
+      orderBy: { data: "asc" },
+    }),
+  ]).then(([incomes, fixedExpenses, installments, invoices, miscTransactions, reserveAportes]) => ({
     incomes,
     fixedExpenses,
     installments,
     invoices,
     miscTransactions,
+    reserveAportes,
   }));
 }
 
@@ -1078,6 +1141,23 @@ function buildCalendarDaySummary(
         : null,
       card: transaction.cartao ? { name: transaction.cartao.nome, color: transaction.cartao.cor } : null,
       source: "transaction",
+    });
+  }
+
+  for (const movement of data.reserveAportes) {
+    if (toDateKeyFromLocal(movement.data) !== dateKey) continue;
+
+    items.push({
+      id: `reserve-aporte-${movement.id}-${dateKey}`,
+      type: "reserve_aporte",
+      label: movement.descricao,
+      amount: moneyAmount(movement.valor),
+      category: {
+        name: movement.escopo === "OUTRO_INVESTIMENTO" ? "Investimentos" : "Reserva",
+        color: "#0f766e",
+        icon: "piggy-bank",
+      },
+      source: "reserve_aporte",
     });
   }
 

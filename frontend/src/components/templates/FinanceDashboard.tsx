@@ -1034,6 +1034,7 @@ export function FinanceDashboard({
         plannedReserveContribution={totals.aporteMensalReserva ?? 0}
         projected={totals.saldoFimMes}
         reserveAmount={totals.reservaEmergencia ?? 0}
+        reserveMovements={data.reserveMovements}
         reserveTarget={reserveTargetProgress}
         showMetrics={showMetrics}
         transactions={data.transactions}
@@ -1118,6 +1119,7 @@ export function FinanceDashboard({
             invoices={data.invoices}
             onPatrimonyViewChange={setPatrimonyView}
             patrimonyView={patrimonyView}
+            reserveMovements={data.reserveMovements}
             transactions={data.transactions}
           />
         </div>
@@ -1134,6 +1136,7 @@ export function FinanceDashboard({
           invoices={data.invoices}
           onPatrimonyViewChange={setPatrimonyView}
           patrimonyView={patrimonyView}
+          reserveMovements={data.reserveMovements}
           transactions={data.transactions}
         />
       ) : null}

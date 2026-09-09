@@ -8,6 +8,7 @@ import {
   StyledSelect,
 } from "@/components/moleculas/FormControls";
 import { numberText, text } from "@/components/moleculas/forms/form-utils";
+import { toDateInputValue, toDateInputValueFromIso } from "@/lib/form-dates";
 import { patrimonyMovementTypeLabel } from "@/lib/patrimony-movement-labels";
 import type { MovimentoPatrimonial } from "@/types/domain";
 
@@ -21,7 +22,8 @@ export function PatrimonyMovementForm(props: {
   const editing = props.editing ?? {};
   const isEditing = Boolean(text(editing, "id"));
   const movementType = text(editing, "tipo", "APORTE") as MovimentoPatrimonial["tipo"];
-  const defaultDate = text(editing, "data").slice(0, 10) || new Date().toISOString().slice(0, 10);
+  const defaultDate =
+    toDateInputValueFromIso(text(editing, "data")) || toDateInputValue(new Date());
 
   return (
     <Form key={text(editing, "id", "new")} onSubmit={props.onSubmit}>
