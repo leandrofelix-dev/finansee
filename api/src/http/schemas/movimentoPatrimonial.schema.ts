@@ -4,22 +4,12 @@ import { TipoPatrimonioSchema } from "./posicaoPatrimonial.schema.js";
 
 export const TipoMovimentoPatrimonioSchema = z.enum(["APORTE", "RETIRADA", "AJUSTE_INICIAL"]);
 
-const civilDate = z.union([z.string().min(1), z.date()]).transform((value, ctx) => {
-  if (value instanceof Date) {
-    if (Number.isNaN(value.getTime())) {
-      ctx.addIssue({ code: z.ZodIssueCode.custom, message: "Informe uma data válida." });
-      return z.NEVER;
-    }
-    return value;
-  }
-
-  const parsed = parseLocalDateInput(value);
-  if (Number.isNaN(parsed.getTime())) {
-    ctx.addIssue({ code: z.ZodIssueCode.custom, message: "Informe uma data válida." });
-    return z.NEVER;
-  }
-  return parsed;
-});
+/** Parse YYYY-MM-DD (or ISO date prefix) as a local civil Date at noon. */
+const civilDateSchema = z
+  .string()
+  .min(1, { message: "Informe uma data válida." })
+  .transform((value) => parseLocalDateInput(value))
+  .pipe(z.date({ invalid_type_error: "Informe uma data válida." }));
 
 export const createMovimentoPatrimonialSchema = z.object({
   escopo: TipoPatrimonioSchema,
@@ -27,7 +17,7 @@ export const createMovimentoPatrimonialSchema = z.object({
   valor: z.coerce.number({ invalid_type_error: "Informe um valor válido." }).positive({
     message: "Informe um valor maior que zero.",
   }),
-  data: civilDate,
+  data: civilDateSchema,
   descricao: z.string().min(1),
 });
 
