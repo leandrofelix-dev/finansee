@@ -117,7 +117,7 @@ describe("aggregates routes", () => {
     expect(response.body.data.totais.totalPatrimonio).toBe(15000);
     expect(response.body.data.totais.metaReservaMeses).toBe(3);
     expect(response.body.data.totais.metaReservaMargemPercent).toBe(20);
-    expect(response.body.data.totais.metaReservaValor).toBe(7200);
+    expect(response.body.data.totais.metaReservaValor).toBe(14400);
   });
 
   it("GET /dashboard accepts referenceDate query", async () => {

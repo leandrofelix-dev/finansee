@@ -8,7 +8,7 @@ import { hrefForInvoice, hrefForTab } from "@/lib/navigation";
 import { moneyAmount } from "@/lib/money";
 import type { CompraParcelada, DespesaFixa, Divida, Fatura, Movimentacao } from "@/types/domain";
 
-export type PeriodOutflowKind = "fixo" | "parcela" | "divida" | "fatura" | "avulso";
+export type PeriodOutflowKind = "fixo" | "parcela" | "divida" | "fatura" | "avulso" | "aporte";
 
 export type PeriodOutflowReceipt = {
   description: string;
@@ -30,6 +30,7 @@ export const PERIOD_OUTFLOW_KIND_LABEL: Record<PeriodOutflowKind, string> = {
   divida: "Dívida",
   fatura: "Fatura",
   avulso: "Avulso",
+  aporte: "Aporte",
 };
 
 export const PERIOD_OUTFLOW_SECTION_ORDER: PeriodOutflowKind[] = [
@@ -38,6 +39,7 @@ export const PERIOD_OUTFLOW_SECTION_ORDER: PeriodOutflowKind[] = [
   "divida",
   "fatura",
   "avulso",
+  "aporte",
 ];
 
 export const PERIOD_OUTFLOW_SECTION_TITLE: Record<PeriodOutflowKind, string> = {
@@ -46,6 +48,7 @@ export const PERIOD_OUTFLOW_SECTION_TITLE: Record<PeriodOutflowKind, string> = {
   divida: "Dívidas",
   fatura: "Faturas",
   avulso: "Avulsos",
+  aporte: "Aportes mensais",
 };
 
 export type PeriodOutflowSection = {
@@ -68,6 +71,10 @@ export function groupPeriodOutflowReceipts(receipts: PeriodOutflowReceipt[]): Pe
 }
 
 function hrefForOutflowKind(kind: PeriodOutflowKind, invoice?: Fatura) {
+  if (kind === "aporte") {
+    return "/patrimony";
+  }
+
   if (kind === "fatura" && invoice) {
     return hrefForInvoice({
       invoiceId: invoice.id,
@@ -338,6 +345,8 @@ export function buildPeriodOutflowReceipts(
     transactions: Movimentacao[];
     period: DateRange;
     periodo?: { inicio: string } | null;
+    plannedReserveContribution?: number;
+    plannedInvestmentContribution?: number;
   }
 ): PeriodOutflowReceipt[] {
   const receipts: PeriodOutflowReceipt[] = [];
@@ -432,6 +441,33 @@ export function buildPeriodOutflowReceipts(
       categoriaId: transaction.categoriaId ?? transaction.categoria?.id ?? null,
       categoriaNome: transaction.categoria?.nome ?? null,
       categoriaCor: transaction.categoria?.cor ?? null,
+    });
+  }
+
+  const aporteDate = startOfDay(input.period.start);
+  const plannedReserve = Math.max(0, input.plannedReserveContribution ?? 0);
+  if (plannedReserve > 0) {
+    receipts.push({
+      description: "Aporte da reserva de emergência",
+      date: aporteDate,
+      amount: plannedReserve,
+      kind: "aporte",
+      paid: false,
+      resourceId: "aporte-reserva",
+      href: "/patrimony?view=reserve",
+    });
+  }
+
+  const plannedInvestments = Math.max(0, input.plannedInvestmentContribution ?? 0);
+  if (plannedInvestments > 0) {
+    receipts.push({
+      description: "Aporte de investimentos",
+      date: aporteDate,
+      amount: plannedInvestments,
+      kind: "aporte",
+      paid: false,
+      resourceId: "aporte-investimentos",
+      href: "/patrimony?view=investments",
     });
   }
 

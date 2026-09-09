@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { cn } from "@/lib/utils";
 import { Gauge } from "lucide-react";
 import { DashboardSectionTitle } from "@/components/moleculas/DashboardSectionTitle";
+import { useHideValues } from "@/hooks/useHideValues";
 
 export const FINANCE_HEALTH_ZONES = [
   { max: 34, label: "Péssimo", color: "var(--finansee-danger-fg)" },
@@ -112,13 +113,15 @@ type FinanceHealthGaugeProps = {
 };
 
 export function FinanceHealthGauge({ score, label, className }: FinanceHealthGaugeProps) {
+  const { hidden } = useHideValues();
   const clampedScore = Math.max(0, Math.min(100, score));
-  const animatedScore = useAnimatedScore(clampedScore);
-  const needleAngle = scoreToAngle(animatedScore);
+  const animatedScore = useAnimatedScore(hidden ? 0 : clampedScore);
+  const needleAngle = scoreToAngle(hidden ? 0 : animatedScore);
   const needleTip = polar(CX, CY, R - STROKE / 2, needleAngle);
   const needleBase = polar(CX, CY, 14, needleAngle);
-  const activeColor = zoneColor(animatedScore);
-  const displayedScore = Math.round(animatedScore);
+  const activeColor = hidden ? "var(--finansee-muted)" : zoneColor(animatedScore);
+  const displayedScore = hidden ? "••" : String(Math.round(animatedScore));
+  const displayedLabel = hidden ? "Oculto" : label;
 
   let zoneStart = 0;
   const zoneArcs = FINANCE_HEALTH_ZONES.map((zone) => {
@@ -141,7 +144,7 @@ export function FinanceHealthGauge({ score, label, className }: FinanceHealthGau
       </div>
 
       <svg
-        aria-label={`Saúde financeira: ${label}, ${clampedScore} de 100`}
+        aria-label={hidden ? "Saúde financeira oculta" : `Saúde financeira: ${label}, ${clampedScore} de 100`}
         className="mx-auto aspect-[200/156] w-full max-w-[220px]"
         preserveAspectRatio="xMidYMid meet"
         role="img"
@@ -159,7 +162,7 @@ export function FinanceHealthGauge({ score, label, className }: FinanceHealthGau
           />
         ))}
 
-        {animatedScore > 0.05 ? (
+        {!hidden && animatedScore > 0.05 ? (
           <path
             d={arcPath(180, needleAngle)}
             fill="none"
@@ -169,20 +172,25 @@ export function FinanceHealthGauge({ score, label, className }: FinanceHealthGau
           />
         ) : null}
 
-        <line
-          stroke={activeColor}
-          strokeLinecap="round"
-          strokeWidth={2}
-          x1={needleBase.x}
-          x2={needleTip.x}
-          y1={needleBase.y}
-          y2={needleTip.y}
-        />
+        {hidden ? null : (
+          <line
+            stroke={activeColor}
+            strokeLinecap="round"
+            strokeWidth={2}
+            x1={needleBase.x}
+            x2={needleTip.x}
+            y1={needleBase.y}
+            y2={needleTip.y}
+          />
+        )}
         <circle cx={CX} cy={CY} fill="var(--finansee-surface-elevated)" r={10} />
         <circle cx={CX} cy={CY} fill={activeColor} r={5} />
 
         <text
-          className="fill-foreground text-[1.25rem] font-bold"
+          className={cn(
+            "text-[1.25rem] font-bold",
+            hidden ? "fill-muted-foreground" : "fill-foreground"
+          )}
           dominantBaseline="middle"
           textAnchor="middle"
           x={CX}
@@ -202,8 +210,14 @@ export function FinanceHealthGauge({ score, label, className }: FinanceHealthGau
       </svg>
 
       <div className="space-y-0.5 text-center">
-        <span className="text-base font-bold tracking-tight" style={{ color: activeColor }}>
-          {label}
+        <span
+          className={cn(
+            "text-base font-bold tracking-tight",
+            hidden && "text-muted-foreground"
+          )}
+          style={hidden ? undefined : { color: activeColor }}
+        >
+          {displayedLabel}
         </span>
       </div>
 

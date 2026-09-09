@@ -70,8 +70,8 @@ export function weekdayInitialForCalendarDay(referenceDate: Date, dayOfMonth: nu
 export const weekdayInitialForPeriodDay = weekdayInitialForCalendarDay;
 
 /**
- * Mirrors `computeEmergencyReserveTarget(...).targetAmount` when `essentialFixed` is already known
- * (dashboard `metaReservaFixosEssenciais`).
+ * Mirrors `computeEmergencyReserveTarget(...).targetAmount` when the monthly living-cost
+ * base is already known (dashboard `metaReservaFixosEssenciais`: fixos + faturas + parcelas + dívidas).
  */
 export function computeReserveTargetPreview(essentialFixed: number, months: number, marginPercent: number) {
   const monthlyBaseline = Math.max(0, essentialFixed) * (1 + Math.max(0, marginPercent) / 100);

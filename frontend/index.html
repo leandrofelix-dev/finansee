@@ -23,12 +23,119 @@
       href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700;800&display=swap"
       rel="stylesheet"
     />
+    <script>
+      (function () {
+        try {
+          var pref = localStorage.getItem("finansee-theme") || localStorage.getItem("fynix-theme") || "system";
+          var theme = pref === "light" || pref === "dark" ? pref : matchMedia("(prefers-color-scheme: light)").matches ? "light" : "dark";
+          if (theme === "light") document.documentElement.classList.add("light");
+          document.documentElement.style.colorScheme = theme;
+          var themeColor = document.querySelector('meta[name="theme-color"]');
+          if (themeColor) themeColor.setAttribute("content", theme === "light" ? "#f5f5f7" : "#000000");
+          var accent = localStorage.getItem("finansee-accent");
+          if (accent && /^#([0-9a-fA-F]{6})$/.test(accent)) {
+            document.documentElement.style.setProperty("--finansee-primary", accent);
+          }
+        } catch (e) {}
+      })();
+    </script>
+    <style>
+      :root {
+        --finansee-primary: #f5c518;
+      }
+      html,
+      body {
+        margin: 0;
+        background: #000;
+      }
+      html.light,
+      html.light body {
+        background: #f5f5f7;
+      }
+      .app-splash {
+        position: fixed;
+        inset: 0;
+        z-index: 9999;
+        display: grid;
+        place-items: center;
+        background: #000;
+        color: #fff;
+        font-family: Poppins, ui-sans-serif, system-ui, sans-serif;
+      }
+      html.light .app-splash {
+        background: #f5f5f7;
+        color: #111;
+      }
+      .app-splash__content {
+        display: grid;
+        gap: 1rem;
+        justify-items: center;
+      }
+      .app-splash__mark {
+        display: grid;
+        place-items: center;
+        width: 72px;
+        height: 72px;
+        overflow: hidden;
+        border-radius: 22%;
+        background: #000;
+        animation: splashPulse 1.2s ease-in-out infinite;
+      }
+      .app-splash__glyph {
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+        width: 43%;
+        height: 48%;
+      }
+      .app-splash__arch {
+        display: block;
+        width: 100%;
+        aspect-ratio: 2 / 1;
+        border-radius: 999px 999px 0 0;
+        background: linear-gradient(
+          90deg,
+          color-mix(in srgb, var(--finansee-primary) 72%, #000),
+          var(--finansee-primary)
+        );
+      }
+      .app-splash__arch--bottom {
+        background: linear-gradient(
+          90deg,
+          color-mix(in srgb, var(--finansee-primary) 42%, #000),
+          color-mix(in srgb, var(--finansee-primary) 58%, #000)
+        );
+      }
+      .app-splash__wordmark {
+        font-size: 1.35rem;
+        font-weight: 800;
+        letter-spacing: 0.01em;
+        line-height: 1;
+        text-transform: uppercase;
+      }
+      @keyframes splashPulse {
+        0%,
+        100% {
+          transform: scale(1);
+          opacity: 1;
+        }
+        50% {
+          transform: scale(1.06);
+          opacity: 0.82;
+        }
+      }
+    </style>
   </head>
   <body>
     <div aria-hidden="true" class="app-splash" id="app-splash">
       <div class="app-splash__content">
-        <img alt="" class="app-splash__logo" height="72" src="/iso.png" width="72" />
-        <span class="app-splash__wordmark">finansee</span>
+        <span class="app-splash__mark">
+          <span class="app-splash__glyph">
+            <span class="app-splash__arch"></span>
+            <span class="app-splash__arch app-splash__arch--bottom"></span>
+          </span>
+        </span>
+        <span class="app-splash__wordmark">FINANSEE</span>
       </div>
     </div>
     <div id="root"></div>

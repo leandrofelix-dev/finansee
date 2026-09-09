@@ -14,6 +14,7 @@ import { invoicesRouter } from "./invoices.routes.js";
 import { meRouter } from "./me.routes.js";
 import { notificationsRouter } from "./notifications.routes.js";
 import { pushRouter } from "./push.routes.js";
+import { retirementRouter } from "./retirement.routes.js";
 import { transactionsRouter } from "./transactions.routes.js";
 import { uploadRouter } from "./upload.routes.js";
 
@@ -56,6 +57,7 @@ v1Router.use("/installments", installmentsRouter);
 v1Router.use("/invoices", invoicesRouter);
 v1Router.use("/debts", debtsRouter);
 v1Router.use("/patrimony", patrimonyRouter);
+v1Router.use("/retirement", retirementRouter);
 v1Router.use("/notifications", notificationsRouter);
 v1Router.use("/push", pushRouter);
 v1Router.use("/admin/users", adminUsersRouter);

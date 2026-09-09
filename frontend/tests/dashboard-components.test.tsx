@@ -133,12 +133,32 @@ describe("FinancialPeriodNavigator", () => {
 
 describe("FinanceHealthGauge", () => {
   it("renders score without repeating the period label", () => {
-    render(<FinanceHealthGauge label="Bom" score={72} />);
+    render(
+      <HideValuesProvider>
+        <FinanceHealthGauge label="Bom" score={72} />
+      </HideValuesProvider>
+    );
 
     expect(screen.getByText("Saúde financeira do período")).toBeTruthy();
     expect(screen.getByText("Bom")).toBeTruthy();
     expect(screen.getByRole("img", { name: /Saúde financeira: Bom, 72 de 100/i })).toBeTruthy();
     expect(screen.queryByText("12/07 – 11/08")).toBeNull();
+  });
+
+  it("masks the score and zone when values are hidden", () => {
+    window.localStorage.setItem("finansee-hide-values", "true");
+
+    render(
+      <HideValuesProvider>
+        <FinanceHealthGauge label="Ruim" score={56} />
+      </HideValuesProvider>
+    );
+
+    expect(screen.getByRole("img", { name: /Saúde financeira oculta/i })).toBeTruthy();
+    expect(screen.getByText("••")).toBeTruthy();
+    expect(screen.getByText("Oculto")).toBeTruthy();
+    expect(screen.queryByText("56")).toBeNull();
+    expect(screen.queryByText("Ruim")).toBeNull();
   });
 });
 
@@ -575,15 +595,18 @@ describe("InstallmentsOverview", () => {
 });
 
 describe("PatrimonyOverviewHeader", () => {
-  it("shows reserve amount and secondary investments hint", () => {
+  it("shows reserve and investments slides with pager controls", () => {
     render(
       <HideValuesProvider>
         <MemoryRouter>
           <PatrimonyOverviewHeader
-            actions={<Button type="button">Gerenciar reserva</Button>}
+            actions={(slide) => (
+              <Button type="button">
+                {slide === "reserve" ? "Gerenciar reserva" : "Gerenciar investimentos"}
+              </Button>
+            )}
             investmentsAmount={1500}
             reserveAmount={12000}
-            showViewToggle={false}
           />
         </MemoryRouter>
       </HideValuesProvider>
@@ -591,9 +614,72 @@ describe("PatrimonyOverviewHeader", () => {
 
     expect(screen.getByText("Reserva de emergência")).toBeTruthy();
     expect(screen.getByText("R$ 12.000,00")).toBeTruthy();
-    expect(screen.getByText(/Outros investimentos:/)).toBeTruthy();
+    expect(screen.getByText("Outros investimentos")).toBeTruthy();
     expect(screen.getByText("R$ 1.500,00")).toBeTruthy();
     expect(screen.getByRole("button", { name: /Gerenciar reserva/i })).toBeTruthy();
+    expect(screen.getByRole("tab", { name: "Reserva de emergência", selected: true })).toBeTruthy();
+
+    fireEvent.click(screen.getByRole("tab", { name: "Outros investimentos" }));
+
+    expect(screen.getByRole("tab", { name: "Outros investimentos", selected: true })).toBeTruthy();
+    expect(screen.getByRole("button", { name: /Gerenciar investimentos/i })).toBeTruthy();
+  });
+
+  it("advances to investments when the card is swiped left", () => {
+    const onViewChange = vi.fn();
+
+    render(
+      <HideValuesProvider>
+        <MemoryRouter>
+          <PatrimonyOverviewHeader
+            investmentsAmount={1500}
+            onViewChange={onViewChange}
+            reserveAmount={12000}
+            view="reserve"
+          />
+        </MemoryRouter>
+      </HideValuesProvider>
+    );
+
+    const viewport = screen.getByRole("group", { name: "Reserva e investimentos" });
+    Object.defineProperty(viewport, "offsetWidth", { configurable: true, value: 320 });
+    viewport.setPointerCapture = () => undefined;
+    viewport.releasePointerCapture = () => undefined;
+    viewport.hasPointerCapture = () => false;
+
+    const PointerEventCtor =
+      globalThis.PointerEvent ??
+      class PointerEventPolyfill extends MouseEvent {
+        pointerId: number;
+        pointerType: string;
+        constructor(type: string, params: PointerEventInit = {}) {
+          super(type, params);
+          this.pointerId = params.pointerId ?? 0;
+          this.pointerType = params.pointerType ?? "";
+        }
+      };
+
+    const swipe = (type: "pointerdown" | "pointermove" | "pointerup", clientX: number) => {
+      viewport.dispatchEvent(
+        new PointerEventCtor(type, {
+          bubbles: true,
+          button: 0,
+          buttons: type === "pointerup" ? 0 : 1,
+          cancelable: true,
+          clientX,
+          clientY: 40,
+          pointerId: 1,
+          pointerType: "touch",
+        })
+      );
+    };
+
+    swipe("pointerdown", 200);
+    swipe("pointermove", 140);
+    swipe("pointermove", 80);
+    swipe("pointerup", 80);
+
+    expect(onViewChange).toHaveBeenCalledWith("investments");
   });
 
   it("zeros the reserve progress bar when values are hidden", () => {
@@ -612,7 +698,6 @@ describe("PatrimonyOverviewHeader", () => {
               remaining: 11000,
               targetAmount: 18000,
             }}
-            showViewToggle={false}
           />
         </MemoryRouter>
       </HideValuesProvider>
