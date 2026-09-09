@@ -13,6 +13,7 @@ import {
   CreditCard,
   Info,
   Layers,
+  PiggyBank,
   Receipt,
   Repeat,
   ShoppingBag,
@@ -313,6 +314,7 @@ const OUTFLOW_SECTION_META: Record<PeriodOutflowKind, BreakdownSectionMeta> = {
   divida: { icon: AlertCircle },
   fatura: { icon: CreditCard },
   avulso: { icon: Receipt },
+  aporte: { icon: PiggyBank },
 };
 
 function OutflowReceiptRow({
