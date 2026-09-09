@@ -67,11 +67,11 @@ export function shouldSkipPaidReservePlanForAportes(
   return allPaid;
 }
 
-export function paidReservePlanAmountToSkip(
-  reserveExpenses: FixedReserveExpense[],
+export function paidReservePlanAmountToSkip<T extends FixedReserveExpense>(
+  reserveExpenses: T[],
   paymentKey: { month: number; year: number },
   aporteAmount: number,
-  amountForExpense: (expense: FixedReserveExpense) => number = fixedReserveAmount
+  amountForExpense: (expense: T) => number = fixedReserveAmount as (expense: T) => number
 ) {
   if (!shouldSkipPaidReservePlanForAportes(reserveExpenses, paymentKey, aporteAmount)) {
     return 0;
