@@ -52,6 +52,8 @@ export function ExpenseCategoryPieCard({
   installments,
   invoices,
   periodo,
+  plannedInvestmentContribution = 0,
+  plannedReserveContribution = 0,
   reserveMovements = [],
   transactions,
 }: {
@@ -61,6 +63,8 @@ export function ExpenseCategoryPieCard({
   installments: CompraParcelada[];
   invoices: Fatura[];
   periodo?: { inicio: string; fim: string; rotulo?: string } | null;
+  plannedInvestmentContribution?: number;
+  plannedReserveContribution?: number;
   reserveMovements?: import("@/types/domain").MovimentoPatrimonial[];
   transactions: Movimentacao[];
 }) {
@@ -86,10 +90,22 @@ export function ExpenseCategoryPieCard({
         periodo: {
           inicio: toDateInputValue(monthRange.start),
         },
+        plannedInvestmentContribution,
+        plannedReserveContribution,
         reserveMovements,
         transactions,
       }),
-    [debts, fixedExpenses, installments, invoices, monthRange, reserveMovements, transactions]
+    [
+      debts,
+      fixedExpenses,
+      installments,
+      invoices,
+      monthRange,
+      plannedInvestmentContribution,
+      plannedReserveContribution,
+      reserveMovements,
+      transactions,
+    ]
   );
 
   const slices = useMemo(

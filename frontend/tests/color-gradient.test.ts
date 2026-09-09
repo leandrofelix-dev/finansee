@@ -6,6 +6,8 @@ import {
   darkenColor,
   muteColor,
   resolveColorGradient,
+  snapToSystemSwatch,
+  SYSTEM_SWATCH_PALETTE,
 } from "@/lib/color-gradient";
 
 describe("color-gradient", () => {
@@ -34,5 +36,14 @@ describe("color-gradient", () => {
   it("falls back to brand gradient when color is missing", () => {
     expect(resolveColorGradient(null)).toBe("var(--finansee-gradient)");
     expect(resolveColorGradient(undefined)).toBe("var(--finansee-gradient)");
+  });
+
+  it("snaps leftover saturated colors onto the system swatch palette", () => {
+    const snapped = snapToSystemSwatch("#4F6EA2");
+    expect(SYSTEM_SWATCH_PALETTE).toContain(snapped);
+
+    const stops = colorGradientStops("#4F6EA2");
+    expect(stops.from).toBe(muteColor(snapped));
+    expect(stops.to).toBe(darkenColor(stops.from, 0.22));
   });
 });

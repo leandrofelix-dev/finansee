@@ -1011,7 +1011,9 @@ export function FinanceDashboard({
           (totals.fixosProjetados ?? 0) +
           (totals.faturasProjetadas ?? 0) +
           (totals.parcelamentosProjetados ?? 0) +
-          (totals.dividasProjetadas ?? 0)
+          (totals.dividasProjetadas ?? 0) +
+          (totals.aporteMensalReserva ?? 0) +
+          (totals.aporteMensalInvestimentos ?? 0)
         }
         dailySpendingAllowance={data.advice?.gastoDiarioSaudavel ?? totals.limiteDiarioDiversos ?? 0}
         daysRemaining={data.advice?.diasRestantes ?? 1}
@@ -1028,6 +1030,8 @@ export function FinanceDashboard({
         period={data.advice?.periodo}
         periodDays={data.advice?.diasPeriodo ?? data.advice?.diasRestantes ?? 1}
         periodLabel={data.advice?.periodo?.rotulo ?? "atual"}
+        plannedInvestmentContribution={totals.aporteMensalInvestimentos ?? 0}
+        plannedReserveContribution={totals.aporteMensalReserva ?? 0}
         projected={totals.saldoFimMes}
         reserveAmount={totals.reservaEmergencia ?? 0}
         reserveMovements={data.reserveMovements}
@@ -1078,21 +1082,24 @@ export function FinanceDashboard({
       {activeTab === "overview" && totals && surface === "dashboard" ? (
         <section className={dashboardStyles.topRow}>
           <PatrimonyOverviewHeader
-            actions={
+            actions={(slide) => (
               <Button
                 className={dashboardStyles.balanceActionPrimary}
-                onClick={() => navigate("/patrimony")}
+                onClick={() =>
+                  navigate(slide === "reserve" ? "/patrimony" : "/patrimony?view=investments")
+                }
                 type="button"
                 variant="primary"
               >
                 <Settings2 size={16} />
-                Gerenciar reserva
+                {slide === "reserve" ? "Gerenciar reserva" : "Gerenciar investimentos"}
               </Button>
-            }
+            )}
             investmentsAmount={totals.outrosInvestimentos ?? 0}
+            onViewChange={setPatrimonyView}
             reserveAmount={totals.reservaEmergencia ?? 0}
             reserveTarget={reserveTargetProgress}
-            showViewToggle={false}
+            view={patrimonyView}
           />
           {renderMetricCards({
             hideScoreOnMobile: true,
@@ -1110,7 +1117,6 @@ export function FinanceDashboard({
             fixedExpenses={data.fixedExpenses}
             installments={data.installments}
             invoices={data.invoices}
-            onEdit={(resource, item) => edit(resource, asRecord(item))}
             onPatrimonyViewChange={setPatrimonyView}
             patrimonyView={patrimonyView}
             reserveMovements={data.reserveMovements}
@@ -1128,11 +1134,9 @@ export function FinanceDashboard({
           fixedExpenses={data.fixedExpenses}
           installments={data.installments}
           invoices={data.invoices}
-          onEdit={(resource, item) => edit(resource, asRecord(item))}
           onPatrimonyViewChange={setPatrimonyView}
           patrimonyView={patrimonyView}
           reserveMovements={data.reserveMovements}
-          showRecentTransactions={false}
           transactions={data.transactions}
         />
       ) : null}

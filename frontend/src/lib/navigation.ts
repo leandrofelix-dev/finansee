@@ -6,6 +6,7 @@ import {
   ChartGantt,
   ChartPie,
   CreditCard,
+  Flame,
   LayoutDashboard,
   PiggyBank,
   Settings2,
@@ -106,6 +107,7 @@ export const creditCardLinks: NavLinkItem[] = [
 
 export const managementLinks: NavLinkItem[] = [
   { href: "/patrimony", label: "Reserva & investimentos", icon: PiggyBank },
+  { href: "/retirement", label: "Coast FIRE", icon: Flame },
   { href: "/categories", label: "Categorias", icon: Settings2 },
   { href: "/profile", label: "Perfil", icon: User },
 ];
@@ -122,6 +124,7 @@ export const dockMoreLinks: NavLinkItem[] = [
   ...outcomeLinks,
   ...creditCardLinks,
   { href: "/patrimony", label: "Reserva & investimentos", icon: PiggyBank },
+  { href: "/retirement", label: "Coast FIRE", icon: Flame },
   { href: "/categories", label: "Categorias", icon: Settings2 },
 ];
 

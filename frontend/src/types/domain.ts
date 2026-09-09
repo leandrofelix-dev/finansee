@@ -234,6 +234,9 @@ export type Advice = {
     metaReservaValor?: number;
     metaReservaProgresso?: number;
     metaReservaFaltante?: number;
+    aporteMensalReserva?: number;
+    aporteMensalInvestimentos?: number;
+    mesesAteReservaCompleta?: number | null;
   };
   alocacoesCategorias: AlocacaoCategoria[];
   fluxoMensal?: CashflowPoint[];
@@ -327,4 +330,87 @@ export type Notificacao = {
   atualizadoEm: string;
   _links?: Record<string, Link>;
   _actions?: Action[];
+};
+
+export type RateQuote = {
+  valor: number;
+  consultadoEm: string;
+  vigencia: string | null;
+  fonte: string;
+  fallback: boolean;
+};
+
+export type MinimumWageQuote = RateQuote;
+
+export type CoastFirePoint = {
+  atingido: boolean;
+  jaAtingido: boolean;
+  ano: number | null;
+  idade: number | null;
+  patrimonio: number | null;
+};
+
+export type CoastFireRetirementPoint = {
+  ano: number;
+  idade: number;
+  patrimonio: number;
+  rendaMensal: number;
+  salariosMinimos: number;
+  totalAportado: number;
+  totalRendimentos: number;
+};
+
+export type CoastFireProjectionYear = {
+  year: number;
+  age: number;
+  patrimonioInicial: number;
+  aportes: number;
+  rendimentos: number;
+  patrimonioFinal: number;
+  aportando: boolean;
+  coastFire: boolean;
+  aposentadoria: boolean;
+  aportesAcumulados: number;
+  rendimentosAcumulados: number;
+};
+
+export type CoastFireScenarioSummary = {
+  id: "conservador" | "base" | "otimista";
+  rotulo: string;
+  taxaRetornoPercent: number;
+  coastFire: CoastFirePoint;
+  aposentadoria: CoastFireRetirementPoint;
+};
+
+export type CoastFireSimulation = {
+  patrimonioAlvo: number;
+  rendaMensalDesejada: number;
+  salariosMinimosDesejados: number;
+  coastFire: CoastFirePoint;
+  aposentadoria: CoastFireRetirementPoint;
+  projecao: CoastFireProjectionYear[];
+  aporteMensalNecessario: number | null;
+  cenarios: CoastFireScenarioSummary[];
+};
+
+export type CoastFirePlan = {
+  retirementAge: number;
+  monthlyContribution: number;
+  desiredMonthlyIncome: number;
+  realReturnRatePercent: number;
+  withdrawalRatePercent: number;
+  targetCoastAge: number | null;
+};
+
+export type CoastFireResource = {
+  birthDate: string | null;
+  idadeAtual: number | null;
+  patrimonioInvestido: number;
+  reservaEmergencia: number;
+  reservaCompleta?: boolean;
+  mesesAteAportesEmInvestimentos?: number | null;
+  salarioMinimo: MinimumWageQuote;
+  selic: RateQuote;
+  plano: CoastFirePlan;
+  simulacao: CoastFireSimulation | null;
 };

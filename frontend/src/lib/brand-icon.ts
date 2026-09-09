@@ -46,7 +46,7 @@ function roundRectPath(
   ctx.closePath();
 }
 
-/** Flat-bottom semicircle (arc on top), matching `/iso.png`. */
+/** Flat-bottom semicircle (arc on top), matching the HTML brand mark. */
 function fillUpwardSemicircle(
   ctx: CanvasRenderingContext2D,
   cx: number,
@@ -137,11 +137,6 @@ function setThemeColor(accentHex: string) {
   meta.content = primary;
 }
 
-function updateSplashMark(dataUrl: string) {
-  const splash = document.querySelector<HTMLImageElement>(".app-splash__logo");
-  if (splash) splash.src = dataUrl;
-}
-
 function updateDynamicManifest(accentHex: string, icon192: string, icon512: string, icon192Maskable: string, icon512Maskable: string) {
   const primary = normalizeAccentHex(accentHex) ?? DEFAULT_ACCENT_COLOR;
   const manifest = {
@@ -183,7 +178,7 @@ function updateDynamicManifest(accentHex: string, icon192: string, icon512: stri
   link.href = manifestObjectUrl;
 }
 
-/** Updates favicon, apple-touch-icon, theme-color, splash mark and dynamic web manifest. */
+/** Updates favicon, apple-touch-icon, theme-color and dynamic web manifest. */
 export function applyBrandIcons(accentHex: string) {
   if (typeof document === "undefined") return;
 
@@ -211,7 +206,6 @@ export function applyBrandIcons(accentHex: string) {
     document
       .querySelectorAll<HTMLLinkElement>('link[rel="apple-touch-icon"]:not(#' + APPLE_TOUCH_LINK_ID + ")")
       .forEach((node) => node.remove());
-    updateSplashMark(icon192);
   }
 
   setThemeColor(primary);

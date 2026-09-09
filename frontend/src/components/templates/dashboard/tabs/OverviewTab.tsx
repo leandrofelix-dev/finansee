@@ -1,28 +1,18 @@
-import {
-  ArrowLeftRight,
-  PiggyBank,
-  ReceiptText,
-  TrendingUp,
-} from "lucide-react";
+import { ArrowLeftRight, PiggyBank, TrendingUp } from "lucide-react";
 import { CashflowChart } from "@/components/organismos/dashboard/CashflowChart";
 import { ExpenseCategoryPieCard } from "@/components/organismos/dashboard/ExpenseCategoryPieCard";
 import { InvoiceEvolutionCard } from "@/components/organismos/dashboard/InvoiceEvolutionCard";
-import { RecentTransactionsTable } from "@/components/organismos/dashboard/RecentTransactionsTable";
 import { InvestmentsCompositionChart } from "@/components/organismos/dashboard/InvestmentsCompositionChart";
 import { ReserveEvolutionChart } from "@/components/organismos/dashboard/ReserveEvolutionChart";
 import { FilterChips } from "@/components/moleculas/FilterChips";
 import { DashboardSectionTitle } from "@/components/moleculas/DashboardSectionTitle";
-import { TablePagination } from "@/components/moleculas/TablePagination";
 import dashboardStyles from "@/components/organismos/dashboard/dashboard.module.css";
-import { transactionSortComparators } from "@/lib/crud-table-sort";
 import { PATRIMONY_VIEWS } from "@/lib/patrimony-views";
-import { useSortedPagination } from "@/lib/table-sort";
 import type {
   Advice,
   Cartao,
   Categoria,
   CompraParcelada,
-  DashboardTab as Tab,
   DespesaFixa,
   Divida,
   Fatura,
@@ -44,9 +34,7 @@ export function OverviewTab({
   onPatrimonyViewChange,
   patrimonyView = "reserve",
   reserveMovements = [],
-  showRecentTransactions = true,
   transactions,
-  onEdit,
 }: {
   advice: Advice | null;
   cards: Cartao[];
@@ -58,15 +46,8 @@ export function OverviewTab({
   onPatrimonyViewChange?: (view: PatrimonyView) => void;
   patrimonyView?: PatrimonyView;
   reserveMovements?: MovimentoPatrimonial[];
-  showRecentTransactions?: boolean;
   transactions: Transaction[];
-  onEdit: (resource: Tab, item: unknown) => void;
 }) {
-  const transactionsPagination = useSortedPagination(transactions, transactionSortComparators, {
-    resetKey: "overview-transactions",
-    screenKey: "overview-transactions",
-  });
-
   const isReserveChart = patrimonyView === "reserve";
   const cashflowMonths = advice?.fluxoMensal?.length ?? 0;
   const cashflowMeta =
@@ -144,38 +125,12 @@ export function OverviewTab({
           installments={installments}
           invoices={invoices}
           periodo={advice?.periodo}
+          plannedInvestmentContribution={advice?.totais.aporteMensalInvestimentos ?? 0}
+          plannedReserveContribution={advice?.totais.aporteMensalReserva ?? 0}
           reserveMovements={reserveMovements}
           transactions={transactions}
         />
       </section>
-
-      {showRecentTransactions ? (
-        <section className={dashboardStyles.bottomRow}>
-          <article className={dashboardStyles.card}>
-            <div className={dashboardStyles.cardHeader}>
-              <DashboardSectionTitle as="h2" className={dashboardStyles.cardTitle} icon={ReceiptText}>
-                Transações recentes
-              </DashboardSectionTitle>
-              <span className={dashboardStyles.cardMeta}>Compras e entradas</span>
-            </div>
-            <div className={dashboardStyles.cardBody}>
-              <RecentTransactionsTable
-                onEdit={(item) => onEdit("transactions", item)}
-                sort={transactionsPagination.sort}
-                transactions={transactionsPagination.pageItems}
-              />
-              <TablePagination
-                onPageChange={transactionsPagination.setPage}
-                onPageSizeChange={transactionsPagination.setPageSize}
-                page={transactionsPagination.page}
-                pageSize={transactionsPagination.pageSize}
-                totalItems={transactionsPagination.totalItems}
-                totalPages={transactionsPagination.totalPages}
-              />
-            </div>
-          </article>
-        </section>
-      ) : null}
     </div>
   );
 }

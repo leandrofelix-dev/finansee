@@ -1,11 +1,10 @@
 /* finansee service worker — installability (Chromium) + static cache + Web Push */
 
-const CACHE_VERSION = "finansee-static-v1";
+const CACHE_VERSION = "finansee-static-v2";
 const PRECACHE_URLS = [
   "/",
   "/index.html",
   "/manifest.json",
-  "/iso.png",
   "/icons/icon-192.png",
   "/icons/icon-512.png",
   "/icons/icon-192-maskable.png",

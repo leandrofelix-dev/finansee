@@ -24,6 +24,7 @@ export function rootLinks(): Record<string, ReturnType<typeof link>> {
     dividas: link(apiPath("/debts")),
     posicoesPatrimoniais: link(apiPath("/patrimony")),
     dashboard: link(apiPath("/dashboard")),
+    coastFire: link(apiPath("/retirement/coast-fire")),
     calendar: link(apiPath("/calendar")),
     search: link(apiPath("/search")),
     notificacoes: link(apiPath("/notifications")),

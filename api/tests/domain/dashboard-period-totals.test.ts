@@ -68,12 +68,14 @@ describe("dashboard period totals (API source of truth)", () => {
     const debtProjected = 200;
     const invoicePeriodTotal = invoiceEffectiveTotalForPeriod(invoices, period);
     const miscOutflowInPeriod = 80;
+    const plannedAportes = 400;
     const periodOutflows =
       fixedProjected +
       cashInstallmentProjected +
       debtProjected +
       invoicePeriodTotal +
-      miscOutflowInPeriod;
+      miscOutflowInPeriod +
+      plannedAportes;
 
     const projectedMonthEnd = spendableIncome - periodOutflows;
     const allowance = computeMiscAllowance({
@@ -83,7 +85,7 @@ describe("dashboard period totals (API source of truth)", () => {
       daysRemaining: 18,
     });
 
-    expect(periodOutflows).toBeCloseTo(1540.9 + 50 + 200 + 1246.25 + 80, 2);
+    expect(periodOutflows).toBeCloseTo(1540.9 + 50 + 200 + 1246.25 + 80 + 400, 2);
     expect(projectedMonthEnd).toBeCloseTo(spendableIncome - periodOutflows, 2);
     expect(allowance.availableForMisc).toBeCloseTo(Math.max(0, projectedMonthEnd), 2);
     expect(allowance.miscDailyAllowance).toBeCloseTo(allowance.availableForMisc / 18, 2);

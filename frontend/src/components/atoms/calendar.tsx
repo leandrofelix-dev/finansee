@@ -63,6 +63,7 @@ function Calendar({
         ),
         nav: cn(
           "absolute inset-x-0 top-0 flex w-full items-center justify-between gap-1",
+          captionLayout !== "label" && "hidden",
           defaultClassNames.nav
         ),
         button_previous: cn(
@@ -76,7 +77,8 @@ function Calendar({
           defaultClassNames.button_next
         ),
         month_caption: cn(
-          "flex h-(--cell-size) w-full shrink-0 items-center justify-center px-(--cell-size)",
+          "flex h-(--cell-size) w-full shrink-0 items-center justify-center",
+          captionLayout === "label" && "px-(--cell-size)",
           defaultClassNames.month_caption
         ),
         month_grid: cn(
@@ -88,7 +90,7 @@ function Calendar({
           defaultClassNames.dropdowns
         ),
         dropdown_root: cn(
-          "relative rounded-(--cell-radius)",
+          "relative rounded-(--cell-radius) border border-border bg-card px-2 py-1",
           defaultClassNames.dropdown_root
         ),
         dropdown: cn(
