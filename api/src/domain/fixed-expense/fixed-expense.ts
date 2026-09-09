@@ -45,8 +45,11 @@ export function buildFixedExpenseData(body: FixedExpensePayload) {
   });
   const { diaRecorrencia, mesRecorrencia } = schedule;
 
+
+  // Default start is the recurrence day in the current civil month so the first
+  // occurrence is visible immediately when "Início opcional" is left empty.
   const dataInicio = body.dataInicio
-    ? parseLocalDateInput(String(body.dataInicio))
+    ? new Date(body.dataInicio)
     : tipoRecorrencia === "ANUAL"
       ? dateFromParts(
           now.getFullYear(),
@@ -71,7 +74,7 @@ export function buildFixedExpenseData(body: FixedExpensePayload) {
     mesRecorrencia,
     categoriaId,
     dataInicio,
-    dataFim: body.dataFim ? parseLocalDateInput(String(body.dataFim)) : null,
+    dataFim: body.dataFim ? new Date(body.dataFim) : null,
     ativo: body.ativo !== undefined ? body.ativo === true || body.ativo === "true" : true,
     reservaEmergencia:
       body.reservaEmergencia !== undefined

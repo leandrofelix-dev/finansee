@@ -374,8 +374,6 @@ function fixedExpensePaidAmountForMonth(expense: FixedExpenseRecord, month: Mont
 }
 
 function fixedExpenseOccursOnDay(expense: FixedExpenseRecord, day: Date) {
-  if (fixedExpenseIsPaidForMonth(expense, getMonthRange(day))) return false;
-
   return fixedExpenseOccurrenceDatesForMonth(expense, getMonthRange(day)).some(
     (date) => startOfDay(date).getTime() === startOfDay(day).getTime()
   );
@@ -1055,10 +1053,11 @@ function buildCalendarDaySummary(
   for (const expense of data.fixedExpenses) {
     if (!fixedExpenseOccursOnDay(expense, day)) continue;
 
+    const paid = fixedExpenseIsPaidForMonth(expense, getMonthRange(day));
     items.push({
       id: `fixed-${expense.id}-${dateKey}`,
       type: "fixed_expense",
-      label: expense.descricao,
+      label: paid ? `${expense.descricao} (pago)` : expense.descricao,
       amount: fixedExpenseAmount(expense),
       category: {
         name: expense.categoria.nome,
