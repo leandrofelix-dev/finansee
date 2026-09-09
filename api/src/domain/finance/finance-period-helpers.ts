@@ -216,10 +216,10 @@ export function fixedExpenseOccursOnDayInPeriod(
   expense: FixedExpenseRecord,
   day: Date,
   period: DateRange,
-  paymentKey: { month: number; year: number }
+  _paymentKey?: { month: number; year: number }
 ) {
-  if (fixedExpenseIsPaidForPeriod(expense, paymentKey)) return false;
-
+  // Paid status must not hide the occurrence: Dashboard saídas still count paid
+  // fixed expenses, so the calendar keeps the same visibility (label paid in UI).
   return fixedExpenseOccurrenceDatesForPeriod(expense, period).some(
     (date) => startOfDay(date).getTime() === startOfDay(day).getTime()
   );

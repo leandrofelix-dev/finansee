@@ -44,15 +44,17 @@ export function buildFixedExpenseData(body: FixedExpensePayload) {
   });
   const { diaRecorrencia, mesRecorrencia } = schedule;
 
-  const dataInicio =
-    body.dataInicio ||
-    (tipoRecorrencia === "ANUAL"
+  // Default start is the recurrence day in the current civil month so the first
+  // occurrence is visible immediately when "Início opcional" is left empty.
+  const dataInicio = body.dataInicio
+    ? new Date(body.dataInicio)
+    : tipoRecorrencia === "ANUAL"
       ? dateFromParts(
           now.getFullYear(),
           mesRecorrencia ?? now.getMonth() + 1,
           diaRecorrencia ?? now.getDate()
-        ).toISOString()
-      : dateFromParts(now.getFullYear(), now.getMonth() + 1, diaRecorrencia ?? now.getDate()).toISOString());
+        )
+      : dateFromParts(now.getFullYear(), now.getMonth() + 1, diaRecorrencia ?? now.getDate());
 
   // diaVencimento is kept in DB for legacy queries/sorting; always synced from diaRecorrencia on write.
   const diaVencimento = dueDayFromRecurrenceDay(tipoRecorrencia, diaRecorrencia);
@@ -69,7 +71,7 @@ export function buildFixedExpenseData(body: FixedExpensePayload) {
     diaRecorrencia,
     mesRecorrencia,
     categoriaId,
-    dataInicio: new Date(dataInicio),
+    dataInicio,
     dataFim: body.dataFim ? new Date(body.dataFim) : null,
     ativo: body.ativo !== undefined ? body.ativo === true || body.ativo === "true" : true,
     reservaEmergencia:
