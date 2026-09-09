@@ -4,9 +4,11 @@ import type { WorkflowStep } from "../../domain/finance/workflow.js";
 import type { InvestmentPositionSummary, PatrimonyTotals } from "../../domain/patrimony/patrimony.js";
 import type { ReserveEvolutionPoint } from "../../domain/patrimony/patrimony-movements.js";
 import {
+  allocatePlannedAporte,
   computeEmergencyReserveTarget,
   DEFAULT_EMERGENCY_RESERVE_MARGIN_PERCENT,
   DEFAULT_EMERGENCY_RESERVE_TARGET_MONTHS,
+  plannedMonthlyAportesTotal,
 } from "../../domain/user/preferences.js";
 
 type FinancialSnapshot = {
@@ -25,6 +27,7 @@ type FinancialSnapshot = {
   remainingInstallment: number;
   debtProjected: number;
   invoiceProjected: number;
+  invoicePeriodTotal?: number;
   outflowToDate: number;
   outflowsToDate: number;
   balanceNow: number;
@@ -35,6 +38,8 @@ type FinancialSnapshot = {
   periodOutflows: number;
   healthyDailySpend: number;
   emergencyReserveAmount?: number;
+  plannedReserveContribution?: number;
+  plannedInvestmentContribution?: number;
   workflowSteps: WorkflowStep[];
   categoryAllocations: CategoryAllocation[];
   monthlyDebts: unknown[];
@@ -103,6 +108,9 @@ export function presentDashboard(
   const { essentialFixed, monthlyBaseline, targetAmount } = computeEmergencyReserveTarget({
     fixedProjected: snapshot.fixedProjected,
     emergencyReserveContribution: snapshot.emergencyReserveAmount ?? 0,
+    installmentProjected: snapshot.installmentProjected,
+    debtProjected: snapshot.debtProjected,
+    invoiceProjected: snapshot.invoicePeriodTotal ?? snapshot.invoiceProjected,
     months: emergencyReserveTargetMonths,
     marginPercent: emergencyReserveMarginPercent,
   });
@@ -110,6 +118,15 @@ export function presentDashboard(
   const progress =
     targetAmount > 0 ? Math.min(1, currentAmount / targetAmount) : currentAmount > 0 ? 1 : 0;
   const remaining = Math.max(0, targetAmount - currentAmount);
+  const allocation = allocatePlannedAporte({
+    monthlyTotal: plannedMonthlyAportesTotal({
+      plannedMonthlyContribution: snapshot.plannedInvestmentContribution,
+      plannedReserveContribution: snapshot.plannedReserveContribution,
+    }),
+    currentReserve: currentAmount,
+    reserveTarget: targetAmount,
+  });
+  const taggedReserve = snapshot.emergencyReserveAmount ?? 0;
 
   return {
     mes: {
@@ -158,9 +175,38 @@ export function presentDashboard(
       metaReservaValor: targetAmount,
       metaReservaProgresso: progress,
       metaReservaFaltante: remaining,
+      aporteMensalReserva: allocation.toReserve,
+      aporteMensalInvestimentos: allocation.toInvestments,
+      mesesAteReservaCompleta: allocation.monthsUntilComplete,
     },
     gastoDiarioSaudavel: snapshot.healthyDailySpend,
-    passosFluxo: snapshot.workflowSteps.map(mapPassoFluxo),
+    passosFluxo: snapshot.workflowSteps.map((step) => {
+      if (step.id !== "reserve" || taggedReserve > 0) {
+        return mapPassoFluxo(step);
+      }
+
+      if (allocation.complete) {
+        return {
+          id: "reserve",
+          rotulo: "Reserva de emergência",
+          concluido: true,
+          dica: "Reserva completa. Aportes vão para investimentos.",
+          valor: 0,
+        };
+      }
+
+      if (allocation.toReserve > 0) {
+        return {
+          id: "reserve",
+          rotulo: "Reserva de emergência",
+          concluido: true,
+          dica: "Aporte mensal planejado até completar a reserva",
+          valor: allocation.toReserve,
+        };
+      }
+
+      return mapPassoFluxo(step);
+    }),
     alocacoesCategorias: snapshot.categoryAllocations.map(mapAlocacaoCategoria),
     dividasMes: snapshot.monthlyDebts,
     faturas: snapshot.invoices,

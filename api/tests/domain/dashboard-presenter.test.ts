@@ -70,11 +70,13 @@ describe("presentDashboard", () => {
     expect(result.totais.totalPatrimonio).toBe(15000);
     expect(result.totais.metaReservaMeses).toBe(3);
     expect(result.totais.metaReservaMargemPercent).toBe(20);
-    expect(result.totais.metaReservaFixosEssenciais).toBe(2000);
-    expect(result.totais.metaReservaBaseMensal).toBe(2400);
-    expect(result.totais.metaReservaValor).toBe(7200);
-    expect(result.totais.metaReservaProgresso).toBeCloseTo(5000 / 7200);
-    expect(result.totais.metaReservaFaltante).toBe(2200);
+    expect(result.totais.metaReservaFixosEssenciais).toBe(4000);
+    expect(result.totais.metaReservaBaseMensal).toBe(4800);
+    expect(result.totais.metaReservaValor).toBe(14400);
+    expect(result.totais.metaReservaProgresso).toBeCloseTo(5000 / 14400);
+    expect(result.totais.metaReservaFaltante).toBe(9400);
+    expect(result.totais.aporteMensalReserva).toBe(0);
+    expect(result.totais.aporteMensalInvestimentos).toBe(0);
     expect(result.alocacoesCategorias[0].nome).toBe("Alimentação");
     expect(result.passosFluxo[0].rotulo).toBe("Receita do período");
     expect(result.fluxoMensal[0]).toEqual({ mes: "2026-06", entrada: 8000, saida: 4000 });
@@ -86,5 +88,72 @@ describe("presentDashboard", () => {
 
     expect(result.movimentacoesRecentes).toHaveLength(1);
     expect(result.movimentacoesRecentes[0].descricao).toBe("Mercado");
+  });
+
+  it("routes the planned monthly amount to the reserve until the target is met", () => {
+    const result = presentDashboard(
+      {
+        ...snapshot,
+        plannedReserveContribution: 400,
+        plannedInvestmentContribution: 1_500,
+        workflowSteps: [
+          {
+            id: "reserve",
+            label: "Reserva de emergência",
+            done: true,
+            hint: "Cadastre o aporte mensal em Reserva & investimentos",
+            amount: 0,
+          },
+        ],
+      },
+      [],
+      {
+        reservaEmergencia: 5000,
+        outrosInvestimentos: 10000,
+        totalPatrimonio: 15000,
+      }
+    );
+
+    expect(result.totais.aporteMensalReserva).toBe(1_900);
+    expect(result.totais.aporteMensalInvestimentos).toBe(0);
+    expect(result.totais.mesesAteReservaCompleta).toBe(5);
+    expect(result.passosFluxo[0]).toMatchObject({
+      id: "reserve",
+      dica: "Aporte mensal planejado até completar a reserva",
+      valor: 1_900,
+    });
+  });
+
+  it("routes the planned monthly amount to investments after the reserve is complete", () => {
+    const result = presentDashboard(
+      {
+        ...snapshot,
+        plannedReserveContribution: 400,
+        plannedInvestmentContribution: 1_500,
+        workflowSteps: [
+          {
+            id: "reserve",
+            label: "Reserva de emergência",
+            done: true,
+            hint: "Cadastre o aporte mensal em Reserva & investimentos",
+            amount: 0,
+          },
+        ],
+      },
+      [],
+      {
+        reservaEmergencia: 14400,
+        outrosInvestimentos: 10000,
+        totalPatrimonio: 24400,
+      }
+    );
+
+    expect(result.totais.aporteMensalReserva).toBe(0);
+    expect(result.totais.aporteMensalInvestimentos).toBe(1_900);
+    expect(result.passosFluxo[0]).toMatchObject({
+      id: "reserve",
+      dica: "Reserva completa. Aportes vão para investimentos.",
+      valor: 0,
+    });
   });
 });

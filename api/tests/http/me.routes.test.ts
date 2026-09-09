@@ -17,6 +17,14 @@ const getUserPreferences = vi.hoisted(() =>
     emergencyReserveTargetMonths: 3,
     emergencyReserveMarginPercent: 20,
     accentColor: null,
+    birthDate: null,
+    retirementAge: 60,
+    plannedMonthlyContribution: 0,
+    plannedReserveContribution: 0,
+    desiredMonthlyIncome: 0,
+    realReturnRatePercent: 4,
+    withdrawalRatePercent: 4,
+    targetCoastAge: null,
   })
 );
 const updateUserPreferences = vi.hoisted(() =>
@@ -26,6 +34,14 @@ const updateUserPreferences = vi.hoisted(() =>
       emergencyReserveTargetMonths: input.emergencyReserveTargetMonths ?? 3,
       emergencyReserveMarginPercent: input.emergencyReserveMarginPercent ?? 20,
       accentColor: input.accentColor === undefined ? null : input.accentColor,
+      birthDate: input.birthDate === undefined ? null : input.birthDate,
+      retirementAge: input.retirementAge ?? 60,
+      plannedMonthlyContribution: input.plannedMonthlyContribution ?? 0,
+      plannedReserveContribution: input.plannedReserveContribution ?? 0,
+      desiredMonthlyIncome: input.desiredMonthlyIncome ?? 0,
+      realReturnRatePercent: input.realReturnRatePercent ?? 4,
+      withdrawalRatePercent: input.withdrawalRatePercent ?? 4,
+      targetCoastAge: input.targetCoastAge ?? null,
     })
   )
 );
@@ -38,6 +54,31 @@ vi.mock("../../src/domain/user/preferences.js", () => ({
   getUserFinancialPeriod,
   getUserPreferences,
   updateUserPreferences,
+}));
+
+const fetchMinimumWage = vi.hoisted(() =>
+  vi.fn().mockResolvedValue({
+    valor: 1621,
+    consultadoEm: "2026-09-01T12:00:00.000Z",
+    vigencia: "01/01/2026",
+    fonte: "Banco Central do Brasil — SGS 1619 (salário mínimo)",
+    fallback: false,
+  })
+);
+
+const fetchSelic = vi.hoisted(() =>
+  vi.fn().mockResolvedValue({
+    valor: 14.75,
+    consultadoEm: "2026-09-01T12:00:00.000Z",
+    vigencia: "01/09/2026",
+    fonte: "Banco Central do Brasil — SGS 432 (meta Selic)",
+    fallback: false,
+  })
+);
+
+vi.mock("../../src/domain/retirement/index.js", () => ({
+  fetchMinimumWage,
+  fetchSelic,
 }));
 
 import { meRouter } from "../../src/http/routes/v1/me.routes.js";
@@ -95,6 +136,8 @@ describe("me routes", () => {
     expect(response.body.data.emergencyReserveMarginPercent).toBe(20);
     expect(response.body.data.accentColor).toBeNull();
     expect(response.body.data.periodLabel).toBe("Jun/2026");
+    expect(response.body.data.salarioMinimo.valor).toBe(1621);
+    expect(response.body.data.selic.valor).toBe(14.75);
   });
 
   it("PUT /me/preferences updates start day", async () => {
@@ -108,6 +151,14 @@ describe("me routes", () => {
       emergencyReserveTargetMonths: undefined,
       emergencyReserveMarginPercent: undefined,
       accentColor: undefined,
+      birthDate: undefined,
+      retirementAge: undefined,
+      plannedMonthlyContribution: undefined,
+      plannedReserveContribution: undefined,
+      desiredMonthlyIncome: undefined,
+      realReturnRatePercent: undefined,
+      withdrawalRatePercent: undefined,
+      targetCoastAge: undefined,
     });
     expect(response.body.data.financialPeriodStartDay).toBe(10);
   });
@@ -123,6 +174,14 @@ describe("me routes", () => {
       emergencyReserveTargetMonths: 6,
       emergencyReserveMarginPercent: undefined,
       accentColor: undefined,
+      birthDate: undefined,
+      retirementAge: undefined,
+      plannedMonthlyContribution: undefined,
+      plannedReserveContribution: undefined,
+      desiredMonthlyIncome: undefined,
+      realReturnRatePercent: undefined,
+      withdrawalRatePercent: undefined,
+      targetCoastAge: undefined,
     });
     expect(response.body.data.emergencyReserveTargetMonths).toBe(6);
   });
@@ -138,6 +197,14 @@ describe("me routes", () => {
       emergencyReserveTargetMonths: undefined,
       emergencyReserveMarginPercent: 25,
       accentColor: undefined,
+      birthDate: undefined,
+      retirementAge: undefined,
+      plannedMonthlyContribution: undefined,
+      plannedReserveContribution: undefined,
+      desiredMonthlyIncome: undefined,
+      realReturnRatePercent: undefined,
+      withdrawalRatePercent: undefined,
+      targetCoastAge: undefined,
     });
     expect(response.body.data.emergencyReserveMarginPercent).toBe(25);
   });
@@ -153,6 +220,14 @@ describe("me routes", () => {
       emergencyReserveTargetMonths: undefined,
       emergencyReserveMarginPercent: undefined,
       accentColor: "#1E9BFF",
+      birthDate: undefined,
+      retirementAge: undefined,
+      plannedMonthlyContribution: undefined,
+      plannedReserveContribution: undefined,
+      desiredMonthlyIncome: undefined,
+      realReturnRatePercent: undefined,
+      withdrawalRatePercent: undefined,
+      targetCoastAge: undefined,
     });
     expect(response.body.data.accentColor).toBe("#1E9BFF");
   });

@@ -10,6 +10,7 @@ import { FormScreen } from "@/components/moleculas/FormScreen";
 import { PatrimonyForm } from "@/components/moleculas/forms/PatrimonyForm";
 import { PatrimonyMovementForm } from "@/components/moleculas/forms/PatrimonyMovementForm";
 import { PageHeader } from "@/components/moleculas/PageHeader";
+import { MonthlyPatrimonyAporteCard } from "@/components/moleculas/MonthlyPatrimonyAporteCard";
 import { PatrimonyMovementTypeCell } from "@/components/moleculas/PatrimonyMovementTypeBadge";
 import { PatrimonyPageSkeleton } from "@/components/moleculas/PageSkeletons";
 import {
@@ -416,8 +417,8 @@ export function PatrimonyManager() {
       <PageHeader
         description={
           activeView === "reserve"
-            ? "Registre aportes e retiradas da reserva e acompanhe a evolução ao longo do tempo."
-            : "Cadastre e acompanhe posições de investimento fora da reserva de emergência."
+            ? "Quanto já está guardado, quanto sai da conta todo mês e o histórico de movimentos."
+            : "Quanto já está aplicado, quanto sai da conta todo mês e as posições cadastradas."
         }
         eyebrow="Patrimônio"
         title="Reserva & investimentos"
@@ -431,39 +432,42 @@ export function PatrimonyManager() {
 
       <PatrimonyOverviewHeader
         actions={
-          canManage ? (
-            activeView === "reserve" ? (
-              <>
-                <Button
-                  className={dashboardStyles.balanceActionPrimary}
-                  onClick={() => openMovementCreate({ tipo: "APORTE" })}
-                  type="button"
-                >
-                  <ArrowUpRight size={16} />
-                  Registrar aporte
-                </Button>
-                <Button
-                  className={dashboardStyles.balanceActionSecondary}
-                  onClick={() => openMovementCreate({ tipo: "RETIRADA" })}
-                  type="button"
-                >
-                  <ArrowDownLeft size={16} />
-                  Registrar retirada
-                </Button>
-              </>
-            ) : (
-              <Button className={dashboardStyles.balanceActionPrimary} onClick={openInvestmentCreate} type="button">
-                <Plus size={16} />
-                Cadastrar investimento
-              </Button>
-            )
-          ) : undefined
+          canManage
+            ? (slide) =>
+                slide === "reserve" ? (
+                  <>
+                    <Button
+                      className={dashboardStyles.balanceActionPrimary}
+                      onClick={() => openMovementCreate({ tipo: "APORTE" })}
+                      type="button"
+                    >
+                      <ArrowUpRight size={16} />
+                      Registrar aporte
+                    </Button>
+                    <Button
+                      className={dashboardStyles.balanceActionSecondary}
+                      onClick={() => openMovementCreate({ tipo: "RETIRADA" })}
+                      type="button"
+                    >
+                      <ArrowDownLeft size={16} />
+                      Registrar retirada
+                    </Button>
+                  </>
+                ) : (
+                  <Button className={dashboardStyles.balanceActionPrimary} onClick={openInvestmentCreate} type="button">
+                    <Plus size={16} />
+                    Cadastrar investimento
+                  </Button>
+                )
+            : undefined
         }
         investmentsAmount={investmentsTotal}
         onViewChange={switchView}
         reserveAmount={reserveBalance}
         view={activeView}
       />
+
+      <MonthlyPatrimonyAporteCard />
 
       {activeView === "reserve" ? (
       <section className="grid gap-4">

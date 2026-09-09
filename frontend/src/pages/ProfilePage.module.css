@@ -126,121 +126,6 @@
   box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--finansee-border) 90%, var(--finansee-text) 10%);
 }
 
-.profileSection {
-  display: grid;
-  gap: 18px;
-  min-width: 0;
-}
-
-.profileSectionDivided {
-  padding-top: 28px;
-  border-top: 1px solid color-mix(in srgb, var(--finansee-border) 88%, transparent);
-}
-
-.profileSectionHeader {
-  display: flex;
-  align-items: flex-start;
-  gap: 12px;
-  min-width: 0;
-}
-
-.profileSectionIcon {
-  display: grid;
-  place-items: center;
-  width: 40px;
-  height: 40px;
-  flex-shrink: 0;
-  border-radius: 9999px;
-  background: var(--finansee-surface-elevated);
-  color: var(--finansee-primary);
-  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--finansee-border) 85%, transparent);
-}
-
-.profileSectionHeading {
-  display: grid;
-  gap: 3px;
-  min-width: 0;
-  padding-top: 1px;
-}
-
-.profileSectionEyebrow {
-  margin: 0;
-  font-size: 0.68rem;
-  font-weight: 700;
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
-  color: var(--finansee-muted);
-}
-
-.profileSectionTitle {
-  margin: 0;
-  font-size: 1.15rem;
-  font-weight: 800;
-  letter-spacing: -0.03em;
-  line-height: 1.2;
-  color: var(--finansee-text);
-}
-
-.profileSectionDescription {
-  margin: 2px 0 0;
-  max-width: 36rem;
-  font-size: 0.84rem;
-  line-height: 1.45;
-  color: var(--finansee-muted);
-}
-
-.metricsGrid {
-  display: grid;
-  gap: 12px;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  align-items: stretch;
-}
-
-@media (min-width: 1024px) {
-  .metricsGrid {
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-  }
-}
-
-.metricCard {
-  height: 100%;
-  gap: 0;
-  padding-block: 0;
-  border: 1px solid var(--finansee-border) !important;
-  border-radius: var(--finansee-radius-lg);
-}
-
-.metricCardContent {
-  display: grid;
-  align-content: start;
-  gap: 6px;
-  min-height: 88px;
-  height: 100%;
-  padding: 16px;
-}
-
-.metricLabel {
-  font-size: 0.875rem;
-  font-weight: 500;
-  line-height: 1.25;
-  color: var(--finansee-muted);
-}
-
-.metricValue {
-  font-size: 1.25rem;
-  font-weight: 700;
-  letter-spacing: -0.025em;
-  line-height: 1.25;
-  font-variant-numeric: tabular-nums;
-  word-break: break-word;
-}
-
-.metricValue:global(.amount-positive),
-.metricValue:global(.amount-negative),
-.metricValue:global(.amount-neutral) {
-  font-weight: 700;
-}
-
 .settingsGrid {
   display: grid;
   gap: 16px;
@@ -317,6 +202,72 @@
   margin: 4px 0 0;
   font-size: 0.8rem;
   line-height: 1.4;
+  color: var(--finansee-muted);
+}
+
+.yieldBlock {
+  grid-column: 1 / -1;
+  display: grid;
+  gap: 10px;
+}
+
+.selicApply {
+  justify-self: start;
+  border: 0;
+  background: transparent;
+  padding: 0;
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: var(--finansee-primary);
+  cursor: pointer;
+}
+
+.selicApply:hover {
+  text-decoration: underline;
+}
+
+.yieldPreview {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+
+@media (max-width: 720px) {
+  .yieldPreview {
+    grid-template-columns: 1fr;
+  }
+}
+
+.yieldPreviewStat {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+  border: 1px solid var(--finansee-border);
+  border-radius: var(--finansee-radius-md);
+  background: var(--finansee-surface-elevated);
+  padding: 12px 14px;
+}
+
+.yieldPreviewLabel {
+  font-size: 0.72rem;
+  font-weight: 600;
+  color: var(--finansee-muted);
+}
+
+.yieldPreviewValue {
+  display: flex;
+  align-items: baseline;
+  gap: 4px;
+  font-size: 1.05rem;
+  font-weight: 800;
+  letter-spacing: -0.03em;
+  color: var(--finansee-text);
+  font-variant-numeric: tabular-nums;
+}
+
+.yieldPreviewValue span {
+  font-size: 0.78rem;
+  font-weight: 600;
   color: var(--finansee-muted);
 }
 
@@ -400,14 +351,23 @@
 
 .reserveValueGrid {
   display: grid;
-  grid-template-columns: minmax(0, 1.35fr) minmax(0, 0.85fr);
+  grid-template-columns: 1fr 1fr;
   gap: 10px;
+  align-items: stretch;
+}
+
+@media (max-width: 767px) {
+  .reserveValueGrid {
+    grid-template-columns: 1fr;
+  }
 }
 
 .reserveValueCard {
   display: grid;
+  grid-template-rows: 28px auto;
   gap: 8px;
   min-width: 0;
+  overflow: hidden;
   align-content: start;
   border: 1px solid var(--finansee-border);
   border-radius: var(--finansee-radius-md);
@@ -417,19 +377,23 @@
 
 .reserveValueTop {
   display: flex;
-  align-items: flex-start;
+  flex-wrap: nowrap;
+  align-items: center;
   justify-content: space-between;
-  gap: 8px;
+  gap: 6px;
+  min-width: 0;
 }
 
 .reserveValueLabel {
   display: inline-flex;
   align-items: center;
+  min-width: 0;
   gap: 6px;
   font-size: 0.72rem;
   font-weight: 600;
-  line-height: 1.3;
+  line-height: 1.2;
   color: var(--finansee-muted);
+  white-space: nowrap;
 }
 
 .reserveValueLabel svg {
@@ -439,12 +403,15 @@
 
 .compactStepper {
   display: inline-flex;
+  flex-shrink: 0;
   gap: 4px;
 }
 
 .compactStepperButton {
   width: 28px;
   height: 28px;
+  min-width: 28px;
+  min-height: 28px;
   border-radius: 9999px;
 }
 
@@ -453,10 +420,11 @@
   align-items: baseline;
   gap: 4px;
   min-width: 0;
+  min-height: 2.15rem;
 }
 
 .reserveValueNumber {
-  font-size: clamp(1.75rem, 3.2vw, 2.15rem);
+  font-size: 1.75rem;
   font-weight: 800;
   letter-spacing: -0.04em;
   line-height: 1;

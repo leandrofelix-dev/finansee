@@ -20,6 +20,7 @@ const PERIOD_OUTFLOW_SECTION_TITLE_SHORT: Record<PeriodOutflowKind, string> = {
   divida: "Dívidas",
   fatura: "Faturas",
   avulso: "Avulsos",
+  aporte: "Aportes",
 };
 
 export const EXPENSE_KIND_FILTER_OPTIONS: Array<{ id: ExpenseKindFilter; label: string }> = [

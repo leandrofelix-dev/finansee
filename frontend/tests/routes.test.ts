@@ -47,5 +47,6 @@ describe("navigation", () => {
     expect(dockMoreLinks.some((link) => link.href === timelineLink.href)).toBe(false);
     expect(dockMoreLinks.some((link) => link.href === "/transactions")).toBe(true);
     expect(dockMoreLinks.some((link) => link.href === "/debts")).toBe(false);
+    expect(dockMoreLinks.some((link) => link.href === "/retirement")).toBe(true);
   });
 });
