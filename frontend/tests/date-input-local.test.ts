@@ -36,4 +36,10 @@ describe("local date input helpers", () => {
     expect(toDateInputValueFromIso("2026-06-20T00:00:00.000Z")).toBe("2026-06-20");
     expect(toDateInputValue(new Date(2026, 5, 20))).toBe("2026-06-20");
   });
+
+  it("keeps 09/09/2026 as the same civil day for America/Sao_Paulo display", () => {
+    expect(toDateInputValueFromIso("2026-09-09")).toBe("2026-09-09");
+    expect(toDateInputValueFromIso("2026-09-09T00:00:00.000Z")).toBe("2026-09-09");
+    expect(parseLocalDate("2026-09-09")?.getDate()).toBe(9);
+  });
 });

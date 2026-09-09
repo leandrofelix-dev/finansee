@@ -1,4 +1,5 @@
 import type { TipoRecorrencia } from "@prisma/client";
+import { parseLocalDateInput } from "../dates.js";
 import { toMoneyDecimal } from "../money.js";
 import {
   normalizeRecurrenceType,
@@ -122,18 +123,20 @@ export function buildIncomeData(body: IncomePayload) {
 
   if (!recorrente) {
     if (!body.data) throw new Error("Missing required fields");
-    data = new Date(body.data);
+    data = parseLocalDateInput(body.data);
   } else if (normalizedType === "SEMANAL") {
-    data = body.data ? new Date(body.data) : dateFromParts(now.getFullYear(), now.getMonth() + 1, 1);
+    data = body.data
+      ? parseLocalDateInput(body.data)
+      : dateFromParts(now.getFullYear(), now.getMonth() + 1, 1);
   } else if (normalizedType === "QUINZENAL" || normalizedType === "MENSAL") {
     if (body.data) {
-      const startDate = new Date(body.data);
+      const startDate = parseLocalDateInput(body.data);
       data = dateFromParts(startDate.getFullYear(), startDate.getMonth() + 1, diaRecorrencia as number);
     } else {
       data = dateFromParts(now.getFullYear(), now.getMonth() + 1, diaRecorrencia as number);
     }
   } else if (normalizedType === "ANUAL") {
-    const year = body.data ? new Date(body.data).getFullYear() : now.getFullYear();
+    const year = body.data ? parseLocalDateInput(body.data).getFullYear() : now.getFullYear();
     data = dateFromParts(year, mesRecorrencia as number, diaRecorrencia as number);
   } else {
     throw new Error("Invalid recurrence type");
@@ -147,7 +150,7 @@ export function buildIncomeData(body: IncomePayload) {
     if (hasCountLimit) {
       dataFim = addOccurrences(data, normalizedType, quantidadeRecorrencias as number);
     } else if (hasDateLimit) {
-      dataFim = new Date(body.dataFim as string);
+      dataFim = parseLocalDateInput(body.dataFim as string);
     }
 
     if (dataFim && dataFim < data) {

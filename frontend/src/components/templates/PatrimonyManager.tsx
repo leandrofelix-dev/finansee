@@ -39,6 +39,7 @@ import {
 } from "@/lib/hateoas-helpers";
 import { patrimonyTypeLabel } from "@/lib/patrimony-labels";
 import type { PatrimonyView } from "@/lib/patrimony-views";
+import { formatDate } from "@/lib/format";
 import { usePagination } from "@/hooks/usePagination";
 import type {
   MovimentoPatrimonial,
@@ -142,7 +143,7 @@ function bootstrapPatrimonyLinks(
 }
 
 function formatMovementDate(value: string) {
-  return new Intl.DateTimeFormat("pt-BR").format(new Date(value));
+  return formatDate(value);
 }
 
 export function PatrimonyManager() {
