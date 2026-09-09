@@ -1,4 +1,5 @@
 import type { TipoRecorrencia } from "@prisma/client";
+import { parseLocalDateInput } from "../dates.js";
 import {
   dueDayFromRecurrenceDay,
   normalizeRecurrenceType,
@@ -44,15 +45,15 @@ export function buildFixedExpenseData(body: FixedExpensePayload) {
   });
   const { diaRecorrencia, mesRecorrencia } = schedule;
 
-  const dataInicio =
-    body.dataInicio ||
-    (tipoRecorrencia === "ANUAL"
+  const dataInicio = body.dataInicio
+    ? parseLocalDateInput(String(body.dataInicio))
+    : tipoRecorrencia === "ANUAL"
       ? dateFromParts(
           now.getFullYear(),
           mesRecorrencia ?? now.getMonth() + 1,
           diaRecorrencia ?? now.getDate()
-        ).toISOString()
-      : dateFromParts(now.getFullYear(), now.getMonth() + 1, diaRecorrencia ?? now.getDate()).toISOString());
+        )
+      : dateFromParts(now.getFullYear(), now.getMonth() + 1, diaRecorrencia ?? now.getDate());
 
   // diaVencimento is kept in DB for legacy queries/sorting; always synced from diaRecorrencia on write.
   const diaVencimento = dueDayFromRecurrenceDay(tipoRecorrencia, diaRecorrencia);
@@ -69,8 +70,8 @@ export function buildFixedExpenseData(body: FixedExpensePayload) {
     diaRecorrencia,
     mesRecorrencia,
     categoriaId,
-    dataInicio: new Date(dataInicio),
-    dataFim: body.dataFim ? new Date(body.dataFim) : null,
+    dataInicio,
+    dataFim: body.dataFim ? parseLocalDateInput(String(body.dataFim)) : null,
     ativo: body.ativo !== undefined ? body.ativo === true || body.ativo === "true" : true,
     reservaEmergencia:
       body.reservaEmergencia !== undefined
