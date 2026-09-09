@@ -84,10 +84,6 @@ function hrefForOutflowKind(kind: PeriodOutflowKind, invoice?: Fatura) {
     });
   }
 
-  if (kind === "aporte") {
-    return "/patrimony";
-  }
-
   const tabs = {
     fixo: "fixed",
     parcela: "installments",
