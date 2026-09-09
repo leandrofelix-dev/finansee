@@ -27,6 +27,7 @@ import {
   type Entrada,
   type Fatura,
   type Movimentacao,
+  type MovimentoPatrimonial,
 } from "@/types/domain";
 
 export function useDashboardData(
@@ -127,7 +128,15 @@ export function useDashboardData(
   const loadCollections = useCallback(async () => {
     if (!meLinks) return;
 
-    const [cards, categories, incomes, fixedExpenses, installments, transactions, debts, invoices] =
+    const patrimonyLink = meLinks[COLLECTION_REL.patrimony];
+    const movementsLink = patrimonyLink
+      ? ({
+          ...patrimonyLink,
+          href: `${patrimonyLink.href.replace(/\/$/, "")}/movements`,
+        } as Link)
+      : null;
+
+    const [cards, categories, incomes, fixedExpenses, installments, transactions, debts, invoices, reserveMovements] =
       await Promise.all([
         fetchCollection<Cartao>(meLinks[COLLECTION_REL.cards]),
         fetchCollection<Categoria>(meLinks[COLLECTION_REL.categories]),
@@ -139,6 +148,12 @@ export function useDashboardData(
         ),
         fetchCollection<Divida>(meLinks[COLLECTION_REL.debts]),
         fetchCollection<Fatura>(meLinks[COLLECTION_REL.invoices]),
+        movementsLink
+          ? fetchCollection<MovimentoPatrimonial>(movementsLink).catch(() => ({
+              data: [] as MovimentoPatrimonial[],
+              links: {},
+            }))
+          : Promise.resolve({ data: [] as MovimentoPatrimonial[], links: {} }),
       ]);
 
     setData((current) => ({
@@ -151,6 +166,7 @@ export function useDashboardData(
       transactions: transactions.data,
       debts: debts.data,
       invoices: invoices.data,
+      reserveMovements: reserveMovements.data,
     }));
     setCollectionLinks({
       cards: cards.links,
@@ -161,7 +177,7 @@ export function useDashboardData(
       transactions: transactions.links,
       debts: debts.links,
       invoices: invoices.links,
-      patrimony: {},
+      patrimony: movementsLink ? reserveMovements.links : {},
     });
   }, [meLinks]);
 

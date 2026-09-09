@@ -6,7 +6,7 @@ import { formatMonthYear } from "@/lib/format";
 import { getMonthRange, type DateRange } from "@/lib/income-receipts";
 import { hrefForInvoice, hrefForTab } from "@/lib/navigation";
 import { moneyAmount } from "@/lib/money";
-import type { CompraParcelada, DespesaFixa, Divida, Fatura, Movimentacao } from "@/types/domain";
+import type { CompraParcelada, DespesaFixa, Divida, Fatura, Movimentacao, MovimentoPatrimonial } from "@/types/domain";
 
 export type PeriodOutflowKind = "fixo" | "parcela" | "divida" | "fatura" | "avulso" | "aporte";
 
@@ -48,7 +48,7 @@ export const PERIOD_OUTFLOW_SECTION_TITLE: Record<PeriodOutflowKind, string> = {
   divida: "Dívidas",
   fatura: "Faturas",
   avulso: "Avulsos",
-  aporte: "Aportes mensais",
+  aporte: "Aportes / investimentos",
 };
 
 export type PeriodOutflowSection = {
@@ -343,6 +343,7 @@ export function buildPeriodOutflowReceipts(
     debts: Divida[];
     invoices: Fatura[];
     transactions: Movimentacao[];
+    reserveMovements?: MovimentoPatrimonial[];
     period: DateRange;
     periodo?: { inicio: string } | null;
     plannedReserveContribution?: number;
@@ -350,8 +351,30 @@ export function buildPeriodOutflowReceipts(
   }
 ): PeriodOutflowReceipt[] {
   const receipts: PeriodOutflowReceipt[] = [];
+  const reserveMovements = input.reserveMovements ?? [];
+  const aporteMovements = reserveMovements.filter(
+    (movement) =>
+      movement.tipo === "APORTE" &&
+      (movement.escopo === "RESERVA_EMERGENCIA" || movement.escopo === "OUTRO_INVESTIMENTO")
+  );
+  const aporteAmount = aporteMovements.reduce((sum, movement) => {
+    const date = parseLocalDate(movement.data);
+    if (!date || !isInRange(date, input.period)) {
+      return sum;
+    }
+    return sum + moneyAmount(movement.valor);
+  }, 0);
+  const reserveExpenses = input.fixedExpenses.filter((expense) => expense.reservaEmergencia);
+  const skipPaidReservePlan =
+    aporteAmount > 0 &&
+    reserveExpenses.length > 0 &&
+    reserveExpenses.every((expense) => fixedExpenseIsPaidForPeriod(expense, input.periodo));
 
   for (const expense of input.fixedExpenses) {
+    if (skipPaidReservePlan && expense.reservaEmergencia) {
+      continue;
+    }
+
     const amount = fixedExpenseAmount(expense);
     const paid = fixedExpenseIsPaidForPeriod(expense, input.periodo);
     const isReservePlan = Boolean(expense.reservaEmergencia);
@@ -444,8 +467,41 @@ export function buildPeriodOutflowReceipts(
     });
   }
 
+  let actualReserveAporte = 0;
+  let actualInvestmentAporte = 0;
+
+  for (const movement of aporteMovements) {
+    const date = parseLocalDate(movement.data);
+    if (!date || !isInRange(date, input.period)) {
+      continue;
+    }
+
+    const amount = moneyAmount(movement.valor);
+    if (movement.escopo === "OUTRO_INVESTIMENTO") {
+      actualInvestmentAporte += amount;
+    } else {
+      actualReserveAporte += amount;
+    }
+
+    receipts.push({
+      description: movement.descricao,
+      date,
+      amount,
+      kind: "aporte",
+      detailLabel:
+        movement.escopo === "OUTRO_INVESTIMENTO" ? "Investimento" : "Reserva de emergência",
+      paid: true,
+      resourceId: movement.id,
+      href: hrefForOutflowKind("aporte"),
+      categoriaId: null,
+      categoriaNome:
+        movement.escopo === "OUTRO_INVESTIMENTO" ? "Investimentos" : "Aportes / Reserva",
+      categoriaCor: "#0f766e",
+    });
+  }
+
   const aporteDate = startOfDay(input.period.start);
-  const plannedReserve = Math.max(0, input.plannedReserveContribution ?? 0);
+  const plannedReserve = Math.max(0, (input.plannedReserveContribution ?? 0) - actualReserveAporte);
   if (plannedReserve > 0) {
     receipts.push({
       description: "Aporte da reserva de emergência",
@@ -458,7 +514,10 @@ export function buildPeriodOutflowReceipts(
     });
   }
 
-  const plannedInvestments = Math.max(0, input.plannedInvestmentContribution ?? 0);
+  const plannedInvestments = Math.max(
+    0,
+    (input.plannedInvestmentContribution ?? 0) - actualInvestmentAporte
+  );
   if (plannedInvestments > 0) {
     receipts.push({
       description: "Aporte de investimentos",

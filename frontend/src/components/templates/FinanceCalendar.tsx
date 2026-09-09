@@ -9,6 +9,7 @@ import {
   ChevronRight,
   CreditCard,
   ListFilter,
+  PiggyBank,
   Receipt,
   ShoppingBag,
   WalletCards,
@@ -72,7 +73,8 @@ type CalendarFilterId =
   | "fixed_expense"
   | "invoice"
   | "installment"
-  | "misc_expense";
+  | "misc_expense"
+  | "reserve_aporte";
 
 const CALENDAR_FILTERS: Array<{
   id: CalendarFilterId;
@@ -84,6 +86,7 @@ const CALENDAR_FILTERS: Array<{
   { id: "invoice", label: "Faturas", icon: CreditCard },
   { id: "installment", label: "Parcelamentos", icon: ShoppingBag },
   { id: "misc_expense", label: "Gastos avulsos", icon: Receipt },
+  { id: "reserve_aporte", label: "Aportes", icon: PiggyBank },
 ];
 
 function isExpenseType(type: CalendarDayItem["type"]) {
@@ -98,6 +101,7 @@ function matchesCalendarFilter(item: CalendarDayItem, activeFilters: Set<Calenda
   if (item.type === "invoice") return activeFilters.has("invoice");
   if (item.type === "installment") return activeFilters.has("installment");
   if (item.type === "misc_expense") return activeFilters.has("misc_expense");
+  if (item.type === "reserve_aporte") return activeFilters.has("reserve_aporte");
 
   return false;
 }
@@ -213,6 +217,7 @@ const ITEM_TYPE_ICONS: Record<
   invoice: CreditCard,
   installment: ShoppingBag,
   misc_expense: Receipt,
+  reserve_aporte: PiggyBank,
 };
 
 function itemTypeLabel(type: CalendarDayItem["type"]) {
@@ -221,6 +226,7 @@ function itemTypeLabel(type: CalendarDayItem["type"]) {
   if (type === "installment") return "Parcelamento";
   if (type === "misc_expense") return "Gasto avulso";
   if (type === "invoice") return "Fatura";
+  if (type === "reserve_aporte") return "Aporte";
   return "Gasto";
 }
 
