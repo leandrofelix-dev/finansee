@@ -2,7 +2,7 @@ import { prisma } from "../../infrastructure/prisma/client.js";
 import { chargeDateForInstallmentNumber } from "../card/billing-cycle.js";
 import { invoiceEffectiveAmount } from "../invoice/index.js";
 import { moneyAmount } from "../money.js";
-import { getUserFinancialPeriod, getUserPreferences, plannedMonthlyAportesTotal } from "../user/preferences.js";
+import { getUserFinancialPeriod, getUserPreferences } from "../user/preferences.js";
 import {
   fixedExpenseAmountForPeriod,
   fixedExpenseIsPaidForPeriod,
@@ -592,9 +592,7 @@ export async function getFinancialSnapshot(userId: string, referenceDate = new D
   );
   const plannedReserveContribution = Math.max(0, preferences.plannedReserveContribution);
   const plannedInvestmentContribution = Math.max(0, preferences.plannedMonthlyContribution);
-  const plannedAportes = plannedMonthlyAportesTotal(preferences);
-  // Prefer actual one-off aportes already recorded; keep only the unpaid planned remainder.
-  const plannedAportesRemaining = Math.max(0, plannedAportes - reserveAporteAmount);
+  // Only actual one-off aportes reduce sobra; planned prefs are goals, not period cash outflows.
   const periodOutflows =
     fixedProjected -
     skippedPaidReservePlan +
@@ -602,8 +600,7 @@ export async function getFinancialSnapshot(userId: string, referenceDate = new D
     debtProjected +
     invoicePeriodTotal +
     miscOutflowInPeriod +
-    reserveAporteAmount +
-    plannedAportesRemaining;
+    reserveAporteAmount;
   const daysRemaining = Math.max(1, Math.ceil((period.end.getTime() - today.getTime()) / MS_PER_DAY));
   const periodDays = countDaysInPeriod(period);
   const { availableForMisc, miscDailyAllowance } = computeMiscAllowance({

@@ -346,8 +346,6 @@ export function buildPeriodOutflowReceipts(
     reserveMovements?: MovimentoPatrimonial[];
     period: DateRange;
     periodo?: { inicio: string } | null;
-    plannedReserveContribution?: number;
-    plannedInvestmentContribution?: number;
   }
 ): PeriodOutflowReceipt[] {
   const receipts: PeriodOutflowReceipt[] = [];
@@ -467,26 +465,16 @@ export function buildPeriodOutflowReceipts(
     });
   }
 
-  let actualReserveAporte = 0;
-  let actualInvestmentAporte = 0;
-
   for (const movement of aporteMovements) {
     const date = parseLocalDate(movement.data);
     if (!date || !isInRange(date, input.period)) {
       continue;
     }
 
-    const amount = moneyAmount(movement.valor);
-    if (movement.escopo === "OUTRO_INVESTIMENTO") {
-      actualInvestmentAporte += amount;
-    } else {
-      actualReserveAporte += amount;
-    }
-
     receipts.push({
       description: movement.descricao,
       date,
-      amount,
+      amount: moneyAmount(movement.valor),
       kind: "aporte",
       detailLabel:
         movement.escopo === "OUTRO_INVESTIMENTO" ? "Investimento" : "Reserva de emergência",
@@ -497,36 +485,6 @@ export function buildPeriodOutflowReceipts(
       categoriaNome:
         movement.escopo === "OUTRO_INVESTIMENTO" ? "Investimentos" : "Aportes / Reserva",
       categoriaCor: "#0f766e",
-    });
-  }
-
-  const aporteDate = startOfDay(input.period.start);
-  const plannedReserve = Math.max(0, (input.plannedReserveContribution ?? 0) - actualReserveAporte);
-  if (plannedReserve > 0) {
-    receipts.push({
-      description: "Aporte da reserva de emergência",
-      date: aporteDate,
-      amount: plannedReserve,
-      kind: "aporte",
-      paid: false,
-      resourceId: "aporte-reserva",
-      href: "/patrimony?view=reserve",
-    });
-  }
-
-  const plannedInvestments = Math.max(
-    0,
-    (input.plannedInvestmentContribution ?? 0) - actualInvestmentAporte
-  );
-  if (plannedInvestments > 0) {
-    receipts.push({
-      description: "Aporte de investimentos",
-      date: aporteDate,
-      amount: plannedInvestments,
-      kind: "aporte",
-      paid: false,
-      resourceId: "aporte-investimentos",
-      href: "/patrimony?view=investments",
     });
   }
 

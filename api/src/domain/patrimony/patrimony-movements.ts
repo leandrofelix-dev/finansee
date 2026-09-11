@@ -18,7 +18,6 @@ export type ReserveEvolutionPoint = {
   variacao?: number;
 };
 
-const monthFormatter = new Intl.DateTimeFormat("pt-BR", { month: "short", year: "2-digit" });
 const dayFormatter = new Intl.DateTimeFormat("pt-BR", { day: "2-digit", month: "short" });
 
 export function movementDelta(tipo: TipoMovimentoPatrimonio, valor: number) {
@@ -58,13 +57,19 @@ export async function listPatrimonyMovements(
 export async function getPatrimonyBalance(
   userId: string,
   escopo: TipoPatrimonio,
-  excludeMovementId?: string
+  excludeMovementId?: string,
+  asOf?: Date
 ) {
+  const asOfEnd = asOf
+    ? new Date(asOf.getFullYear(), asOf.getMonth(), asOf.getDate(), 23, 59, 59, 999)
+    : undefined;
+
   const movements = await prisma.movimentoPatrimonial.findMany({
     where: {
       usuarioId: userId,
       escopo,
       ...(excludeMovementId ? { id: { not: excludeMovementId } } : {}),
+      ...(asOfEnd ? { data: { lte: asOfEnd } } : {}),
     },
     orderBy: [{ data: "asc" }, { criadoEm: "asc" }],
   });
@@ -146,11 +151,9 @@ export async function deletePatrimonyMovement(userId: string, movementId: string
   });
 }
 
-export async function getReserveEvolution(userId: string, months = 12) {
-  const now = new Date();
-  const periodStart = startOfDay(new Date(now.getFullYear(), now.getMonth() - months, 1));
-  const today = startOfDay(now);
-  const lastMonthEnd = endOfMonth(now);
+export async function getReserveEvolution(userId: string, _months = 12) {
+  const today = startOfDay(new Date());
+  const lastMonthEnd = endOfMonth(new Date());
 
   const movements = await prisma.movimentoPatrimonial.findMany({
     where: {
@@ -163,26 +166,8 @@ export async function getReserveEvolution(userId: string, months = 12) {
 
   let running = 0;
   const points: ReserveEvolutionPoint[] = [];
-  const movementsInPeriod: typeof movements = [];
 
   for (const movement of movements) {
-    const movementDate = startOfDay(movement.data);
-    if (movementDate < periodStart) {
-      running += movementDelta(movement.tipo, moneyAmount(movement.valor));
-      continue;
-    }
-
-    movementsInPeriod.push(movement);
-  }
-
-  points.push({
-    data: periodStart.toISOString(),
-    mes: monthFormatter.format(periodStart),
-    saldo: running,
-    label: "Início do período",
-  });
-
-  for (const movement of movementsInPeriod) {
     const delta = movementDelta(movement.tipo, moneyAmount(movement.valor));
     running += delta;
     const movementDate = startOfDay(movement.data);
@@ -200,16 +185,19 @@ export async function getReserveEvolution(userId: string, months = 12) {
   const lastPoint = points.at(-1);
 
   if (
+    points.length === 0 ||
     !lastPoint ||
     startOfDay(new Date(lastPoint.data)).getTime() !== today.getTime() ||
     lastPoint.saldo !== saldoAtual
   ) {
-    points.push({
-      data: today.toISOString(),
-      mes: dayFormatter.format(today),
-      saldo: saldoAtual,
-      label: "Hoje",
-    });
+    if (points.length > 0 || saldoAtual !== 0) {
+      points.push({
+        data: today.toISOString(),
+        mes: dayFormatter.format(today),
+        saldo: saldoAtual,
+        label: "Hoje",
+      });
+    }
   }
 
   return {

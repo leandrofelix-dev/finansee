@@ -89,6 +89,16 @@ function mapEvolucaoReserva(point: ReserveEvolutionPoint) {
   };
 }
 
+type ReserveTargetBasis = Pick<
+  FinancialSnapshot,
+  | "fixedProjected"
+  | "emergencyReserveAmount"
+  | "installmentProjected"
+  | "debtProjected"
+  | "invoicePeriodTotal"
+  | "invoiceProjected"
+>;
+
 export function presentDashboard(
   snapshot: FinancialSnapshot,
   monthlyCashflow: MonthlyCashflowPoint[],
@@ -103,14 +113,17 @@ export function presentDashboard(
   },
   investmentPositions: InvestmentPositionSummary[] = [],
   emergencyReserveTargetMonths = DEFAULT_EMERGENCY_RESERVE_TARGET_MONTHS,
-  emergencyReserveMarginPercent = DEFAULT_EMERGENCY_RESERVE_MARGIN_PERCENT
+  emergencyReserveMarginPercent = DEFAULT_EMERGENCY_RESERVE_MARGIN_PERCENT,
+  /** When viewing another period, pass the live period so meta stays non-projected vs as-of balance. */
+  reserveTargetBasis?: ReserveTargetBasis | null
 ) {
+  const targetBasis = reserveTargetBasis ?? snapshot;
   const { essentialFixed, monthlyBaseline, targetAmount } = computeEmergencyReserveTarget({
-    fixedProjected: snapshot.fixedProjected,
-    emergencyReserveContribution: snapshot.emergencyReserveAmount ?? 0,
-    installmentProjected: snapshot.installmentProjected,
-    debtProjected: snapshot.debtProjected,
-    invoiceProjected: snapshot.invoicePeriodTotal ?? snapshot.invoiceProjected,
+    fixedProjected: targetBasis.fixedProjected,
+    emergencyReserveContribution: targetBasis.emergencyReserveAmount ?? 0,
+    installmentProjected: targetBasis.installmentProjected,
+    debtProjected: targetBasis.debtProjected,
+    invoiceProjected: targetBasis.invoicePeriodTotal ?? targetBasis.invoiceProjected,
     months: emergencyReserveTargetMonths,
     marginPercent: emergencyReserveMarginPercent,
   });

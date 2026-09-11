@@ -45,6 +45,24 @@ describe("patrimony movements", () => {
     await expect(getPatrimonyBalance("user-1", "RESERVA_EMERGENCIA")).resolves.toBe(400);
   });
 
+  it("sums balance only up to asOf date", async () => {
+    prismaMock.movimentoPatrimonial.findMany.mockResolvedValue([
+      { tipo: "APORTE", valor: 1000, data: new Date(2026, 6, 1) },
+      { tipo: "APORTE", valor: 500, data: new Date(2026, 7, 1) },
+    ]);
+
+    await expect(
+      getPatrimonyBalance("user-1", "RESERVA_EMERGENCIA", undefined, new Date(2026, 6, 15))
+    ).resolves.toBe(1500);
+    expect(prismaMock.movimentoPatrimonial.findMany).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: expect.objectContaining({
+          data: { lte: expect.any(Date) },
+        }),
+      })
+    );
+  });
+
   it("blocks retirada above balance", async () => {
     prismaMock.movimentoPatrimonial.findMany.mockResolvedValue([{ tipo: "APORTE", valor: 100 }]);
 
@@ -59,7 +77,7 @@ describe("patrimony movements", () => {
     ).rejects.toThrow("negativo");
   });
 
-  it("builds evolution points per movement", async () => {
+  it("builds evolution points from the first reserve contribution", async () => {
     vi.useFakeTimers();
     vi.setSystemTime(new Date(2026, 6, 6, 12, 0, 0));
 
@@ -75,9 +93,13 @@ describe("patrimony movements", () => {
 
     const result = await getReserveEvolution("user-1", 12);
 
-    expect(result.pontos[0]?.mes).toMatch(/jul\.? de 25/i);
-    expect(result.pontos.some((point) => point.label === "Salário" && point.saldo === 1000)).toBe(true);
+    expect(result.pontos[0]).toMatchObject({
+      label: "Salário",
+      saldo: 1000,
+      variacao: 1000,
+    });
     expect(result.pontos.some((point) => point.label === "Extra" && point.saldo === 1500)).toBe(true);
+    expect(result.pontos.some((point) => point.label === "Início do período")).toBe(false);
     expect(result.saldoAtual).toBe(1500);
 
     vi.useRealTimers();

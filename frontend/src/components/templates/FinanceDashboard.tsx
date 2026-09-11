@@ -99,7 +99,12 @@ import {
   compareIncomesByRecurrenceType,
   incomeInstallmentPlanTotal,
   incomeInstallmentRemainingTotal,
+  buildPeriodIncomeReceipts,
+  periodRangeFromAdvice,
 } from "@/lib/income-receipts";
+import { computePeriodMetricTotals } from "@/lib/period-metrics";
+import { buildPeriodOutflowReceipts } from "@/lib/period-outflows";
+import { reserveBalanceAsOf, viewDateForPeriod } from "@/lib/reserve-balance";
 import type {
   Card,
   Category,
@@ -649,54 +654,138 @@ export function FinanceDashboard({
   }
 
   const totals = data.advice?.totais;
+  const periodRange = useMemo(
+    () => periodRangeFromAdvice(data.advice?.periodo),
+    [data.advice?.periodo]
+  );
+  const periodIncomeReceipts = useMemo(() => {
+    if (!periodRange) return [];
+    return buildPeriodIncomeReceipts(data.incomes, periodRange);
+  }, [data.incomes, periodRange]);
+  const periodExpenseReceipts = useMemo(() => {
+    if (!periodRange) return [];
+    return buildPeriodOutflowReceipts({
+      debts: data.debts,
+      fixedExpenses: data.fixedExpenses,
+      installments: data.installments,
+      invoices: data.invoices,
+      period: periodRange,
+      periodo: data.advice?.periodo,
+      reserveMovements: data.reserveMovements,
+      transactions: data.transactions,
+    });
+  }, [
+    data.advice?.periodo,
+    data.debts,
+    data.fixedExpenses,
+    data.installments,
+    data.invoices,
+    data.reserveMovements,
+    data.transactions,
+    periodRange,
+  ]);
+  const periodMetrics = useMemo(() => {
+    const daysRemaining = data.advice?.diasRestantes ?? 1;
+    if (!periodRange) {
+      return {
+        incomeTotal: totals?.rendaDisponivel ?? 0,
+        expenseTotal: totals?.saidasPeriodo ?? 0,
+        projectedTotal: totals?.saldoFimMes ?? 0,
+        dailyAllowance: data.advice?.gastoDiarioSaudavel ?? totals?.limiteDiarioDiversos ?? 0,
+      };
+    }
+
+    return computePeriodMetricTotals({
+      daysRemaining,
+      expenseReceipts: periodExpenseReceipts,
+      incomeReceipts: periodIncomeReceipts,
+    });
+  }, [
+    data.advice?.diasRestantes,
+    data.advice?.gastoDiarioSaudavel,
+    periodExpenseReceipts,
+    periodIncomeReceipts,
+    periodRange,
+    totals?.limiteDiarioDiversos,
+    totals?.rendaDisponivel,
+    totals?.saidasPeriodo,
+    totals?.saldoFimMes,
+  ]);
+  const reservePlanIds = useMemo(
+    () =>
+      new Set(
+        data.fixedExpenses.filter((expense) => expense.reservaEmergencia).map((expense) => expense.id)
+      ),
+    [data.fixedExpenses]
+  );
+  const periodCommittedOutflows = useMemo(
+    () =>
+      periodExpenseReceipts
+        .filter((receipt) => {
+          if (receipt.kind === "fixo") {
+            return !reservePlanIds.has(receipt.resourceId);
+          }
+          return (
+            receipt.kind === "fatura" || receipt.kind === "parcela" || receipt.kind === "divida"
+          );
+        })
+        .reduce((sum, receipt) => sum + receipt.amount, 0),
+    [periodExpenseReceipts, reservePlanIds]
+  );
+  const periodReserveAmount = useMemo(() => {
+    if (!periodRange) {
+      return totals?.reservaEmergencia ?? 0;
+    }
+
+    return reserveBalanceAsOf(data.reserveMovements, viewDateForPeriod(periodRange));
+  }, [data.reserveMovements, periodRange, totals?.reservaEmergencia]);
+  const reserveTargetProgress = useMemo(() => {
+    if (!totals?.metaReservaValor) {
+      return null;
+    }
+
+    const targetAmount = totals.metaReservaValor;
+    const remaining = Math.max(0, targetAmount - periodReserveAmount);
+    const progress = targetAmount > 0 ? Math.min(1, periodReserveAmount / targetAmount) : 0;
+
+    return {
+      marginPercent: totals.metaReservaMargemPercent ?? 20,
+      months: totals.metaReservaMeses ?? 3,
+      progress,
+      remaining,
+      targetAmount,
+    };
+  }, [
+    periodReserveAmount,
+    totals?.metaReservaMargemPercent,
+    totals?.metaReservaMeses,
+    totals?.metaReservaValor,
+  ]);
   const financeScore = useMemo(
     () =>
       computeFinanceScore({
-        availableForMisc: totals?.disponivelDiversos ?? 0,
-        committedOutflows:
-          (totals?.fixosProjetados ?? 0) +
-          (totals?.faturasProjetadas ?? 0) +
-          (totals?.parcelamentosProjetados ?? 0) +
-          (totals?.dividasProjetadas ?? 0),
+        availableForMisc: Math.max(0, periodMetrics.projectedTotal),
+        committedOutflows: periodCommittedOutflows,
         daysRemaining: data.advice?.diasRestantes ?? 1,
-        miscSpentToDate: totals?.diversosGastosAteHoje ?? 0,
         periodDays: data.advice?.diasPeriodo ?? data.advice?.diasRestantes ?? 1,
-        projected: totals?.saldoFimMes ?? 0,
-        reserveAmount: totals?.reservaEmergencia ?? 0,
+        projected: periodMetrics.projectedTotal,
+        reserveAmount: periodReserveAmount,
+        reserveEvolution: data.advice?.evolucaoReserva?.pontos ?? [],
+        reserveTarget: reserveTargetProgress,
         reserveTargetAmount: totals?.metaReservaValor ?? null,
-        spendableIncome: totals?.rendaDisponivel ?? 0,
+        reserveTargetMonths: totals?.metaReservaMeses ?? null,
+        spendableIncome: periodMetrics.incomeTotal,
       }),
     [
       data.advice?.diasPeriodo,
       data.advice?.diasRestantes,
-      totals?.disponivelDiversos,
-      totals?.diversosGastosAteHoje,
-      totals?.dividasProjetadas,
-      totals?.faturasProjetadas,
-      totals?.fixosProjetados,
-      totals?.metaReservaValor,
-      totals?.parcelamentosProjetados,
-      totals?.rendaDisponivel,
-      totals?.reservaEmergencia,
-      totals?.saldoFimMes,
-    ]
-  );
-  const reserveTargetProgress = useMemo(
-    () =>
-      totals?.metaReservaValor
-        ? {
-            marginPercent: totals.metaReservaMargemPercent ?? 20,
-            months: totals.metaReservaMeses ?? 3,
-            progress: totals.metaReservaProgresso ?? 0,
-            remaining: totals.metaReservaFaltante ?? 0,
-            targetAmount: totals.metaReservaValor,
-          }
-        : null,
-    [
-      totals?.metaReservaFaltante,
-      totals?.metaReservaMargemPercent,
+      data.advice?.evolucaoReserva?.pontos,
+      periodCommittedOutflows,
+      periodMetrics.incomeTotal,
+      periodMetrics.projectedTotal,
+      periodReserveAmount,
+      reserveTargetProgress,
       totals?.metaReservaMeses,
-      totals?.metaReservaProgresso,
       totals?.metaReservaValor,
     ]
   );
@@ -1012,34 +1101,24 @@ export function FinanceDashboard({
 
     return (
       <MetricCards
-        availableForMisc={totals.disponivelDiversos ?? 0}
-        committedOutflows={
-          (totals.fixosProjetados ?? 0) +
-          (totals.faturasProjetadas ?? 0) +
-          (totals.parcelamentosProjetados ?? 0) +
-          (totals.dividasProjetadas ?? 0) +
-          (totals.aporteMensalReserva ?? 0) +
-          (totals.aporteMensalInvestimentos ?? 0)
-        }
-        dailySpendingAllowance={data.advice?.gastoDiarioSaudavel ?? totals.limiteDiarioDiversos ?? 0}
+        availableForMisc={Math.max(0, periodMetrics.projectedTotal)}
+        committedOutflows={periodCommittedOutflows}
+        dailySpendingAllowance={periodMetrics.dailyAllowance}
         daysRemaining={data.advice?.diasRestantes ?? 1}
         debts={data.debts}
-        expense={totals.saidasPeriodo}
+        expense={periodMetrics.expenseTotal}
         financeScore={financeScore}
         fixedExpenses={data.fixedExpenses}
         hideScoreOnMobile={hideScoreOnMobile}
-        income={totals.rendaDisponivel}
+        income={periodMetrics.incomeTotal}
         incomes={data.incomes}
         installments={data.installments}
         invoices={data.invoices}
-        miscSpentToDate={totals.diversosGastosAteHoje ?? 0}
         period={data.advice?.periodo}
         periodDays={data.advice?.diasPeriodo ?? data.advice?.diasRestantes ?? 1}
         periodLabel={data.advice?.periodo?.rotulo ?? "atual"}
-        plannedInvestmentContribution={totals.aporteMensalInvestimentos ?? 0}
-        plannedReserveContribution={totals.aporteMensalReserva ?? 0}
-        projected={totals.saldoFimMes}
-        reserveAmount={totals.reservaEmergencia ?? 0}
+        projected={periodMetrics.projectedTotal}
+        reserveAmount={periodReserveAmount}
         reserveMovements={data.reserveMovements}
         reserveTarget={reserveTargetProgress}
         showMetrics={showMetrics}
@@ -1105,7 +1184,7 @@ export function FinanceDashboard({
             )}
             investmentsAmount={totals.outrosInvestimentos ?? 0}
             onViewChange={setPatrimonyView}
-            reserveAmount={totals.reservaEmergencia ?? 0}
+            reserveAmount={periodReserveAmount}
             reserveTarget={reserveTargetProgress}
             view={patrimonyView}
           />

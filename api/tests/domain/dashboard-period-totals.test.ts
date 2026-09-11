@@ -68,14 +68,14 @@ describe("dashboard period totals (API source of truth)", () => {
     const debtProjected = 200;
     const invoicePeriodTotal = invoiceEffectiveTotalForPeriod(invoices, period);
     const miscOutflowInPeriod = 80;
-    const plannedAportes = 400;
+    const reserveAporteAmount = 400;
     const periodOutflows =
       fixedProjected +
       cashInstallmentProjected +
       debtProjected +
       invoicePeriodTotal +
       miscOutflowInPeriod +
-      plannedAportes;
+      reserveAporteAmount;
 
     const projectedMonthEnd = spendableIncome - periodOutflows;
     const allowance = computeMiscAllowance({

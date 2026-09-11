@@ -1,4 +1,4 @@
-import { Layers, PiggyBank, ShoppingBag, TrendingUp } from "lucide-react";
+import { Layers, PiggyBank, TrendingUp } from "lucide-react";
 import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { MemoryRouter } from "react-router-dom";
@@ -165,44 +165,34 @@ describe("FinanceHealthGauge", () => {
 describe("FinanceHealthBar", () => {
   const topics = [
     {
-      contribution: 30,
+      contribution: 38,
       detail: "Folga ok",
       icon: TrendingUp,
       id: "folga" as const,
       label: "Sobra prevista",
       score: 85,
       value: "R$ 1.000,00",
-      weight: 0.35,
+      weight: 0.45,
     },
     {
-      contribution: 15,
-      detail: "Ritmo ok",
-      icon: ShoppingBag,
-      id: "ritmo" as const,
-      label: "Gastos avulsos",
-      score: 60,
-      value: "R$ 200,00",
-      weight: 0.25,
-    },
-    {
-      contribution: 14,
+      contribution: 21,
       detail: "Carga ok",
       icon: Layers,
       id: "carga" as const,
       label: "Renda comprometida",
       score: 70,
       value: "55% da renda",
-      weight: 0.2,
+      weight: 0.3,
     },
     {
-      contribution: 8,
+      contribution: 10,
       detail: "Reserva ok",
       icon: PiggyBank,
       id: "reserva" as const,
       label: "Reserva de emergência",
       score: 39,
       value: "R$ 7.000,00",
-      weight: 0.2,
+      weight: 0.25,
     },
   ];
 
@@ -258,7 +248,6 @@ describe("FinanceHealthBar", () => {
       screen.getByRole("button", { name: /Expandir tópicos da saúde financeira: Bom, 72 pontos de 100/i })
     );
     expect(screen.getByText("Sobra prevista")).toBeTruthy();
-    expect(screen.getByText("Gastos avulsos")).toBeTruthy();
     expect(screen.getByText("Renda comprometida")).toBeTruthy();
     expect(screen.getByText("Reserva de emergência")).toBeTruthy();
     expect(screen.getByText("85")).toBeTruthy();

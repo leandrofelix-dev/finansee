@@ -62,7 +62,15 @@ export function buildInvoiceEvolutionPoints(
     });
   }
 
-  return [...byMonth.values()].sort(
+  const points = [...byMonth.values()].sort(
     (left, right) => left.ano - right.ano || left.mesNumero - right.mesNumero
   );
+
+  // Skip leading empty months so the chart starts when invoice values began.
+  const firstActiveIndex = points.findIndex((point) => point.total > 0 || point.esperado > 0);
+  if (firstActiveIndex < 0) {
+    return [];
+  }
+
+  return points.slice(firstActiveIndex);
 }

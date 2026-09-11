@@ -69,10 +69,10 @@ export function SearchResultItemContent({
     <>
       <span
         className={cn(
-          "flex shrink-0 items-center justify-center rounded-md text-[var(--finansee-muted)]",
+          "flex shrink-0 items-center justify-center rounded-md text-muted-foreground",
           compact
-            ? "size-6 bg-[var(--finansee-surface)] ring-1 ring-[color-mix(in_srgb,var(--finansee-border)_82%,var(--finansee-muted)_18%)]"
-            : "mt-0.5 size-8 bg-[var(--finansee-surface)]"
+            ? "size-6 bg-muted ring-1 ring-border"
+            : "mt-0.5 size-8 bg-muted"
         )}
       >
         <Icon aria-hidden size={compact ? 14 : 16} />

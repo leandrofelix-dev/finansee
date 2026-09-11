@@ -1,15 +1,15 @@
-import { useMemo, useState, type CSSProperties } from "react";
+import { useEffect, useMemo, useState, type CSSProperties } from "react";
 import {
   Activity,
   ArrowUpRight,
   CalendarDays,
+  ChevronDown,
   ClipboardList,
   Gauge,
   Layers,
   ListChecks,
   PiggyBank,
   ShieldCheck,
-  ShoppingBag,
   Sparkles,
   Target,
   TrendingUp,
@@ -36,7 +36,7 @@ export type FinanceHealthTip = {
   icon: LucideIcon;
 };
 
-export type FinanceHealthTopicId = "folga" | "ritmo" | "carga" | "reserva";
+export type FinanceHealthTopicId = "folga" | "carga" | "reserva";
 
 export type FinanceHealthTopic = {
   id: FinanceHealthTopicId;
@@ -65,11 +65,20 @@ export type FinanceHealthInput = {
   spendableIncome: number;
   reserveAmount: number;
   reserveTargetAmount?: number | null;
-  miscSpentToDate?: number;
+  reserveTarget?: ReserveTargetProgress | null;
+  /** Pontos reais da evolução da reserva (aportes/retiradas). */
+  reserveEvolution?: ReserveEvolutionSample[] | null;
+  reserveTargetMonths?: number | null;
   availableForMisc?: number;
   committedOutflows?: number;
   daysRemaining?: number;
   periodDays?: number;
+};
+
+export type ReserveEvolutionSample = {
+  data: string;
+  saldo: number;
+  variacao?: number;
 };
 
 export type FinanceHealthResult = {
@@ -80,10 +89,9 @@ export type FinanceHealthResult = {
 };
 
 export const FINANCE_HEALTH_WEIGHTS = {
-  folga: 0.35,
-  ritmo: 0.25,
-  carga: 0.2,
-  reserva: 0.2,
+  folga: 0.45,
+  carga: 0.3,
+  reserva: 0.25,
 } as const;
 
 function formatFactorPoints(points: number) {
@@ -91,11 +99,11 @@ function formatFactorPoints(points: number) {
 }
 
 const dialogIconWrapClass =
-  "flex size-10 shrink-0 items-center justify-center rounded-lg bg-[var(--finansee-surface-muted)] text-[var(--finansee-muted)] ring-1 ring-[color-mix(in_srgb,var(--finansee-border)_82%,var(--finansee-muted)_18%)]";
+  "flex size-10 shrink-0 items-center justify-center rounded-lg bg-muted text-muted-foreground ring-1 ring-border";
 const itemIconWrapClass =
-  "flex size-9 shrink-0 items-center justify-center rounded-full bg-[var(--finansee-surface-muted)] text-muted-foreground ring-1 ring-[color-mix(in_srgb,var(--finansee-border)_82%,var(--finansee-muted)_18%)]";
+  "flex size-9 shrink-0 items-center justify-center rounded-full bg-muted text-muted-foreground ring-1 ring-border";
 const dialogItemCardClass =
-  "rounded-[var(--finansee-radius-lg)] border border-[color-mix(in_srgb,var(--finansee-muted)_18%,var(--finansee-border))] bg-[var(--finansee-surface-muted)] p-4";
+  "rounded-[var(--finansee-radius-lg)] border border-border bg-card p-4";
 
 export function financeHealthScoreBadgeStyle(score: number): CSSProperties {
   const color = getFinanceHealthZoneColor(score);
@@ -117,7 +125,6 @@ export type FinanceScoreContentProps = {
   dailySpendingAllowance?: number;
   daysRemaining?: number;
   periodDays?: number;
-  miscSpentToDate?: number;
   availableForMisc?: number;
   committedOutflows?: number;
   reserveTarget?: ReserveTargetProgress | null;
@@ -136,7 +143,6 @@ export function FinanceScoreContent({
   dailySpendingAllowance = 0,
   daysRemaining,
   periodDays,
-  miscSpentToDate = 0,
   availableForMisc = 0,
   committedOutflows = 0,
   reserveTarget = null,
@@ -151,7 +157,6 @@ export function FinanceScoreContent({
         dailySpendingAllowance,
         daysRemaining,
         label,
-        miscSpentToDate,
         periodDays,
         projected,
         reserveAmount,
@@ -166,7 +171,6 @@ export function FinanceScoreContent({
       dailySpendingAllowance,
       daysRemaining,
       label,
-      miscSpentToDate,
       periodDays,
       projected,
       reserveAmount,
@@ -213,7 +217,6 @@ export function FinanceScore({
   dailySpendingAllowance,
   daysRemaining,
   periodDays,
-  miscSpentToDate,
   availableForMisc,
   committedOutflows,
   reserveTarget = null,
@@ -228,7 +231,6 @@ export function FinanceScore({
           dailySpendingAllowance={dailySpendingAllowance}
           daysRemaining={daysRemaining}
           label={label}
-          miscSpentToDate={miscSpentToDate}
           periodDays={periodDays}
           periodLabel={periodLabel}
           projected={projected}
@@ -259,6 +261,14 @@ export function FinanceHealthDetailDialog({
   score: number;
 }) {
   const { hidden } = useHideValues();
+  const [tipsOpen, setTipsOpen] = useState(false);
+  const tipCount = advice.tips.length;
+
+  useEffect(() => {
+    if (open) {
+      setTipsOpen(false);
+    }
+  }, [open]);
 
   return (
     <Dialog onOpenChange={(next) => !next && onClose()} open={open}>
@@ -311,7 +321,7 @@ export function FinanceHealthDetailDialog({
                             <div className="text-sm font-semibold tabular-nums text-foreground">{factor.value}</div>
                           </div>
                           <div className="grid shrink-0 justify-items-end gap-1">
-                            <span className="rounded-full bg-[var(--finansee-surface-elevated)] px-2.5 py-1 text-xs font-semibold tabular-nums text-muted-foreground ring-1 ring-[color-mix(in_srgb,var(--finansee-border)_82%,var(--finansee-muted)_18%)]">
+                            <span className="rounded-full bg-muted px-2.5 py-1 text-xs font-semibold tabular-nums text-muted-foreground ring-1 ring-border">
                               {formatFactorPoints(factor.points)}/{factor.maxPoints}
                             </span>
                             <span className="text-[11px] tabular-nums text-muted-foreground">
@@ -328,29 +338,49 @@ export function FinanceHealthDetailDialog({
             </div>
           </section>
 
-          <section className="grid gap-3">
-            <div className="flex items-center gap-2">
-              <ListChecks aria-hidden className="size-4 text-muted-foreground" />
-              <h3 className="text-sm font-semibold text-foreground">Próximos passos</h3>
-            </div>
-            <div className="grid gap-3">
-              {advice.tips.map((tip) => {
-                const TipIcon = tip.icon;
+          {tipCount > 0 ? (
+            <section className="grid gap-3">
+              <button
+                aria-controls="finance-health-tips"
+                aria-expanded={tipsOpen}
+                className="flex w-full items-center gap-2 rounded-md text-left transition-colors hover:text-foreground"
+                onClick={() => setTipsOpen((current) => !current)}
+                type="button"
+              >
+                <ChevronDown
+                  aria-hidden
+                  className={cn(
+                    "size-4 shrink-0 text-muted-foreground transition-transform duration-200",
+                    !tipsOpen && "-rotate-90"
+                  )}
+                />
+                <ListChecks aria-hidden className="size-4 text-muted-foreground" />
+                <h3 className="min-w-0 flex-1 text-sm font-semibold text-foreground">Dicas</h3>
+                <span className="text-xs tabular-nums text-muted-foreground">
+                  {tipCount} {tipCount === 1 ? "dica" : "dicas"}
+                </span>
+              </button>
+              {tipsOpen ? (
+                <div className="grid gap-3" id="finance-health-tips">
+                  {advice.tips.map((tip) => {
+                    const TipIcon = tip.icon;
 
-                return (
-                  <article key={tip.title} className={cn("flex gap-3", dialogItemCardClass)}>
-                    <span className={itemIconWrapClass}>
-                      <TipIcon aria-hidden className="size-4" />
-                    </span>
-                    <div className="grid gap-1">
-                      <div className="text-sm font-medium text-foreground">{tip.title}</div>
-                      <p className="text-sm leading-relaxed text-muted-foreground">{tip.description}</p>
-                    </div>
-                  </article>
-                );
-              })}
-            </div>
-          </section>
+                    return (
+                      <article key={tip.title} className={cn("flex gap-3", dialogItemCardClass)}>
+                        <span className={itemIconWrapClass}>
+                          <TipIcon aria-hidden className="size-4" />
+                        </span>
+                        <div className="grid gap-1">
+                          <div className="text-sm font-medium text-foreground">{tip.title}</div>
+                          <p className="text-sm leading-relaxed text-muted-foreground">{tip.description}</p>
+                        </div>
+                      </article>
+                    );
+                  })}
+                </div>
+              ) : null}
+            </section>
+          ) : null}
         </DialogBody>
       </DialogContent>
     </Dialog>
@@ -393,39 +423,6 @@ export function scoreFolga(projected: number, spendableIncome: number) {
   return clamp01to100(90 + Math.min(10, ((ratio - 0.3) / 0.2) * 10));
 }
 
-/** Ritmo de avulsos vs orçamento esperado até hoje → 0–100. */
-export function scoreRitmo(params: {
-  miscSpentToDate: number;
-  availableForMisc: number;
-  daysRemaining: number;
-  periodDays: number;
-}) {
-  const periodDays = Math.max(1, params.periodDays);
-  const daysRemaining = Math.max(1, Math.min(periodDays, params.daysRemaining));
-  const daysElapsed = Math.max(1, periodDays - daysRemaining + 1);
-  const miscBudget = Math.max(0, params.miscSpentToDate) + Math.max(0, params.availableForMisc);
-
-  if (miscBudget <= 0) {
-    return params.miscSpentToDate > 0 ? 20 : 70;
-  }
-
-  if (daysElapsed <= 2 && params.miscSpentToDate <= 0) {
-    return 70;
-  }
-
-  const expectedSpend = miscBudget * (daysElapsed / periodDays);
-  const paceRatio = params.miscSpentToDate / Math.max(expectedSpend, 0.01);
-
-  if (paceRatio <= 1) {
-    return clamp01to100(80 + (1 - paceRatio) * 20);
-  }
-  if (paceRatio <= 1.5) {
-    return clamp01to100(80 - ((paceRatio - 1) / 0.5) * 40);
-  }
-
-  return clamp01to100(40 - Math.min(40, ((paceRatio - 1.5) / 1) * 40));
-}
-
 /** Carga comprometida (fixos+faturas+parcelas+dívidas) / renda → 0–100. */
 export function scoreCarga(committedOutflows: number, spendableIncome: number) {
   if (spendableIncome <= 0) {
@@ -447,8 +444,8 @@ export function scoreCarga(committedOutflows: number, spendableIncome: number) {
   return clamp01to100(20 - Math.min(20, ((load - 0.9) / 0.3) * 20));
 }
 
-/** Reserva vs meta configurada (fallback: meses de renda) → 0–100. */
-export function scoreReserva(
+/** Nível absoluto: saldo vs meta (fallback: meses de renda) → 0–100. */
+export function scoreReservaLevel(
   reserveAmount: number,
   spendableIncome: number,
   reserveTargetAmount?: number | null
@@ -482,6 +479,138 @@ export function scoreReserva(
   return 11;
 }
 
+export function summarizeReserveEvolution(
+  points: ReserveEvolutionSample[],
+  options: { asOf?: Date; lookbackDays?: number } = {}
+) {
+  const lookbackDays = Math.max(14, options.lookbackDays ?? 90);
+  const asOf = options.asOf ? startOfLocalDay(options.asOf) : startOfLocalDay(new Date());
+  const sorted = points
+    .map((point) => ({
+      ...point,
+      day: startOfLocalDay(new Date(point.data)),
+    }))
+    .filter((point) => !Number.isNaN(point.day.getTime()) && point.day.getTime() <= asOf.getTime())
+    .sort((a, b) => a.day.getTime() - b.day.getTime());
+
+  if (sorted.length === 0) {
+    return null;
+  }
+
+  const windowStart = new Date(asOf);
+  windowStart.setDate(windowStart.getDate() - lookbackDays);
+
+  const inWindow = sorted.filter((point) => point.day.getTime() >= windowStart.getTime());
+  const series = inWindow.length >= 2 ? inWindow : sorted;
+  if (series.length < 2) {
+    return null;
+  }
+
+  const start = series[0]!;
+  const end = series[series.length - 1]!;
+  const daySpan = Math.max(
+    1,
+    Math.round((end.day.getTime() - start.day.getTime()) / (24 * 60 * 60 * 1000))
+  );
+  const netChange = end.saldo - start.saldo;
+  const monthlyPace = netChange * (30 / daySpan);
+
+  return {
+    daySpan,
+    endBalance: end.saldo,
+    hasHistory: true,
+    monthlyPace,
+    netChange,
+    startBalance: start.saldo,
+  };
+}
+
+/** Trajetória recente da reserva (crescimento/queda) → 0–100. */
+export function scoreReservaTrend(
+  summary: NonNullable<ReturnType<typeof summarizeReserveEvolution>>,
+  reserveAmount: number,
+  reserveTargetAmount?: number | null,
+  targetMonths = 6
+) {
+  const { netChange, monthlyPace } = summary;
+
+  if (netChange < -1) {
+    const base = Math.max(reserveAmount - netChange, 1);
+    const declineRatio = Math.min(1, Math.abs(netChange) / base);
+    return clamp01to100(28 - declineRatio * 28);
+  }
+
+  if (netChange <= 1) {
+    return reserveAmount > 0 ? 38 : 0;
+  }
+
+  const months = Math.max(1, targetMonths);
+  const remaining = Math.max(0, (reserveTargetAmount ?? 0) - reserveAmount);
+
+  if (!reserveTargetAmount || reserveTargetAmount <= 0) {
+    if (monthlyPace >= reserveAmount * 0.08) return 88;
+    if (monthlyPace > 0) return 68;
+    return 50;
+  }
+
+  if (remaining <= 0) {
+    return 100;
+  }
+
+  if (monthlyPace <= 0) {
+    return 38;
+  }
+
+  const monthsNeeded = remaining / monthlyPace;
+  if (monthsNeeded <= months) return 100;
+  if (monthsNeeded <= months * 2) {
+    return clamp01to100(100 - ((monthsNeeded - months) / months) * 25);
+  }
+  if (monthsNeeded <= months * 4) {
+    return clamp01to100(75 - ((monthsNeeded - months * 2) / (months * 2)) * 25);
+  }
+
+  return clamp01to100(50 - Math.min(20, (monthsNeeded - months * 4) * 2));
+}
+
+/**
+ * Reserva = nível atual vs meta misturado com a evolução recente.
+ * Sem histórico de movimentos, cai no nível absoluto.
+ */
+export function scoreReserva(
+  reserveAmount: number,
+  spendableIncome: number,
+  reserveTargetAmount?: number | null,
+  evolution?: ReserveEvolutionSample[] | null,
+  options: { targetMonths?: number | null; asOf?: Date } = {}
+) {
+  const level = scoreReservaLevel(reserveAmount, spendableIncome, reserveTargetAmount);
+  if (reserveAmount <= 0) {
+    return 0;
+  }
+
+  const summary = evolution?.length
+    ? summarizeReserveEvolution(evolution, { asOf: options.asOf })
+    : null;
+  if (!summary) {
+    return level;
+  }
+
+  const trend = scoreReservaTrend(
+    summary,
+    reserveAmount,
+    reserveTargetAmount,
+    options.targetMonths ?? 6
+  );
+
+  // Evolução pesa de verdade: estoque baixo com aportes consistentes sobe a nota.
+  return clamp01to100(level * 0.55 + trend * 0.45);
+}
+
+function startOfLocalDay(date: Date) {
+  return new Date(date.getFullYear(), date.getMonth(), date.getDate());
+}
+
 function scoreLabel(score: number) {
   if (score >= 92) return "Excelente";
   if (score >= 78) return "Bom";
@@ -511,9 +640,13 @@ function scoreHint(projected: number, reserveAmount: number, spendableIncome: nu
 }
 
 function reserveTargetLabel(reserveTarget: ReserveTargetProgress) {
-  return `${formatCurrency(reserveTarget.targetAmount)} (${reserveTarget.months} ${
-    reserveTarget.months === 1 ? "mês" : "meses"
-  } · +${reserveTarget.marginPercent}%)`;
+  if (reserveTarget.months > 0) {
+    return `${formatCurrency(reserveTarget.targetAmount)} (${reserveTarget.months} ${
+      reserveTarget.months === 1 ? "mês" : "meses"
+    } · +${reserveTarget.marginPercent}%)`;
+  }
+
+  return formatCurrency(reserveTarget.targetAmount);
 }
 
 function folgaDetail(projected: number, spendableIncome: number) {
@@ -533,14 +666,6 @@ function folgaDetail(projected: number, spendableIncome: number) {
   return "Boa folga projetada para o período. Manter essa sobra consistente sustenta notas mais altas.";
 }
 
-function ritmoDetail(miscSpentToDate: number, availableForMisc: number, paceLabel: string) {
-  const budget = miscSpentToDate + availableForMisc;
-  if (budget <= 0 && miscSpentToDate <= 0) {
-    return "Ainda não há orçamento de avulsos mapeado. Cadastre entradas e saídas previstas para calibrar o ritmo.";
-  }
-  return `${paceLabel} Orçamento avulso restante: ${formatCurrency(Math.max(0, availableForMisc))}.`;
-}
-
 function cargaDetail(loadPercent: number) {
   if (loadPercent <= 50) {
     return "Pouca parte da renda está engessada em compromissos. Isso deixa espaço para avulsos e reserva.";
@@ -557,21 +682,60 @@ function cargaDetail(loadPercent: number) {
 function reservaDetail(
   reserveAmount: number,
   spendableIncome: number,
-  reserveTarget: ReserveTargetProgress | null
+  reserveTarget: ReserveTargetProgress | null,
+  evolutionSummary: ReturnType<typeof summarizeReserveEvolution> = null
 ) {
   if (reserveAmount <= 0) {
     return "Sem reserva cadastrada, este tópico fica zerado. Comece separando um valor fixo a cada período.";
   }
 
+  const evolutionNote = (() => {
+    if (!evolutionSummary) return null;
+    const { netChange, monthlyPace, daySpan } = evolutionSummary;
+    const windowLabel =
+      daySpan >= 60 ? "nos últimos meses" : daySpan >= 20 ? "nas últimas semanas" : "no período recente";
+
+    if (netChange < -1) {
+      return `A evolução recente está em queda (${formatCurrency(netChange)} ${windowLabel}).`;
+    }
+    if (netChange > 1) {
+      const pace =
+        monthlyPace > 0
+          ? ` Ritmo aproximado de ${formatCurrency(monthlyPace)}/mês.`
+          : "";
+      return `A evolução recente soma ${formatCurrency(netChange)} ${windowLabel}.${pace}`;
+    }
+    return `A evolução recente está estável ${windowLabel}.`;
+  })();
+
   if (reserveTarget && reserveTarget.targetAmount > 0) {
     const progress = reserveAmount / reserveTarget.targetAmount;
     if (progress >= 1) {
-      return `Você atingiu a meta configurada de ${reserveTargetLabel(reserveTarget)}.`;
+      return [
+        `Você atingiu a meta configurada de ${reserveTargetLabel(reserveTarget)}.`,
+        evolutionNote,
+      ]
+        .filter(Boolean)
+        .join(" ");
     }
     if (progress >= 0.5) {
-      return `Reserva em bom caminho. A meta configurada é ${reserveTargetLabel(reserveTarget)}.`;
+      return [
+        `Reserva em bom caminho em relação à meta de ${reserveTargetLabel(reserveTarget)}.`,
+        evolutionNote,
+      ]
+        .filter(Boolean)
+        .join(" ");
     }
-    return `Reserva abaixo da meta configurada de ${reserveTargetLabel(reserveTarget)}.`;
+    return [
+      `Saldo ainda abaixo da meta de ${reserveTargetLabel(reserveTarget)}.`,
+      evolutionNote ?? "A nota também considera a trajetória de aportes e retiradas, não só o valor atual.",
+    ]
+      .filter(Boolean)
+      .join(" ");
+  }
+
+  if (evolutionNote) {
+    return evolutionNote;
   }
 
   if (spendableIncome <= 0) {
@@ -594,37 +758,44 @@ function buildTopics(input: FinanceHealthInput): FinanceHealthTopic[] {
     spendableIncome,
     reserveAmount,
     reserveTargetAmount = null,
-    miscSpentToDate = 0,
-    availableForMisc = 0,
+    reserveTarget = null,
+    reserveEvolution = null,
+    reserveTargetMonths = null,
     committedOutflows = 0,
-    daysRemaining = 1,
-    periodDays = 1,
   } = input;
 
+  const resolvedReserveTarget =
+    reserveTarget ??
+    (reserveTargetAmount && reserveTargetAmount > 0
+      ? {
+          marginPercent: 0,
+          months: reserveTargetMonths ?? 0,
+          progress: Math.min(1, reserveAmount / reserveTargetAmount),
+          remaining: Math.max(0, reserveTargetAmount - reserveAmount),
+          targetAmount: reserveTargetAmount,
+        }
+      : null);
+
+  const evolutionSummary = reserveEvolution?.length
+    ? summarizeReserveEvolution(reserveEvolution)
+    : null;
+  const targetAmount = resolvedReserveTarget?.targetAmount ?? reserveTargetAmount;
   const folgaScore = scoreFolga(projected, spendableIncome);
-  const ritmoScore = scoreRitmo({
-    availableForMisc,
-    daysRemaining,
-    miscSpentToDate,
-    periodDays,
-  });
   const cargaScore = scoreCarga(committedOutflows, spendableIncome);
-  const reservaScore = scoreReserva(reserveAmount, spendableIncome, reserveTargetAmount);
+  const reservaScore = scoreReserva(
+    reserveAmount,
+    spendableIncome,
+    targetAmount,
+    reserveEvolution,
+    { targetMonths: resolvedReserveTarget?.months || reserveTargetMonths || 6 }
+  );
 
   const income = Math.max(spendableIncome, 0);
   const loadPercent = income > 0 ? (Math.max(0, committedOutflows) / income) * 100 : 0;
-  const miscBudget = Math.max(0, miscSpentToDate) + Math.max(0, availableForMisc);
-  const daysElapsed = Math.max(1, Math.max(1, periodDays) - Math.max(1, daysRemaining) + 1);
-  const expectedSpend = miscBudget > 0 ? miscBudget * (daysElapsed / Math.max(1, periodDays)) : 0;
-  const paceRatio = expectedSpend > 0 ? miscSpentToDate / expectedSpend : 0;
-  const paceLabel =
-    miscBudget <= 0
-      ? "Sem orçamento de avulsos definido."
-      : paceRatio <= 1
-        ? "Você está no ritmo ou abaixo do esperado para os dias decorridos."
-        : paceRatio <= 1.5
-          ? "O ritmo de avulsos está um pouco acima do esperado."
-          : "O ritmo de avulsos está bem acima do esperado para os dias decorridos.";
+  const progressPercent =
+    targetAmount && targetAmount > 0
+      ? Math.min(100, Math.round((reserveAmount / targetAmount) * 100))
+      : null;
 
   return [
     {
@@ -638,16 +809,6 @@ function buildTopics(input: FinanceHealthInput): FinanceHealthTopic[] {
       weight: FINANCE_HEALTH_WEIGHTS.folga,
     },
     {
-      contribution: ritmoScore * FINANCE_HEALTH_WEIGHTS.ritmo,
-      detail: ritmoDetail(miscSpentToDate, availableForMisc, paceLabel),
-      icon: ShoppingBag,
-      id: "ritmo",
-      label: "Gastos avulsos",
-      score: ritmoScore,
-      value: `${formatCurrency(miscSpentToDate)} gastos · ${formatCurrency(Math.max(0, availableForMisc))} restantes`,
-      weight: FINANCE_HEALTH_WEIGHTS.ritmo,
-    },
-    {
       contribution: cargaScore * FINANCE_HEALTH_WEIGHTS.carga,
       detail: cargaDetail(loadPercent),
       icon: Layers,
@@ -659,12 +820,15 @@ function buildTopics(input: FinanceHealthInput): FinanceHealthTopic[] {
     },
     {
       contribution: reservaScore * FINANCE_HEALTH_WEIGHTS.reserva,
-      detail: reservaDetail(reserveAmount, spendableIncome, null),
+      detail: reservaDetail(reserveAmount, spendableIncome, resolvedReserveTarget, evolutionSummary),
       icon: ShieldCheck,
       id: "reserva",
       label: "Reserva de emergência",
       score: reservaScore,
-      value: formatCurrency(reserveAmount),
+      value:
+        progressPercent !== null
+          ? `${formatCurrency(reserveAmount)} · ${progressPercent}% da meta`
+          : formatCurrency(reserveAmount),
       weight: FINANCE_HEALTH_WEIGHTS.reserva,
     },
   ];
@@ -688,13 +852,12 @@ export function buildFinanceHealthAdvice({
   spendableIncome,
   dailySpendingAllowance = 0,
   daysRemaining,
-  periodDays,
-  miscSpentToDate = 0,
   availableForMisc = 0,
   committedOutflows = 0,
   score,
   label,
   reserveTarget = null,
+  reserveEvolution = null,
   topics,
 }: {
   projected: number;
@@ -703,12 +866,12 @@ export function buildFinanceHealthAdvice({
   dailySpendingAllowance?: number;
   daysRemaining?: number;
   periodDays?: number;
-  miscSpentToDate?: number;
   availableForMisc?: number;
   committedOutflows?: number;
   score: number;
   label: string;
   reserveTarget?: ReserveTargetProgress | null;
+  reserveEvolution?: ReserveEvolutionSample[] | null;
   topics?: FinanceHealthTopic[];
 }): { factors: FinanceHealthFactor[]; tips: FinanceHealthTip[] } {
   const resolvedTopics =
@@ -716,12 +879,12 @@ export function buildFinanceHealthAdvice({
     computeFinanceScore({
       availableForMisc,
       committedOutflows,
-      daysRemaining,
-      miscSpentToDate,
-      periodDays,
       projected,
       reserveAmount,
+      reserveEvolution,
+      reserveTarget,
       reserveTargetAmount: reserveTarget?.targetAmount ?? null,
+      reserveTargetMonths: reserveTarget?.months ?? null,
       spendableIncome,
     }).topics;
 
@@ -736,18 +899,9 @@ export function buildFinanceHealthAdvice({
     weightPercent: Math.round(topic.weight * 100),
   }));
 
-  // Prefer richer reserve detail when the configured target object is available.
-  if (reserveTarget) {
-    const reserveFactor = factors.find((factor) => factor.label === "Reserva de emergência");
-    if (reserveFactor) {
-      reserveFactor.detail = reservaDetail(reserveAmount, spendableIncome, reserveTarget);
-    }
-  }
-
   const tips: FinanceHealthTip[] = [];
   const income = Math.max(spendableIncome, 0);
   const surplusRatio = income > 0 ? projected / income : 0;
-  const ritmoTopic = resolvedTopics.find((topic) => topic.id === "ritmo");
   const cargaTopic = resolvedTopics.find((topic) => topic.id === "carga");
 
   if (projected < 0) {
@@ -768,15 +922,6 @@ export function buildFinanceHealthAdvice({
         "Tente aumentar a sobra ao fim do período guardando um pouco mais a cada semana ou reduzindo gastos variáveis.",
       icon: TrendingUp,
       title: "Amplie a margem do período",
-    });
-  }
-
-  if (ritmoTopic && ritmoTopic.score < 60) {
-    tips.push({
-      description:
-        "Os avulsos estão acima do ritmo esperado. Segure extras pelos próximos dias para realinhar a média diária.",
-      icon: ShoppingBag,
-      title: "Freie o ritmo de avulsos",
     });
   }
 

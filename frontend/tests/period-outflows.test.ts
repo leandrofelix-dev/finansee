@@ -270,7 +270,7 @@ describe("buildPeriodOutflowReceipts", () => {
     expect(receipts[0]?.detailLabel).toBe("Fatura 07/2026");
   });
 
-  it("includes planned monthly aportes as cash outflows without treating them as fixed expenses", () => {
+  it("does not treat planned monthly aportes as period cash outflows", () => {
     const receipts = buildPeriodOutflowReceipts({
       fixedExpenses: [],
       installments: [],
@@ -278,25 +278,27 @@ describe("buildPeriodOutflowReceipts", () => {
       invoices: [],
       transactions: [],
       period,
-      plannedReserveContribution: 400,
-      plannedInvestmentContribution: 1_500,
+      reserveMovements: [
+        {
+          id: "aporte-1",
+          data: "2026-07-10",
+          descricao: "Aporte mensal",
+          tipo: "APORTE",
+          escopo: "RESERVA_EMERGENCIA",
+          valor: 1000,
+        },
+      ],
     });
 
     expect(receipts).toEqual([
       expect.objectContaining({
-        description: "Aporte da reserva de emergência",
-        amount: 400,
+        description: "Aporte mensal",
+        amount: 1000,
         kind: "aporte",
-        href: "/patrimony?view=reserve",
-      }),
-      expect.objectContaining({
-        description: "Aporte de investimentos",
-        amount: 1_500,
-        kind: "aporte",
-        href: "/patrimony?view=investments",
+        paid: true,
       }),
     ]);
-    expect(totalOutflowsForPeriod(receipts)).toBe(1_900);
+    expect(totalOutflowsForPeriod(receipts)).toBe(1000);
   });
 });
 

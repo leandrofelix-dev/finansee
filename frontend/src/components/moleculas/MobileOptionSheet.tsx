@@ -30,11 +30,11 @@ export function MobileOptionSheet({
     <Sheet onOpenChange={onOpenChange} open={open}>
       <SheetContent
         className={cn(
-          "gap-0 overflow-hidden rounded-t-[var(--finansee-radius-xl)] border-border bg-background p-0",
+          "flex flex-col gap-0 overflow-hidden rounded-t-[var(--finansee-radius-xl)] border-border bg-background p-0",
           "transition-[height,max-height,border-radius,padding] duration-300 ease-out",
           sheetDrag.expanded
             ? "h-dvh max-h-dvh !rounded-none border-0 pt-[env(safe-area-inset-top)]"
-            : "min-h-[52dvh]",
+            : "max-h-[92dvh] min-h-[52dvh]",
           sheetDrag.dragging && "!transition-none"
         )}
         side="bottom"
@@ -55,7 +55,7 @@ export function MobileOptionSheet({
           />
           <div
             className={cn(
-              "min-h-0 flex-1 overflow-y-auto px-4 pb-3",
+              "min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 pb-3 [-webkit-overflow-scrolling:touch]",
               bodyClassName
             )}
           >

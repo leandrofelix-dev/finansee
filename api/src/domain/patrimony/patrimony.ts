@@ -14,9 +14,9 @@ export type InvestmentPositionSummary = {
   valor: number;
 };
 
-export async function getPatrimonyTotals(userId: string): Promise<PatrimonyTotals> {
+export async function getPatrimonyTotals(userId: string, asOf?: Date): Promise<PatrimonyTotals> {
   const [reservaEmergencia, groupedInvestments] = await Promise.all([
-    getPatrimonyBalance(userId, "RESERVA_EMERGENCIA"),
+    getPatrimonyBalance(userId, "RESERVA_EMERGENCIA", undefined, asOf),
     prisma.posicaoPatrimonial.groupBy({
       by: ["tipo"],
       where: { usuarioId: userId, tipo: "OUTRO_INVESTIMENTO" },
