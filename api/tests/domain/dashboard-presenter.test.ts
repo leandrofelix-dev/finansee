@@ -124,36 +124,40 @@ describe("presentDashboard", () => {
     });
   });
 
-  it("routes the planned monthly amount to investments after the reserve is complete", () => {
+  it("uses reserveTargetBasis for meta while progress follows as-of balance", () => {
     const result = presentDashboard(
       {
         ...snapshot,
-        plannedReserveContribution: 400,
-        plannedInvestmentContribution: 1_500,
-        workflowSteps: [
-          {
-            id: "reserve",
-            label: "Reserva de emergência",
-            done: true,
-            hint: "Cadastre o aporte mensal em Reserva & investimentos",
-            amount: 0,
-          },
-        ],
+        fixedProjected: 5000,
+        installmentProjected: 2000,
+        debtProjected: 1000,
+        invoiceProjected: 3000,
+        invoicePeriodTotal: 3000,
       },
       [],
       {
-        reservaEmergencia: 14400,
-        outrosInvestimentos: 10000,
-        totalPatrimonio: 24400,
+        reservaEmergencia: 8000,
+        outrosInvestimentos: 0,
+        totalPatrimonio: 8000,
+      },
+      undefined,
+      undefined,
+      6,
+      20,
+      {
+        fixedProjected: 2000,
+        emergencyReserveAmount: 0,
+        installmentProjected: 500,
+        debtProjected: 0,
+        invoiceProjected: 1500,
+        invoicePeriodTotal: 1500,
       }
     );
 
-    expect(result.totais.aporteMensalReserva).toBe(0);
-    expect(result.totais.aporteMensalInvestimentos).toBe(1_900);
-    expect(result.passosFluxo[0]).toMatchObject({
-      id: "reserve",
-      dica: "Reserva completa. Aportes vão para investimentos.",
-      valor: 0,
-    });
+    // Meta from live basis: (2000+500+1500)*1.2*6 = 28800
+    expect(result.totais.metaReservaValor).toBe(28_800);
+    expect(result.totais.metaReservaFixosEssenciais).toBe(4000);
+    expect(result.totais.metaReservaProgresso).toBeCloseTo(8000 / 28_800);
+    expect(result.totais.metaReservaFaltante).toBe(20_800);
   });
 });

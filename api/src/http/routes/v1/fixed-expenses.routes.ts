@@ -42,7 +42,6 @@ function presentFixedExpenseItem(
 fixedExpensesRouter.get(
   "/",
   asyncHandler(async (req, res) => {
-    const { paymentKey } = await getUserFinancialPeriod(req.user!.id);
     const q = getQueryString(req, "q");
     const categoryIds = getQueryStringList(req, "categoryId");
     const active = getQueryString(req, "active");
@@ -61,9 +60,7 @@ fixedExpensesRouter.get(
       orderBy: { diaVencimento: "asc" },
       include: {
         categoria: true,
-        pagamentos: {
-          where: { mes: paymentKey.month, ano: paymentKey.year },
-        },
+        pagamentos: true,
       },
     });
     res.json(

@@ -94,11 +94,8 @@ type MetricCardsProps = {
   periodDays?: number;
   dailySpendingAllowance: number;
   availableForMisc?: number;
-  miscSpentToDate?: number;
   committedOutflows?: number;
   reserveTarget?: ReserveTargetProgress | null;
-  plannedReserveContribution?: number;
-  plannedInvestmentContribution?: number;
 };
 
 function projectedClass(projected: number) {
@@ -107,13 +104,11 @@ function projectedClass(projected: number) {
   return "amount-neutral";
 }
 
-const breakdownDividerClass =
-  "border-[color-mix(in_srgb,var(--finansee-muted)_18%,var(--finansee-border))]";
+const breakdownDividerClass = "border-border";
 const breakdownDialogClass =
   "flex max-h-[min(90vh,52rem)] w-full flex-col gap-0 overflow-hidden p-0 sm:max-w-2xl";
-const breakdownHoverClass = "hover:bg-[var(--finansee-hover)]";
-const breakdownIconWrapClass =
-  "bg-[var(--finansee-surface-muted)] text-[var(--finansee-muted)] ring-1 ring-[color-mix(in_srgb,var(--finansee-border)_82%,var(--finansee-muted)_18%)]";
+const breakdownHoverClass = "hover:bg-muted/60";
+const breakdownIconWrapClass = "bg-muted text-muted-foreground ring-1 ring-border";
 
 type BreakdownSectionMeta = {
   icon: LucideIcon;
@@ -515,11 +510,8 @@ export function MetricCards({
   periodDays = daysRemaining,
   dailySpendingAllowance,
   availableForMisc = 0,
-  miscSpentToDate = 0,
   committedOutflows = 0,
   reserveTarget = null,
-  plannedReserveContribution = 0,
-  plannedInvestmentContribution = 0,
 }: MetricCardsProps) {
   const isMobile = useIsMobile();
   const { hidden } = useHideValues();
@@ -547,8 +539,6 @@ export function MetricCards({
       invoices,
       period: range,
       periodo: period,
-      plannedInvestmentContribution,
-      plannedReserveContribution,
       reserveMovements,
       transactions,
     });
@@ -558,8 +548,6 @@ export function MetricCards({
     installments,
     invoices,
     period,
-    plannedInvestmentContribution,
-    plannedReserveContribution,
     reserveMovements,
     transactions,
   ]);
@@ -603,7 +591,6 @@ export function MetricCards({
           dailySpendingAllowance={metrics.dailyAllowance}
           daysRemaining={daysRemaining}
           label={financeScore.label}
-          miscSpentToDate={miscSpentToDate}
           periodDays={periodDays}
           periodLabel={periodLabel}
           projected={metrics.projectedTotal}
@@ -815,7 +802,6 @@ export function MetricCards({
             dailySpendingAllowance={metrics.dailyAllowance}
             daysRemaining={daysRemaining}
             label={financeScore.label}
-            miscSpentToDate={miscSpentToDate}
             periodDays={periodDays}
             periodLabel={periodLabel}
             projected={metrics.projectedTotal}

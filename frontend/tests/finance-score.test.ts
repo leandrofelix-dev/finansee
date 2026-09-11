@@ -6,7 +6,6 @@ import {
   scoreCarga,
   scoreFolga,
   scoreReserva,
-  scoreRitmo,
   type FinanceHealthInput,
 } from "@/components/organismos/dashboard/FinanceScore";
 
@@ -15,7 +14,6 @@ function baseInput(overrides: Partial<FinanceHealthInput> = {}): FinanceHealthIn
     availableForMisc: 500,
     committedOutflows: 2500,
     daysRemaining: 20,
-    miscSpentToDate: 100,
     periodDays: 30,
     projected: 1200,
     reserveAmount: 0,
@@ -30,23 +28,6 @@ describe("topic scorers", () => {
     expect(scoreFolga(1639.03, 5500)).toBeGreaterThan(scoreFolga(656.34, 5500));
   });
 
-  it("scores ritmo lower when misc spend is ahead of pace", () => {
-    const onPace = scoreRitmo({
-      availableForMisc: 400,
-      daysRemaining: 20,
-      miscSpentToDate: 100,
-      periodDays: 30,
-    });
-    const overPace = scoreRitmo({
-      availableForMisc: 50,
-      daysRemaining: 20,
-      miscSpentToDate: 450,
-      periodDays: 30,
-    });
-
-    expect(onPace).toBeGreaterThan(overPace);
-  });
-
   it("scores carga lower when committed share of income rises", () => {
     expect(scoreCarga(2000, 5500)).toBeGreaterThan(scoreCarga(4500, 5500));
   });
@@ -55,6 +36,32 @@ describe("topic scorers", () => {
     expect(scoreReserva(10000, 5500, 10000)).toBe(100);
     expect(scoreReserva(5000, 5500, 10000)).toBe(50);
     expect(scoreReserva(0, 5500, 10000)).toBe(0);
+  });
+
+  it("scores reserva higher when evolution shows consistent growth toward the target", () => {
+    const stagnant = scoreReserva(8000, 5500, 23688);
+    const growing = scoreReserva(8000, 5500, 23688, [
+      { data: "2026-06-01T12:00:00.000Z", saldo: 2000 },
+      { data: "2026-07-01T12:00:00.000Z", saldo: 4000 },
+      { data: "2026-08-01T12:00:00.000Z", saldo: 6000 },
+      { data: "2026-09-01T12:00:00.000Z", saldo: 8000 },
+    ], { targetMonths: 6 });
+
+    expect(stagnant).toBeLessThan(40);
+    expect(growing).toBeGreaterThan(stagnant);
+    expect(growing).toBeGreaterThan(50);
+  });
+
+  it("penalizes reserva score when evolution is declining", () => {
+    const stable = scoreReserva(8000, 5500, 23688);
+    const declining = scoreReserva(8000, 5500, 23688, [
+      { data: "2026-06-01T12:00:00.000Z", saldo: 14000 },
+      { data: "2026-07-01T12:00:00.000Z", saldo: 12000 },
+      { data: "2026-08-01T12:00:00.000Z", saldo: 10000 },
+      { data: "2026-09-01T12:00:00.000Z", saldo: 8000 },
+    ], { targetMonths: 6 });
+
+    expect(declining).toBeLessThan(stable);
   });
 });
 
@@ -72,13 +79,12 @@ describe("computeFinanceScore", () => {
 
     const weighted = result.topics.reduce((sum, topic) => sum + topic.contribution, 0);
     expect(result.score).toBe(Math.round(weighted));
-    expect(result.topics).toHaveLength(4);
+    expect(result.topics).toHaveLength(3);
     expect(result.topics.map((topic) => topic.weight).sort()).toEqual(
       [
         FINANCE_HEALTH_WEIGHTS.carga,
         FINANCE_HEALTH_WEIGHTS.folga,
         FINANCE_HEALTH_WEIGHTS.reserva,
-        FINANCE_HEALTH_WEIGHTS.ritmo,
       ].sort()
     );
   });
@@ -108,7 +114,6 @@ describe("computeFinanceScore", () => {
       baseInput({
         availableForMisc: 1800,
         committedOutflows: 2000,
-        miscSpentToDate: 200,
         projected: 2000,
         reserveAmount: 33000,
         reserveTargetAmount: 16500,
@@ -151,7 +156,6 @@ describe("computeFinanceScore", () => {
         baseInput({
           availableForMisc: 1800,
           committedOutflows: 2000,
-          miscSpentToDate: 200,
           projected: 2000,
           reserveAmount: 33000,
           reserveTargetAmount: 16500,
@@ -188,7 +192,6 @@ describe("computeFinanceScore", () => {
         baseInput({
           availableForMisc: 200,
           committedOutflows: 3800,
-          miscSpentToDate: 250,
           projected: 350,
           reserveAmount: 2500,
           spendableIncome: income,
@@ -201,7 +204,6 @@ describe("computeFinanceScore", () => {
         baseInput({
           availableForMisc: 0,
           committedOutflows: 5000,
-          miscSpentToDate: 500,
           projected: -800,
           reserveAmount: 0,
           spendableIncome: income,
@@ -214,7 +216,7 @@ describe("computeFinanceScore", () => {
 describe("buildFinanceHealthAdvice", () => {
   const income = 5500;
 
-  it("exposes four weighted factors with topic scores out of 100", () => {
+  it("exposes three weighted factors with topic scores out of 100", () => {
     const scored = computeFinanceScore(
       baseInput({
         projected: -220.05,
@@ -233,7 +235,7 @@ describe("buildFinanceHealthAdvice", () => {
       topics: scored.topics,
     });
 
-    expect(advice.factors).toHaveLength(4);
+    expect(advice.factors).toHaveLength(3);
     expect(advice.factors.every((factor) => factor.maxPoints === 100)).toBe(true);
     expect(advice.factors.reduce((sum, factor) => sum + factor.weightPercent, 0)).toBe(100);
     expect(advice.tips.some((tip) => tip.title === "Feche o período no positivo")).toBe(true);
@@ -277,8 +279,8 @@ describe("buildFinanceHealthAdvice", () => {
     expect(tip?.description).not.toMatch(/3 meses da renda/);
 
     const reserveFactor = advice.factors.find((factor) => factor.label === "Reserva de emergência");
-    expect(reserveFactor?.detail).toMatch(/meta configurada/);
+    expect(reserveFactor?.detail).toMatch(/abaixo da meta/);
     expect(reserveFactor?.detail).toMatch(/6 meses · \+20%/);
-    expect(reserveFactor?.weightPercent).toBe(20);
+    expect(reserveFactor?.weightPercent).toBe(25);
   });
 });

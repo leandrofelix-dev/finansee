@@ -5,6 +5,7 @@ import {
   getFinancialSnapshot,
   getMonthlyCashflow,
 } from "../../../domain/finance/index.js";
+import { todayForPeriodView } from "../../../domain/finance/financial-period.js";
 import { getPatrimonyTotals, listInvestmentPositions } from "../../../domain/patrimony/patrimony.js";
 import { getReserveEvolution } from "../../../domain/patrimony/patrimony-movements.js";
 import { getUserPreferences } from "../../../domain/user/preferences.js";
@@ -37,15 +38,19 @@ aggregatesRouter.get(
   "/dashboard",
   requireAuth,
   asyncHandler(async (req, res) => {
-    const referenceDate = req.query.referenceDate ? parseReferenceDate(req.query.referenceDate) : new Date();
-    const [snapshot, monthlyCashflow, patrimonyTotals, reserveEvolution, investmentPositions, preferences] =
+    const hasReferenceDate = Boolean(req.query.referenceDate);
+    const referenceDate = hasReferenceDate ? parseReferenceDate(req.query.referenceDate) : new Date();
+    const snapshot = await getFinancialSnapshot(req.user!.id, referenceDate);
+    const reserveAsOf = todayForPeriodView(snapshot.period);
+    const [monthlyCashflow, patrimonyTotals, reserveEvolution, investmentPositions, preferences, liveSnapshot] =
       await Promise.all([
-        getFinancialSnapshot(req.user!.id, referenceDate),
         getMonthlyCashflow(req.user!.id),
-        getPatrimonyTotals(req.user!.id),
+        getPatrimonyTotals(req.user!.id, reserveAsOf),
         getReserveEvolution(req.user!.id),
         listInvestmentPositions(req.user!.id),
         getUserPreferences(req.user!.id),
+        // Meta da reserva: sempre período atual (não acompanha projeções do período navegado).
+        hasReferenceDate ? getFinancialSnapshot(req.user!.id, new Date()) : Promise.resolve(snapshot),
       ]);
 
     const referenceQuery =
@@ -63,7 +68,8 @@ aggregatesRouter.get(
             reserveEvolution,
             investmentPositions,
             preferences.emergencyReserveTargetMonths,
-            preferences.emergencyReserveMarginPercent
+            preferences.emergencyReserveMarginPercent,
+            liveSnapshot
           )
         ),
         {

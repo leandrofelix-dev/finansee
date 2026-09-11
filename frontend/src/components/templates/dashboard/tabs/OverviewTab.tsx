@@ -125,8 +125,6 @@ export function OverviewTab({
           installments={installments}
           invoices={invoices}
           periodo={advice?.periodo}
-          plannedInvestmentContribution={advice?.totais.aporteMensalInvestimentos ?? 0}
-          plannedReserveContribution={advice?.totais.aporteMensalReserva ?? 0}
           reserveMovements={reserveMovements}
           transactions={transactions}
         />

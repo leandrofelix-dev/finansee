@@ -60,4 +60,18 @@ describe("invoice-evolution", () => {
       { key: "2026-08", mes: "08/2026", mesNumero: 8, ano: 2026, total: 200, esperado: 180, count: 1 },
     ]);
   });
+
+  it("starts from the first month with invoice value", () => {
+    const invoices = [
+      invoice({ id: "empty-1", cartaoId: "nubank", mes: 4, ano: 2026, valorReal: 0, valorEsperado: 0 }),
+      invoice({ id: "empty-2", cartaoId: "nubank", mes: 5, ano: 2026, valorReal: 0, valorEsperado: 0 }),
+      invoice({ id: "first", cartaoId: "nubank", mes: 6, ano: 2026, valorReal: 80, valorEsperado: 80 }),
+      invoice({ id: "next", cartaoId: "nubank", mes: 7, ano: 2026, valorReal: 100, valorEsperado: 100 }),
+    ];
+
+    expect(buildInvoiceEvolutionPoints(invoices).map((point) => point.key)).toEqual([
+      "2026-06",
+      "2026-07",
+    ]);
+  });
 });

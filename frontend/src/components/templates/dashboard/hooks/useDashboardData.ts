@@ -136,7 +136,7 @@ export function useDashboardData(
         } as Link)
       : null;
 
-    const [cards, categories, incomes, fixedExpenses, installments, transactions, debts, invoices, reserveMovements] =
+    const [cards, categories, incomes, fixedExpenses, installments, transactions, debts, invoices, reserveScope, investmentScope] =
       await Promise.all([
         fetchCollection<Cartao>(meLinks[COLLECTION_REL.cards]),
         fetchCollection<Categoria>(meLinks[COLLECTION_REL.categories]),
@@ -149,12 +149,27 @@ export function useDashboardData(
         fetchCollection<Divida>(meLinks[COLLECTION_REL.debts]),
         fetchCollection<Fatura>(meLinks[COLLECTION_REL.invoices]),
         movementsLink
-          ? fetchCollection<MovimentoPatrimonial>(movementsLink).catch(() => ({
+          ? fetchCollection<MovimentoPatrimonial>(
+              linkWithQuery(movementsLink, { escopo: "RESERVA_EMERGENCIA" })
+            ).catch(() => ({
+              data: [] as MovimentoPatrimonial[],
+              links: {},
+            }))
+          : Promise.resolve({ data: [] as MovimentoPatrimonial[], links: {} }),
+        movementsLink
+          ? fetchCollection<MovimentoPatrimonial>(
+              linkWithQuery(movementsLink, { escopo: "OUTRO_INVESTIMENTO" })
+            ).catch(() => ({
               data: [] as MovimentoPatrimonial[],
               links: {},
             }))
           : Promise.resolve({ data: [] as MovimentoPatrimonial[], links: {} }),
       ]);
+
+    const reserveMovements = {
+      data: [...reserveScope.data, ...investmentScope.data],
+      links: reserveScope.links,
+    };
 
     setData((current) => ({
       ...current,
