@@ -72,6 +72,11 @@ describe("fixed-expenses routes", () => {
 
     expect(response.status).toBe(200);
     expect(response.body.data[0].recurrenceLabel).toMatch(/Mensal · dia 5/);
+    expect(prismaMock.despesaFixa.findMany).toHaveBeenCalledWith(
+      expect.objectContaining({
+        include: expect.objectContaining({ pagamentos: true }),
+      })
+    );
   });
 
   it("POST / creates fixed expense", async () => {

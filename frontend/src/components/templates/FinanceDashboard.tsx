@@ -78,7 +78,7 @@ import {
   cardSortComparators,
   createCategorySortComparators,
   debtSortComparators,
-  fixedExpenseSortComparators,
+  createFixedExpenseSortComparators,
   incomeSortComparators,
   installmentSortComparators,
   invoiceSortComparators,
@@ -744,6 +744,12 @@ export function FinanceDashboard({
     [data.advice?.alocacoesCategorias]
   );
 
+  const fixedPaymentPeriod = getFinancialPeriodPaymentKey(data.advice?.periodo);
+  const fixedSortComparators = useMemo(
+    () => createFixedExpenseSortComparators(fixedPaymentPeriod),
+    [fixedPaymentPeriod.ano, fixedPaymentPeriod.mes]
+  );
+
   const globalSearch = readGlobalSearchParams(searchParams);
   const globalSearchActive = Boolean(globalSearch.query);
   const globalRecordId = globalSearch.recordId;
@@ -814,8 +820,8 @@ export function FinanceDashboard({
     resetKey: collectionFilterResetKey(resourceAppliedFilters("transactions")),
     screenKey: "transactions",
   });
-  const fixedPagination = useSortedPagination(fixedSource, fixedExpenseSortComparators, {
-    resetKey: collectionFilterResetKey(resourceAppliedFilters("fixed")),
+  const fixedPagination = useSortedPagination(fixedSource, fixedSortComparators, {
+    resetKey: `${collectionFilterResetKey(resourceAppliedFilters("fixed"))}&period=${fixedPaymentPeriod.ano}-${fixedPaymentPeriod.mes}`,
     screenKey: "fixed",
   });
   const installmentsPagination = useSortedPagination(installmentsSource, installmentSortComparators, {
@@ -1052,7 +1058,7 @@ export function FinanceDashboard({
         ) : (
           <CrudPageSkeleton
             variant={activeTab === "invoices" ? "invoice-grid" : "table"}
-            withPeriodNavigator={activeTab === "incomes"}
+            withPeriodNavigator={activeTab === "incomes" || activeTab === "fixed"}
           />
         )}
       </div>
@@ -1077,7 +1083,9 @@ export function FinanceDashboard({
   return (
     <div className={styles.page}>
       <>
-      {activeTab === "overview" || activeTab === "incomes" ? renderPeriodNavigator() : null}
+      {activeTab === "overview" || activeTab === "incomes" || activeTab === "fixed"
+        ? renderPeriodNavigator()
+        : null}
 
       {activeTab === "overview" && totals && surface === "dashboard" ? (
         <section className={dashboardStyles.topRow}>
@@ -1471,6 +1479,7 @@ export function FinanceDashboard({
             onEdit={(item) => edit("fixed", asRecord(item))}
             onDelete={(id) => remove("fixed", id)}
             onPaymentChange={setFixedExpensePayment}
+            paymentPeriod={fixedPaymentPeriod}
             summary={fixedExpensesSummary}
             sort={fixedPagination.sort}
           />
@@ -2044,6 +2053,7 @@ function FixedExpensesTable({
   onEdit,
   onDelete,
   onPaymentChange,
+  paymentPeriod,
   summary,
   sort,
 }: {
@@ -2053,6 +2063,7 @@ function FixedExpensesTable({
   onEdit: (item: FixedExpense) => void;
   onDelete: (id: string) => void;
   onPaymentChange: (item: FixedExpense, isPaid: boolean) => void;
+  paymentPeriod: { mes: number; ano: number };
   summary?: { count: number; total: number };
   sort?: TableSortBinding;
 }) {
@@ -2068,10 +2079,6 @@ function FixedExpensesTable({
     );
   }
 
-  const currentDate = new Date();
-  const currentMonth = currentDate.getMonth() + 1;
-  const currentYear = currentDate.getFullYear();
-
   return (
     <Table>
       <TableHeader>
@@ -2080,16 +2087,16 @@ function FixedExpensesTable({
           <ColumnHead kind="category" sort={sort} sortKey="category" />
           <ColumnHead icon={columnIcons.forecast} kind="money" label="Valor previsto" sort={sort} sortKey="money" />
           <ColumnHead kind="recurrence" sort={sort} sortKey="recurrence" />
-          <ColumnHead kind="status" label="Mês atual" sort={sort} sortKey="status" />
+          <ColumnHead kind="status" label="Status" sort={sort} sortKey="status" />
           <ColumnHead kind="actions" />
         </TableRow>
       </TableHeader>
       <TableBody>
         {expenses.map((expense) => {
           const isPaid = Boolean(
-            expense.pagamentos?.some(
-              (payment) => payment.mes === currentMonth && payment.ano === currentYear && payment.pago
-            )
+            expense.pagamentos?.find(
+              (payment) => payment.mes === paymentPeriod.mes && payment.ano === paymentPeriod.ano
+            )?.pago
           );
 
           return (

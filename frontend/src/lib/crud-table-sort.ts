@@ -103,24 +103,34 @@ export const transactionSortComparators = {
 
 export type TransactionSortKey = keyof typeof transactionSortComparators;
 
-export const fixedExpenseSortComparators = {
-  description: (left: FixedExpense, right: FixedExpense) => compareStrings(left.descricao, right.descricao),
-  category: (left: FixedExpense, right: FixedExpense) => compareStrings(left.categoria.nome, right.categoria.nome),
-  money: (left: FixedExpense, right: FixedExpense) =>
-    compareNumbers(moneyAmount(left.valor), moneyAmount(right.valor)),
-  recurrence: (left: FixedExpense, right: FixedExpense) =>
-    compareStrings(left.recurrenceLabel ?? left.tipoRecorrencia ?? "", right.recurrenceLabel ?? right.tipoRecorrencia ?? ""),
-  status: (left: FixedExpense, right: FixedExpense) => {
-    const now = new Date();
-    const month = now.getMonth() + 1;
-    const year = now.getFullYear();
-    const leftPaid = Boolean(left.pagamentos?.find((payment) => payment.mes === month && payment.ano === year)?.pago);
-    const rightPaid = Boolean(right.pagamentos?.find((payment) => payment.mes === month && payment.ano === year)?.pago);
-    return compareBooleans(leftPaid, rightPaid);
-  },
-} as const;
+export function createFixedExpenseSortComparators(paymentPeriod: { mes: number; ano: number }) {
+  return {
+    description: (left: FixedExpense, right: FixedExpense) => compareStrings(left.descricao, right.descricao),
+    category: (left: FixedExpense, right: FixedExpense) => compareStrings(left.categoria.nome, right.categoria.nome),
+    money: (left: FixedExpense, right: FixedExpense) =>
+      compareNumbers(moneyAmount(left.valor), moneyAmount(right.valor)),
+    recurrence: (left: FixedExpense, right: FixedExpense) =>
+      compareStrings(
+        left.recurrenceLabel ?? left.tipoRecorrencia ?? "",
+        right.recurrenceLabel ?? right.tipoRecorrencia ?? ""
+      ),
+    status: (left: FixedExpense, right: FixedExpense) => {
+      const leftPaid = Boolean(
+        left.pagamentos?.find(
+          (payment) => payment.mes === paymentPeriod.mes && payment.ano === paymentPeriod.ano
+        )?.pago
+      );
+      const rightPaid = Boolean(
+        right.pagamentos?.find(
+          (payment) => payment.mes === paymentPeriod.mes && payment.ano === paymentPeriod.ano
+        )?.pago
+      );
+      return compareBooleans(leftPaid, rightPaid);
+    },
+  } as const;
+}
 
-export type FixedExpenseSortKey = keyof typeof fixedExpenseSortComparators;
+export type FixedExpenseSortKey = keyof ReturnType<typeof createFixedExpenseSortComparators>;
 
 export const debtSortComparators = {
   description: (left: Debt, right: Debt) => compareStrings(left.descricao, right.descricao),
