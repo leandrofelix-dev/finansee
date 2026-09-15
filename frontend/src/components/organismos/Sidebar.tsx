@@ -1,5 +1,5 @@
 import { Link } from "react-router-dom";
-import { useEffect, useRef, useState, type ComponentType, type ReactNode } from "react";
+import { useState, type ComponentType, type ReactNode } from "react";
 import { useLocation } from "react-router-dom";
 import { ChevronDown, Pin } from "lucide-react";
 import { FinanseeLogo } from "@/components/atoms/FinanseeLogo";
@@ -15,17 +15,12 @@ import {
 import { cn } from "@/lib/utils";
 
 const SIDEBAR_PINNED_KEY = "finansee-sidebar-pinned";
-const SIDEBAR_HOVER_DELAY_MS = 100;
 
 const navItemClassName =
-  "sidebar-nav-item flex items-center gap-2 rounded-full py-2.5 text-sm font-medium leading-5 transition-colors [&_svg]:shrink-0";
+  "sidebar-nav-item flex items-center rounded-full py-2.5 text-sm font-medium leading-5 transition-colors [&_svg]:shrink-0";
 
-function NavItemLabel({ expanded, children }: { expanded: boolean; children: ReactNode }) {
-  return (
-    <span aria-hidden={!expanded} className="sidebar-nav-label min-w-0 truncate">
-      {children}
-    </span>
-  );
+function NavItemLabel({ children }: { children: ReactNode }) {
+  return <span className="sidebar-nav-label min-w-0 truncate">{children}</span>;
 }
 
 function navItemStateClassName(isActive: boolean) {
@@ -40,14 +35,12 @@ function NavLink({
   icon: Icon,
   pathname,
   exact,
-  expanded,
 }: {
   href: string;
   label: string;
   icon: ComponentType<{ size?: number }>;
   pathname: string;
   exact?: boolean;
-  expanded: boolean;
 }) {
   const isActive = isLinkActive(pathname, href, exact);
 
@@ -55,16 +48,12 @@ function NavLink({
     <Link
       aria-current={isActive ? "page" : undefined}
       aria-label={label}
-      className={cn(
-        navItemClassName,
-        expanded ? "gap-2 px-3" : "w-full justify-center gap-0 px-0",
-        navItemStateClassName(isActive)
-      )}
-      title={expanded ? undefined : label}
+      className={cn(navItemClassName, navItemStateClassName(isActive))}
+      title={label}
       to={href}
     >
       <Icon size={17} />
-      <NavItemLabel expanded={expanded}>{label}</NavItemLabel>
+      <NavItemLabel>{label}</NavItemLabel>
     </Link>
   );
 }
@@ -77,7 +66,6 @@ function NavSection({
   pathname,
   open,
   onToggle,
-  expanded,
 }: {
   id: string;
   label: string;
@@ -86,37 +74,31 @@ function NavSection({
   pathname: string;
   open: boolean;
   onToggle: (id: string) => void;
-  expanded: boolean;
 }) {
   const sectionActive = links.some((link) => isLinkActive(pathname, link.href, link.exact));
-  const showChildren = expanded && open;
 
   return (
-    <div className="grid gap-1">
+      <div className="grid gap-1">
       <button
-        aria-expanded={showChildren}
+        aria-expanded={open}
         aria-label={label}
         className={cn(
           navItemClassName,
-          "w-full appearance-none border-0 bg-transparent",
-          expanded ? "gap-2 px-3 text-left" : "justify-center gap-0 px-0",
-          navItemStateClassName(sectionActive && !expanded)
+          "w-full appearance-none border-0 bg-transparent text-left",
+          navItemStateClassName(sectionActive && !open)
         )}
-        onClick={() => expanded && onToggle(id)}
-        title={expanded ? undefined : label}
+        onClick={() => onToggle(id)}
+        title={label}
         type="button"
       >
         <Icon size={17} />
-        <NavItemLabel expanded={expanded}>{label}</NavItemLabel>
-        <ChevronDown
-          className={cn("sidebar-nav-chevron shrink-0", open && "rotate-180")}
-          size={15}
-        />
+        <NavItemLabel>{label}</NavItemLabel>
+        <ChevronDown className={cn("sidebar-nav-chevron shrink-0", open && "rotate-180")} size={15} />
       </button>
-      {showChildren ? (
-        <div className="ml-3 grid gap-1 border-l border-[var(--finansee-border)] pl-3">
+      {open ? (
+        <div className="sidebar-nav-section-children">
           {links.map((link) => (
-            <NavLink key={link.href} {...link} expanded={expanded} pathname={pathname} />
+            <NavLink key={link.href} {...link} pathname={pathname} />
           ))}
         </div>
       ) : null}
@@ -135,27 +117,6 @@ function readPinnedPreference() {
 export function Sidebar() {
   const { pathname } = useLocation();
   const [pinned, setPinned] = useState(readPinnedPreference);
-  const [hovered, setHovered] = useState(false);
-  const hoverTimeoutRef = useRef<number | null>(null);
-  const expanded = pinned || hovered;
-
-  function clearHoverTimeout() {
-    if (hoverTimeoutRef.current !== null) {
-      window.clearTimeout(hoverTimeoutRef.current);
-      hoverTimeoutRef.current = null;
-    }
-  }
-
-  function scheduleHover(next: boolean) {
-    clearHoverTimeout();
-    hoverTimeoutRef.current = window.setTimeout(() => {
-      setHovered(next);
-      hoverTimeoutRef.current = null;
-    }, SIDEBAR_HOVER_DELAY_MS);
-  }
-
-  useEffect(() => clearHoverTimeout, []);
-
   const [openSections, setOpenSections] = useState<Record<string, boolean>>({
     creditCards: true,
     outcome: true,
@@ -183,13 +144,9 @@ export function Sidebar() {
     <aside
       aria-label="Menu lateral"
       className="sidebar-rail hidden shrink-0 md:block"
-      data-expanded={expanded || undefined}
+      data-pinned={pinned || undefined}
     >
-      <div
-        className="sidebar-fixed"
-        onMouseEnter={() => scheduleHover(true)}
-        onMouseLeave={() => scheduleHover(false)}
-      >
+      <div className="sidebar-fixed">
         <div className="sidebar-suspended">
           <div className="sidebar-inner">
             <div className="sidebar-logo px-1 pb-1">
@@ -203,27 +160,23 @@ export function Sidebar() {
 
             <nav
               aria-label="Navegação principal"
-              className={cn(
-                "min-h-0 flex-1 overflow-y-auto overscroll-contain",
-                expanded ? "pr-1" : "pr-0"
-              )}
+              className="min-h-0 flex-1 overflow-y-auto overscroll-contain pr-1"
             >
               <div className="grid content-start gap-1">
                 <div className="grid gap-0.5">
                   {mainLinks.map((link) => (
-                    <NavLink key={link.href} {...link} expanded={expanded} pathname={pathname} />
+                    <NavLink key={link.href} {...link} pathname={pathname} />
                   ))}
                 </div>
 
-                <NavLink {...timelineLink} expanded={expanded} pathname={pathname} />
+                <NavLink {...timelineLink} pathname={pathname} />
 
                 <Separator className="sidebar-separator bg-[var(--finansee-border)]" />
 
-                <NavLink {...incomeLinks[0]} expanded={expanded} pathname={pathname} />
+                <NavLink {...incomeLinks[0]} pathname={pathname} />
 
                 <NavSection
                   {...navSections.outcome}
-                  expanded={expanded}
                   onToggle={toggleSection}
                   open={openSections.outcome}
                   pathname={pathname}
@@ -231,7 +184,6 @@ export function Sidebar() {
 
                 <NavSection
                   {...navSections.creditCards}
-                  expanded={expanded}
                   onToggle={toggleSection}
                   open={openSections.creditCards}
                   pathname={pathname}
@@ -240,7 +192,7 @@ export function Sidebar() {
                 {managementLinks
                   .filter((link) => link.href !== "/profile")
                   .map((link) => (
-                    <NavLink key={link.href} {...link} expanded={expanded} pathname={pathname} />
+                    <NavLink key={link.href} {...link} pathname={pathname} />
                   ))}
               </div>
             </nav>

@@ -192,6 +192,11 @@ function fixedExpenseAmount(expense: DespesaFixa) {
   return moneyAmount(expense.valor) * (1 + Math.abs(expense.margemVariacao) / 100);
 }
 
+/** Valor máximo de uma ocorrência (valor + margem de variação). */
+export function fixedExpenseMaxAmount(expense: DespesaFixa) {
+  return fixedExpenseAmount(expense);
+}
+
 function fixedExpenseOccurrenceDatesForPeriod(expense: DespesaFixa, period: DateRange) {
   const dataInicio = parseLocalDate(expense.dataInicio);
   if (!expense.ativo || !dataInicio || dataInicio > period.end) {
@@ -212,6 +217,16 @@ function fixedExpenseOccurrenceDatesForPeriod(expense: DespesaFixa, period: Date
     },
     period
   ).filter((date) => !dataFim || calendarDateOnOrBefore(date, dataFim));
+}
+
+/** Valor máximo no período: (valor + margem) × ocorrências. */
+export function fixedExpenseMaxAmountForPeriod(expense: DespesaFixa, period: DateRange) {
+  const occurrences = fixedExpenseOccurrenceDatesForPeriod(expense, period).length;
+  if (occurrences <= 0) {
+    return 0;
+  }
+
+  return fixedExpenseMaxAmount(expense) * occurrences;
 }
 
 function invoiceIsDueInPeriod(invoice: Fatura, period: DateRange) {
@@ -373,26 +388,32 @@ export function buildPeriodOutflowReceipts(
       continue;
     }
 
-    const amount = fixedExpenseAmount(expense);
+    const dates = fixedExpenseOccurrenceDatesForPeriod(expense, input.period);
+    if (dates.length === 0) {
+      continue;
+    }
+
+    const unitMax = fixedExpenseMaxAmount(expense);
     const paid = fixedExpenseIsPaidForPeriod(expense, input.periodo);
     const isReservePlan = Boolean(expense.reservaEmergencia);
-    for (const date of fixedExpenseOccurrenceDatesForPeriod(expense, input.period)) {
-      receipts.push({
-        description: expense.descricao,
-        date,
-        amount,
-        kind: "fixo",
-        detailLabel: isReservePlan ? "Aportes mensais" : undefined,
-        paid,
-        resourceId: expense.id,
-        href: hrefForOutflowKind("fixo"),
-        categoriaId: expense.categoriaId ?? expense.categoria?.id ?? null,
-        categoriaNome:
-          expense.categoria?.nome ??
-          (isReservePlan ? "Aportes mensais" : null),
-        categoriaCor: expense.categoria?.cor ?? (isReservePlan ? "#0f766e" : null),
-      });
-    }
+    const occurrenceLabel =
+      dates.length > 1 ? `${dates.length} ocorrências · valor máximo` : "Valor máximo";
+
+    receipts.push({
+      description: expense.descricao,
+      date: dates[dates.length - 1]!,
+      amount: unitMax * dates.length,
+      kind: "fixo",
+      detailLabel: isReservePlan ? "Aportes mensais" : occurrenceLabel,
+      paid,
+      resourceId: expense.id,
+      href: hrefForOutflowKind("fixo"),
+      categoriaId: expense.categoriaId ?? expense.categoria?.id ?? null,
+      categoriaNome:
+        expense.categoria?.nome ??
+        (isReservePlan ? "Aportes mensais" : null),
+      categoriaCor: expense.categoria?.cor ?? (isReservePlan ? "#0f766e" : null),
+    });
   }
 
   receipts.push(...cashInstallmentReceipts(input.installments, input.period));

@@ -103,7 +103,7 @@ import {
   periodRangeFromAdvice,
 } from "@/lib/income-receipts";
 import { computePeriodMetricTotals } from "@/lib/period-metrics";
-import { buildPeriodOutflowReceipts } from "@/lib/period-outflows";
+import { buildPeriodOutflowReceipts, fixedExpenseMaxAmountForPeriod } from "@/lib/period-outflows";
 import { reserveBalanceAsOf, viewDateForPeriod } from "@/lib/reserve-balance";
 import type {
   Card,
@@ -1011,13 +1011,25 @@ export function FinanceDashboard({
     invoicesPagination.setPage,
   ]);
 
-  const fixedExpensesSummary = useMemo(
-    () => ({
-      count: data.fixedExpenses.length,
-      total: data.fixedExpenses.reduce((sum, expense) => sum + fixedExpenseEffectiveAmount(expense), 0),
-    }),
-    [data.fixedExpenses]
-  );
+  const fixedExpensesSummary = useMemo(() => {
+    const fixoReceipts = periodExpenseReceipts.filter((receipt) => receipt.kind === "fixo");
+    return {
+      count: fixoReceipts.length,
+      periodLabel: data.advice?.periodo?.rotulo ?? "atual",
+      total: fixoReceipts.reduce((sum, receipt) => sum + receipt.amount, 0),
+    };
+  }, [data.advice?.periodo?.rotulo, periodExpenseReceipts]);
+
+  const fixedPeriodAmountById = useMemo(() => {
+    const amounts = new Map<string, number>();
+    for (const receipt of periodExpenseReceipts) {
+      if (receipt.kind !== "fixo") {
+        continue;
+      }
+      amounts.set(receipt.resourceId, (amounts.get(receipt.resourceId) ?? 0) + receipt.amount);
+    }
+    return amounts;
+  }, [periodExpenseReceipts]);
 
   const incomesPeriodSummary = useMemo(
     () => ({
@@ -1550,7 +1562,7 @@ export function FinanceDashboard({
           query={fixedFilter.q}
           title="Gastos fixos"
         >
-          <FixedExpensesOverview expenses={fixedSource} />
+          <FixedExpensesOverview expenses={fixedSource} periodAmounts={fixedPeriodAmountById} />
           <FixedExpensesTable
             collectionLinks={collectionLinks.fixed}
             expenses={fixedPagination.pageItems}
@@ -1559,6 +1571,8 @@ export function FinanceDashboard({
             onDelete={(id) => remove("fixed", id)}
             onPaymentChange={setFixedExpensePayment}
             paymentPeriod={fixedPaymentPeriod}
+            periodAmounts={fixedPeriodAmountById}
+            periodRange={periodRange}
             summary={fixedExpensesSummary}
             sort={fixedPagination.sort}
           />
@@ -2114,11 +2128,21 @@ function fixedExpenseEffectiveAmount(expense: FixedExpense) {
   return expense.valor * (1 + upperMargin / 100);
 }
 
-function FixedExpensesTotalBar({ count, total }: { count: number; total: number }) {
+function FixedExpensesTotalBar({
+  count,
+  periodLabel,
+  total,
+}: {
+  count: number;
+  periodLabel?: string;
+  total: number;
+}) {
+  const periodSuffix = periodLabel ? ` no período ${periodLabel}` : "";
   return (
     <div className={styles.fixedExpensesTotal}>
       <span className={styles.fixedExpensesTotalLabel}>
-        Total{count ? ` · ${count} ${count === 1 ? "gasto" : "gastos"}` : ""}
+        Valor máximo{periodSuffix}
+        {count ? ` · ${count} ${count === 1 ? "gasto" : "gastos"}` : ""}
       </span>
       <strong className={styles.fixedExpensesTotalValue}>{formatCurrency(total)}</strong>
     </div>
@@ -2133,6 +2157,8 @@ function FixedExpensesTable({
   onDelete,
   onPaymentChange,
   paymentPeriod,
+  periodAmounts,
+  periodRange,
   summary,
   sort,
 }: {
@@ -2143,17 +2169,38 @@ function FixedExpensesTable({
   onDelete: (id: string) => void;
   onPaymentChange: (item: FixedExpense, isPaid: boolean) => void;
   paymentPeriod: { mes: number; ano: number };
-  summary?: { count: number; total: number };
+  periodAmounts?: Map<string, number>;
+  periodRange?: { start: Date; end: Date } | null;
+  summary?: { count: number; total: number; periodLabel?: string };
   sort?: TableSortBinding;
 }) {
   const total = summary?.total ?? expenses.reduce((sum, expense) => sum + fixedExpenseEffectiveAmount(expense), 0);
   const count = summary?.count ?? expenses.length;
 
-  if (!count) {
+  function amountForExpense(expense: FixedExpense) {
+    if (periodAmounts?.has(expense.id)) {
+      return periodAmounts.get(expense.id) ?? 0;
+    }
+    if (periodRange) {
+      return fixedExpenseMaxAmountForPeriod(expense, periodRange);
+    }
+    return fixedExpenseEffectiveAmount(expense);
+  }
+
+  if (!count && !summary) {
     return (
       <>
         <EmptyTableState />
         <FixedExpensesTotalBar count={0} total={total} />
+      </>
+    );
+  }
+
+  if (!expenses.length) {
+    return (
+      <>
+        <EmptyTableState />
+        <FixedExpensesTotalBar count={count} periodLabel={summary?.periodLabel} total={total} />
       </>
     );
   }
@@ -2164,7 +2211,7 @@ function FixedExpensesTable({
         <TableRow>
           <ColumnHead icon={columnIcons.expense} kind="description" label="Gasto" sort={sort} sortKey="description" />
           <ColumnHead kind="category" sort={sort} sortKey="category" />
-          <ColumnHead icon={columnIcons.forecast} kind="money" label="Valor previsto" sort={sort} sortKey="money" />
+          <ColumnHead icon={columnIcons.forecast} kind="money" label="Valor máximo" sort={sort} sortKey="money" />
           <ColumnHead kind="recurrence" sort={sort} sortKey="recurrence" />
           <ColumnHead kind="status" label="Status" sort={sort} sortKey="status" />
           <ColumnHead kind="actions" />
@@ -2177,6 +2224,9 @@ function FixedExpensesTable({
               (payment) => payment.mes === paymentPeriod.mes && payment.ano === paymentPeriod.ano
             )?.pago
           );
+          const periodMax = amountForExpense(expense);
+          const unitMax = fixedExpenseEffectiveAmount(expense);
+          const occurrenceCount = unitMax > 0 ? Math.round(periodMax / unitMax) : 0;
 
           return (
             <TableRow key={expense.id}>
@@ -2189,9 +2239,13 @@ function FixedExpensesTable({
                 />
               </TextCell>
               <MoneyCell
-                subtitle={`margem +${Math.abs(expense.margemVariacao)}%`}
+                subtitle={
+                  occurrenceCount > 1
+                    ? `${occurrenceCount}× no período · margem +${Math.abs(expense.margemVariacao)}%`
+                    : `margem +${Math.abs(expense.margemVariacao)}%`
+                }
                 tone="negative"
-                value={fixedExpenseEffectiveAmount(expense)}
+                value={periodMax}
               />
               <TextCell>
                 <ExpenseRecurrenceTag expense={expense} />
@@ -2221,7 +2275,11 @@ function FixedExpensesTable({
         })}
       </TableBody>
       <TableMoneyFooter
-        countLabel={`${count} ${count === 1 ? "gasto" : "gastos"}`}
+        countLabel={
+          summary?.periodLabel
+            ? `Valor máximo · ${count} ${count === 1 ? "gasto" : "gastos"} no período ${summary.periodLabel}`
+            : `Valor máximo · ${count} ${count === 1 ? "gasto" : "gastos"}`
+        }
         labelColSpan={2}
         tone="negative"
         total={total}

@@ -70,14 +70,17 @@ export function ReserveEvolutionChart({ data }: ReserveEvolutionChartProps) {
     return <div className={styles.empty}>Registre aportes para acompanhar a evolução da reserva.</div>;
   }
 
+  const seriesColor = "color-mix(in srgb, var(--finansee-accent) 48%, var(--finansee-muted-soft, var(--finansee-muted)))";
+
   return (
     <div className={styles.reserveChartWrap}>
       <ResponsiveContainer height="100%" width="100%">
         <ComposedChart data={data} margin={{ top: 12, right: 12, left: 0, bottom: 4 }}>
           <defs>
             <linearGradient id="finanseeReserveAreaGradient" x1="0" x2="0" y1="0" y2="1">
-              <stop offset="0%" stopColor="color-mix(in srgb, var(--finansee-chart-income) 18%, transparent)" />
-              <stop offset="100%" stopColor="color-mix(in srgb, var(--finansee-chart-income) 2%, transparent)" />
+              <stop offset="0%" stopColor="color-mix(in srgb, var(--finansee-accent) 28%, transparent)" />
+              <stop offset="55%" stopColor="color-mix(in srgb, var(--finansee-accent) 10%, transparent)" />
+              <stop offset="100%" stopColor="color-mix(in srgb, var(--finansee-accent) 2%, transparent)" />
             </linearGradient>
           </defs>
           <CartesianGrid stroke="var(--finansee-border)" strokeDasharray="3 3" vertical={false} />
@@ -104,11 +107,16 @@ export function ReserveEvolutionChart({ data }: ReserveEvolutionChartProps) {
             type="monotone"
           />
           <Line
-            activeDot={{ r: 5, strokeWidth: 2, fill: "var(--finansee-surface)", stroke: "var(--finansee-chart-income)" }}
+            activeDot={{
+              r: 5,
+              strokeWidth: 2,
+              fill: "var(--finansee-surface)",
+              stroke: seriesColor,
+            }}
             dataKey="saldo"
-            dot={{ fill: "var(--finansee-chart-income)", r: 3, strokeWidth: 0 }}
+            dot={{ fill: seriesColor, r: 3, strokeWidth: 0 }}
             name="Saldo"
-            stroke="var(--finansee-chart-income)"
+            stroke={seriesColor}
             strokeWidth={2.25}
             type="monotone"
           />

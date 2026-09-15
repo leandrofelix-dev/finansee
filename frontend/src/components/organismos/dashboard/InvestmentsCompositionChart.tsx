@@ -59,7 +59,10 @@ export function InvestmentsCompositionChart({ data }: InvestmentsCompositionChar
           <defs>
             <linearGradient id="finanseeInvestmentsGradient" x1="0" x2="1" y1="0" y2="0">
               <stop offset="0%" stopColor="var(--finansee-chart-income)" />
-              <stop offset="100%" stopColor="color-mix(in srgb, var(--finansee-chart-income) 55%, #000000)" />
+              <stop
+                offset="100%"
+                stopColor="color-mix(in srgb, var(--finansee-chart-income) 42%, var(--finansee-chart-reserve))"
+              />
             </linearGradient>
           </defs>
           <CartesianGrid horizontal={false} stroke="var(--finansee-border)" strokeDasharray="3 3" />
