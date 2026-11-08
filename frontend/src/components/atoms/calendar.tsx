@@ -5,12 +5,68 @@ import {
   DayPicker,
   getDefaultClassNames,
   type DayButton,
+  type DropdownProps,
   type Locale,
 } from "react-day-picker"
 
 import { cn } from "@/lib/utils"
 import { Button, buttonVariants } from "@/components/atoms/base-button"
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/atoms/select"
 import { ChevronLeftIcon, ChevronRightIcon, ChevronDownIcon } from "lucide-react"
+
+function CalendarDropdown({
+  "aria-label": ariaLabel,
+  className,
+  disabled,
+  onChange,
+  options,
+  value,
+}: DropdownProps) {
+  const selectedValue = value == null || value === "" ? null : String(value)
+  const selectedLabel = options?.find((option) => String(option.value) === selectedValue)?.label
+
+  return (
+    <Select
+      disabled={disabled}
+      onValueChange={(next) => {
+        if (next == null) {
+          return
+        }
+
+        const nextValue = String(next)
+        onChange?.({
+          target: { value: nextValue },
+          currentTarget: { value: nextValue },
+        } as React.ChangeEvent<HTMLSelectElement>)
+      }}
+      value={selectedValue}
+    >
+      <SelectTrigger
+        aria-label={ariaLabel}
+        className={cn(
+          "h-(--cell-size)! w-auto! gap-1! rounded-(--cell-radius) px-2! py-0! text-sm! font-medium!",
+          className
+        )}
+        size="sm"
+      >
+        <SelectValue>{selectedLabel}</SelectValue>
+      </SelectTrigger>
+      <SelectContent align="start" alignItemWithTrigger={false} className="min-w-28">
+        {options?.map((option) => (
+          <SelectItem disabled={option.disabled} key={option.value} value={String(option.value)}>
+            {option.label}
+          </SelectItem>
+        ))}
+      </SelectContent>
+    </Select>
+  )
+}
 
 function Calendar({
   className,
@@ -62,8 +118,8 @@ function Calendar({
           defaultClassNames.month
         ),
         nav: cn(
-          "absolute inset-x-0 top-0 flex w-full items-center justify-between gap-1",
-          captionLayout !== "label" && "hidden",
+          "absolute inset-x-0 top-0 w-full items-center justify-between gap-1",
+          captionLayout === "label" ? "flex" : "hidden",
           defaultClassNames.nav
         ),
         button_previous: cn(
@@ -190,6 +246,7 @@ function Calendar({
         DayButton: ({ ...props }) => (
           <CalendarDayButton fill={fill} locale={locale} {...props} />
         ),
+        Dropdown: CalendarDropdown,
         WeekNumber: ({ children, ...props }) => {
           const Cell = fill ? "div" : "td"
           return (
