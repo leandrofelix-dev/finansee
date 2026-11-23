@@ -63,7 +63,7 @@ export function canMarkInstallmentPayment(formaPagamento?: string | null) {
   return formaPagamento === "DINHEIRO" || formaPagamento === "CASH";
 }
 
-/** RN-147 */
+/** RN-147: gasto avulso pode ser lançado em um cartão; a data define a fatura. */
 export function miscTransactionAllowsCardLink() {
-  return false;
+  return true;
 }

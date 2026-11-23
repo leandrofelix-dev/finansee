@@ -48,7 +48,8 @@ export const installmentSortComparators = {
 export type InstallmentSortKey = keyof typeof installmentSortComparators;
 
 export const invoiceSortComparators = {
-  card: (left: Invoice, right: Invoice) => compareStrings(left.cartao.nome, right.cartao.nome),
+  card: (left: Invoice, right: Invoice) =>
+    compareStrings(left.cartao.nome, right.cartao.nome) || compareStrings(left.cartaoId, right.cartaoId),
   month: (left: Invoice, right: Invoice) =>
     compareNumbers(left.ano * 12 + left.mes, right.ano * 12 + right.mes),
   status: (left: Invoice, right: Invoice) => compareStrings(left.status, right.status),

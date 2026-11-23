@@ -7,6 +7,7 @@ export type ResourceFilters = {
   type: string;
   status: string;
   active: string;
+  month: string;
 };
 
 export const emptyResourceFilters: ResourceFilters = {
@@ -16,6 +17,7 @@ export const emptyResourceFilters: ResourceFilters = {
   type: "",
   status: "",
   active: "",
+  month: "",
 };
 
 export function filtersToQuery(resource: CrudResourceKey, filters: ResourceFilters) {
@@ -28,7 +30,10 @@ export function filtersToQuery(resource: CrudResourceKey, filters: ResourceFilte
   if (filters.type) query.type = filters.type;
   if (filters.status) query.status = filters.status;
   if (filters.active) query.active = filters.active;
-  if (resource === "transactions") query.miscOnly = "true";
+  if (resource === "transactions") {
+    query.miscOnly = "true";
+    if (filters.month) query.month = filters.month;
+  }
 
   return query;
 }

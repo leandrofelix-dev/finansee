@@ -14,6 +14,49 @@
   gap: 14px;
 }
 
+.monthSummary {
+  position: sticky;
+  bottom: 0;
+  z-index: 5;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px 20px;
+  width: 100%;
+  min-width: 0;
+  padding: 12px 14px;
+  border: 1px solid var(--finansee-border);
+  border-radius: var(--finansee-radius-lg);
+  background: var(--finansee-surface);
+  box-shadow: var(--shadow-card);
+}
+
+.monthSummaryPicker {
+  display: grid;
+  gap: 6px;
+  min-width: min(100%, 220px);
+}
+
+.monthSummaryTotal {
+  display: grid;
+  gap: 2px;
+  margin-left: auto;
+  text-align: right;
+}
+
+.monthSummaryLabel {
+  color: var(--finansee-muted);
+  font-size: 0.78rem;
+  font-weight: 650;
+}
+
+.monthSummaryValue {
+  font-size: 1.15rem;
+  font-weight: 750;
+  letter-spacing: -0.03em;
+}
+
 .summarySection {
   display: flex;
   flex-direction: column;

@@ -21,6 +21,6 @@ export declare function invoiceFieldEditable(field: string, isEditing: boolean):
 export declare function invoiceIdentityLocked(isEditing: boolean): boolean;
 /** RN-138 */
 export declare function canMarkInstallmentPayment(formaPagamento?: string | null): formaPagamento is "DINHEIRO" | "CASH";
-/** RN-147 */
+/** RN-147: gasto avulso pode ser lançado em um cartão; a data define a fatura. */
 export declare function miscTransactionAllowsCardLink(): boolean;
 //# sourceMappingURL=form-rules.d.ts.map

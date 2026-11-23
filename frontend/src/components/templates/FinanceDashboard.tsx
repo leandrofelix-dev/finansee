@@ -69,7 +69,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/atoms/table";
-import { StyledSelect, Field } from "@/components/moleculas/FormControls";
+import { MonthInput, StyledSelect, Field } from "@/components/moleculas/FormControls";
 import dashboardStyles from "@/components/organismos/dashboard/dashboard.module.css";
 import { useDashboardNavigation } from "@/context/DashboardNavigationContext";
 import { usePagination } from "@/hooks/usePagination";
@@ -885,7 +885,10 @@ export function FinanceDashboard({
     visibleInstallments,
   ]);
   const invoicesSource = useMemo(
-    () => filterForGlobalRecord(timelineInvoices, "invoices"),
+    () =>
+      [...filterForGlobalRecord(timelineInvoices, "invoices")].sort(
+        (left, right) => invoiceSortComparators.card(left, right)
+      ),
     [timelineInvoices, filterForGlobalRecord]
   );
   const debtsSource = useMemo(
@@ -1070,7 +1073,7 @@ export function FinanceDashboard({
     }
 
     if (resource === "transactions") {
-      return <TransactionForm categories={data.categories} editing={formEditing} onSubmit={(event) => submit("transactions", event)} onCancel={onCancel} />;
+      return <TransactionForm cards={data.cards} categories={data.categories} editing={formEditing} onSubmit={(event) => submit("transactions", event)} onCancel={onCancel} />;
     }
 
     if (resource === "fixed") {
@@ -1377,6 +1380,12 @@ export function FinanceDashboard({
               <Field label="Categoria">
                 <CategoryMultiSelect categories={data.categories} onChange={(categoryId) => updateDraftFilters("transactions", { categoryId })} value={transactionsFilter.categoryId} />
               </Field>
+              <Field label="Mês">
+                <MonthInput
+                  onChange={(event) => updateDraftFilters("transactions", { month: event.target.value })}
+                  value={transactionsFilter.month}
+                />
+              </Field>
             </>
           }
           filtering={filteringResource === "transactions"}
@@ -1612,8 +1621,9 @@ export function FinanceDashboard({
           title="Faturas"
         >
           <InvoiceTimeline
-            allInvoices={data.invoices}
             collectionLinks={collectionLinks.invoices}
+            installments={data.installments}
+            transactions={data.transactions}
             highlightedInvoiceId={highlightedInvoiceId}
             invoices={invoicesPagination.pageItems}
             monthInvoiceCount={timelineInvoices.length}

@@ -378,19 +378,21 @@ export function CategorySelect({
 export function CardSelect({
   cards,
   defaultValue,
+  emptyLabel,
   onChange,
   required,
   value,
 }: {
   cards: Cartao[];
   defaultValue?: string;
+  emptyLabel?: string;
   onChange?: (cardId: string) => void;
   required?: boolean;
   value?: string;
 }) {
   const isMobile = useIsMobile();
   const { open, setOpen, sheetDrag, handleOpenChange } = useMobileOptionSheet(isMobile);
-  const emptyLabel = onChange ? "Todos" : required ? "Selecione" : "Sem cartão";
+  const resolvedEmptyLabel = emptyLabel ?? (onChange ? "Todos" : required ? "Selecione" : "Sem cartão");
   const allowEmpty = Boolean(onChange) || !required;
   const [internalValue, setInternalValue] = useState(() => defaultValue ?? "");
   const selectedValue = value === undefined ? internalValue : (value ?? "");
@@ -443,7 +445,7 @@ export function CardSelect({
           ) : (
             <>
               <CreditCard size={16} />
-              {emptyLabel}
+              {resolvedEmptyLabel}
             </>
           )}
         </Button>
@@ -457,7 +459,7 @@ export function CardSelect({
             {allowEmpty ? (
               <MobileOptionRow onClick={() => selectCard("")} selected={!selectedValue}>
                 <CreditCard className="shrink-0 text-muted-foreground" size={18} />
-                <span>{emptyLabel}</span>
+                <span>{resolvedEmptyLabel}</span>
               </MobileOptionRow>
             ) : null}
             {sortedCards.map((card) => (
@@ -484,12 +486,12 @@ export function CardSelect({
             {selectedCard ? (
               <CardOptionLabel color={selectedCard.cor} name={selectedCard.nome} />
             ) : (
-              emptyLabel
+              resolvedEmptyLabel
             )}
           </SelectValue>
         </SelectTrigger>
         <SelectContent>
-          <SelectItem value="">{emptyLabel}</SelectItem>
+          <SelectItem value="">{resolvedEmptyLabel}</SelectItem>
           {sortedCards.map((card) => (
             <SelectItem key={card.id} value={card.id}>
               <CardOptionLabel color={card.cor} name={card.nome} />

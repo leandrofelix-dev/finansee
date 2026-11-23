@@ -145,6 +145,33 @@ describe("finance period helpers", () => {
     expect(invoiceRemainingForPeriod(invoices, [], period)).toBe(900);
   });
 
+  it("keeps card purchases inside the invoice instead of subtracting them again", () => {
+    const invoices = [
+      {
+        cartaoId: "card-1",
+        valorReal: 500,
+        valorEsperado: 500,
+        valorRealManual: false,
+        status: "ABERTA",
+        mes: 6,
+        ano: 2026,
+        cartao: { diaVencimento: 12 },
+      },
+    ];
+    const transactions = [
+      {
+        valor: 100,
+        tipo: "SAIDA",
+        data: new Date(2026, 5, 15),
+        cartaoId: "card-1",
+        compraParceladaId: null,
+        categoriaId: null,
+      },
+    ];
+
+    expect(invoiceRemainingForPeriod(invoices, transactions, period)).toBe(500);
+  });
+
   it("ignores paid invoices when computing remaining amount", () => {
     const invoices = [
       {

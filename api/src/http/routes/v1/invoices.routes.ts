@@ -29,7 +29,7 @@ invoicesRouter.get(
         ...(status ? { status: status as "ABERTA" | "FECHADA" | "PAGA" } : {}),
         ...(q ? { cartao: { nome: textContains(q) } } : {}),
       },
-      orderBy: [{ ano: "desc" }, { mes: "desc" }],
+      orderBy: [{ ano: "desc" }, { mes: "desc" }, { cartao: { nome: "asc" } }, { cartaoId: "asc" }],
       include: { cartao: true },
     });
     res.json(collectionResponse(serialize(invoices), invoiceLinks(), { count: invoices.length }));

@@ -20,7 +20,6 @@ import {
   columnIcons,
   DescriptionCell,
   EmptyTableState,
-  formatCurrency,
   invoiceStatusTone,
   MoneyCell,
   MonthYearCell,
@@ -28,19 +27,20 @@ import {
   TableMoneyFooter,
   TextCell,
 } from "@/components/moleculas/TableColumns";
-import { formatMonthYear } from "@/lib/format";
+import { formatCurrency, formatDate, formatMonthYear } from "@/lib/format";
 import {
   canMarkInstallmentPayment,
   itemAllowsDelete,
   itemAllowsUpdate,
 } from "@/lib/hateoas-helpers";
+import { buildInvoiceComposition, type InvoiceComposition } from "@/lib/invoice-composition";
 import { getInstallmentParcels, getInstallmentProgress } from "@/lib/installment-progress";
 import { hrefForInvoice } from "@/lib/navigation";
 import { paymentMethodLabel } from "@/lib/payment-method";
 import { getCategoryIcon } from "@/lib/category-icons";
 import { cn } from "@/lib/utils";
 import type { TableSortBinding } from "@/lib/table-sort";
-import type { CompraParcelada as Installment, Fatura as Invoice } from "@/types/domain";
+import type { CompraParcelada as Installment, Fatura as Invoice, Movimentacao } from "@/types/domain";
 import type { Link } from "@/types/hateoas";
 import styles from "@/components/templates/FinanceDashboard.module.css";
 
@@ -128,16 +128,6 @@ function dueToneBadgeClass(tone: InvoiceDueTone) {
   if (tone === "warning") return "badge badge-warning";
   if (tone === "success") return "badge badge-success";
   return "badge";
-}
-
-function invoiceLimitUsage(invoice: Invoice, cardInvoices: Invoice[]) {
-  const used = cardInvoices
-    .filter((item) => item.cartaoId === invoice.cartaoId && item.status !== "PAGA")
-    .reduce((sum, item) => sum + invoiceEffectiveAmount(item), 0);
-  const limit = Math.max(0, invoice.cartao.limite);
-  const ratio = limit > 0 ? Math.min(1, used / limit) : 0;
-
-  return { used, limit, percent: Math.round(ratio * 100) };
 }
 
 const invoiceFieldLabelClass =
@@ -406,9 +396,72 @@ export function InstallmentsTable({
   );
 }
 
+function InvoiceCompositionBlock({ composition }: { composition: InvoiceComposition }) {
+  const cashWidth = composition.total > 0 ? (composition.cash / composition.total) * 100 : 0;
+  const installmentWidth = composition.total > 0 ? (composition.installments / composition.total) * 100 : 0;
+
+  return (
+    <div className="mt-5 min-w-0">
+      <div className={invoiceFieldLabelClass}>Resumo da fatura</div>
+      <div className="mt-2 flex h-1.5 overflow-hidden rounded-full bg-muted">
+        {cashWidth > 0 ? (
+          <div className="h-full bg-sky-500" style={{ width: `${cashWidth}%` }} />
+        ) : null}
+        {installmentWidth > 0 ? (
+          <div className="h-full bg-violet-500" style={{ width: `${installmentWidth}%` }} />
+        ) : null}
+      </div>
+      <div className="mt-2 grid gap-1.5 text-sm">
+        <div className="flex items-center justify-between gap-3">
+          <span className="inline-flex min-w-0 items-center gap-2 text-muted-foreground">
+            <span className="size-2 shrink-0 rounded-full bg-sky-500" />
+            Compras à vista
+          </span>
+          <span className="shrink-0 tabular-nums">
+            {formatCurrency(composition.cash)}
+            <span className="ml-2 text-xs text-muted-foreground">{composition.cashPercent}%</span>
+          </span>
+        </div>
+        <div className="flex items-center justify-between gap-3">
+          <span className="inline-flex min-w-0 items-center gap-2 text-muted-foreground">
+            <span className="size-2 shrink-0 rounded-full bg-violet-500" />
+            Parcelamentos
+          </span>
+          <span className="shrink-0 tabular-nums">
+            {formatCurrency(composition.installments)}
+            <span className="ml-2 text-xs text-muted-foreground">{composition.installmentPercent}%</span>
+          </span>
+        </div>
+      </div>
+
+      <div className={cn(invoiceFieldLabelClass, "mt-5")}>Lançamentos</div>
+      {composition.items.length ? (
+        <ul className="mt-2 divide-y divide-border">
+          {composition.items.map((item) => (
+            <li className="flex items-start justify-between gap-3 py-2" key={item.id}>
+              <div className="min-w-0">
+                <div className="truncate text-sm font-medium text-foreground">{item.description}</div>
+                <div className="mt-0.5 text-xs text-muted-foreground">
+                  {formatDate(item.date)} · {item.kindLabel}
+                </div>
+              </div>
+              <div className="shrink-0 text-sm font-medium tabular-nums amount-negative">
+                {formatCurrency(item.amount)}
+              </div>
+            </li>
+          ))}
+        </ul>
+      ) : (
+        <p className="mt-2 text-sm text-muted-foreground">Nenhum lançamento nesta fatura.</p>
+      )}
+    </div>
+  );
+}
+
 export function InvoiceTimeline({
   invoices,
-  allInvoices,
+  installments = [],
+  transactions = [],
   collectionLinks,
   highlightedInvoiceId,
   monthLabel,
@@ -423,7 +476,8 @@ export function InvoiceTimeline({
   totalAmount,
 }: {
   invoices: Invoice[];
-  allInvoices?: Invoice[];
+  installments?: Installment[];
+  transactions?: Movimentacao[];
   collectionLinks: Record<string, Link>;
   highlightedInvoiceId?: string | null;
   monthLabel: string;
@@ -437,7 +491,6 @@ export function InvoiceTimeline({
   recalculating?: boolean;
   totalAmount: number;
 }) {
-  const usageInvoices = allInvoices ?? invoices;
   const invoiceCount = monthInvoiceCount ?? invoices.length;
 
   useEffect(() => {
@@ -513,10 +566,9 @@ export function InvoiceTimeline({
               const due = invoiceDueDate(invoice);
               const dueMeta = invoiceDueMeta(invoice);
               const amount = invoiceEffectiveAmount(invoice);
-              const usage = invoiceLimitUsage(invoice, usageInvoices);
+              const composition = buildInvoiceComposition(invoice, installments, transactions);
               const canEdit = itemAllowsUpdate("invoices", asRecord(invoice), collectionLinks);
               const canDelete = itemAllowsDelete("invoices", asRecord(invoice), collectionLinks);
-              const brandColor = invoice.cartao.cor || "var(--finansee-muted-soft)";
               const isPaid = invoice.status === "PAGA";
 
               return (
@@ -553,20 +605,11 @@ export function InvoiceTimeline({
                       </p>
                     </div>
                     <div className="flex shrink-0 items-center gap-0.5 self-start">
-                      {canDelete ? (
-                        <div className="opacity-100 transition-opacity md:opacity-0 md:group-hover:opacity-100 md:group-focus-within:opacity-100">
-                          <Actions onDelete={() => onDelete(invoice.id)} />
-                        </div>
-                      ) : null}
-                      {canEdit ? (
-                        <button
-                          aria-label={`Abrir fatura ${invoice.cartao.nome}`}
-                          className="grid size-8 place-items-center rounded-full text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
-                          onClick={() => onEdit(invoice)}
-                          type="button"
-                        >
-                          <ChevronRight size={16} strokeWidth={2} />
-                        </button>
+                      {canEdit || canDelete ? (
+                        <Actions
+                          onDelete={canDelete ? () => onDelete(invoice.id) : undefined}
+                          onEdit={canEdit ? () => onEdit(invoice) : undefined}
+                        />
                       ) : null}
                     </div>
                   </div>
@@ -597,23 +640,7 @@ export function InvoiceTimeline({
                     </div>
                   </div>
 
-                  <div className="mt-5 min-w-0">
-                    <div className="flex items-baseline justify-between gap-2">
-                      <div className={invoiceFieldLabelClass}>Utilizado</div>
-                      <div className="text-xs font-medium tabular-nums text-muted-foreground">
-                        {usage.percent}%
-                      </div>
-                    </div>
-                    <div className="mt-2 h-1 overflow-hidden rounded-full bg-muted">
-                      <div
-                        className="finansee-progress-fill h-full rounded-full transition-[width] duration-300"
-                        style={{
-                          width: `${usage.percent}%`,
-                          backgroundColor: brandColor,
-                        }}
-                      />
-                    </div>
-                  </div>
+                  <InvoiceCompositionBlock composition={composition} />
                 </article>
               );
             })}

@@ -11,10 +11,15 @@ import {
 const prismaMock = vi.hoisted(() => ({
   movimentacao: {
     findMany: vi.fn(),
+    findFirst: vi.fn(),
     create: vi.fn(),
     update: vi.fn(),
     delete: vi.fn(),
   },
+}));
+
+const recalculateMock = vi.hoisted(() => ({
+  recalculateInvoicesForCardChargeChange: vi.fn().mockResolvedValue({ count: 0, invoiceIds: [] }),
 }));
 
 vi.mock("../../src/infrastructure/auth/session.js", () => ({
@@ -25,7 +30,11 @@ vi.mock("../../src/infrastructure/prisma/client.js", () => ({
   prisma: prismaMock,
 }));
 
+vi.mock("../../src/domain/invoice/recalculate.js", () => recalculateMock);
+
+import { recalculateInvoicesForCardChargeChange } from "../../src/domain/invoice/recalculate.js";
 import { transactionsRouter } from "../../src/http/routes/v1/transactions.routes.js";
+import { TEST_CARD_ID } from "../helpers/http-test-helpers.js";
 
 const app = createRouterTestApp(transactionsRouter, "/api/v1/transactions");
 
@@ -80,6 +89,50 @@ describe("transactions routes", () => {
     expect(createCall?.data.data.getMonth()).toBe(5);
     expect(createCall?.data.data.getDate()).toBe(15);
     expect(createCall?.data.data.getHours()).toBe(12);
+    expect(recalculateInvoicesForCardChargeChange).not.toHaveBeenCalled();
+  });
+
+  it("POST / recalculates the invoice when the expense is on a card", async () => {
+    const purchaseDate = new Date(2026, 10, 16, 12, 0, 0, 0);
+    prismaMock.movimentacao.create.mockResolvedValue({
+      ...transactionRecord,
+      cartaoId: TEST_CARD_ID,
+      data: purchaseDate,
+    });
+
+    const response = await request(app).post("/api/v1/transactions").send({
+      descricao: "Mercado",
+      valor: 80,
+      data: "2026-11-16",
+      tipo: "SAIDA",
+      categoriaId: TEST_CATEGORY_ID,
+      cartaoId: TEST_CARD_ID,
+    });
+
+    expect(response.status).toBe(201);
+    expect(recalculateInvoicesForCardChargeChange).toHaveBeenCalledWith(
+      TEST_USER.id,
+      [TEST_CARD_ID],
+      [purchaseDate]
+    );
+  });
+
+  it("GET / filters transactions by calendar month", async () => {
+    prismaMock.movimentacao.findMany.mockResolvedValue([]);
+
+    const response = await request(app).get("/api/v1/transactions?month=2026-11");
+
+    expect(response.status).toBe(200);
+    expect(prismaMock.movimentacao.findMany).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: expect.objectContaining({
+          data: {
+            gte: new Date(2026, 10, 1, 0, 0, 0, 0),
+            lt: new Date(2026, 11, 1, 0, 0, 0, 0),
+          },
+        }),
+      })
+    );
   });
 
   it("POST / rejects installment link", async () => {
@@ -108,6 +161,38 @@ describe("transactions routes", () => {
 
     expect(response.status).toBe(200);
     expect(response.body.data.valor).toBe(300);
+    expect(recalculateInvoicesForCardChargeChange).toHaveBeenCalled();
+  });
+
+  it("PUT / recalculates the previous and the next card", async () => {
+    const previousDate = new Date(2026, 9, 10, 12, 0, 0, 0);
+    const nextDate = new Date(2026, 10, 20, 12, 0, 0, 0);
+    const nextCardId = "33333333-3333-4333-8333-333333333333";
+    prismaMock.movimentacao.findFirst.mockResolvedValue({
+      cartaoId: TEST_CARD_ID,
+      data: previousDate,
+    });
+    prismaMock.movimentacao.update.mockResolvedValue({
+      ...transactionRecord,
+      cartaoId: nextCardId,
+      data: nextDate,
+    });
+
+    const response = await request(app).put(`/api/v1/transactions/${TEST_TRANSACTION_ID}`).send({
+      descricao: "Mercado",
+      valor: 300,
+      data: "2026-11-20",
+      tipo: "SAIDA",
+      categoriaId: TEST_CATEGORY_ID,
+      cartaoId: nextCardId,
+    });
+
+    expect(response.status).toBe(200);
+    expect(recalculateInvoicesForCardChargeChange).toHaveBeenCalledWith(
+      TEST_USER.id,
+      [TEST_CARD_ID, nextCardId],
+      [previousDate, nextDate]
+    );
   });
 
   it("DELETE /:id removes transaction", async () => {

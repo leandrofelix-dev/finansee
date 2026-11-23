@@ -3,8 +3,12 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 const prismaMock = vi.hoisted(() => ({
   cartao: {
     findMany: vi.fn(),
+    findFirst: vi.fn(),
   },
   compraParcelada: {
+    findMany: vi.fn(),
+  },
+  movimentacao: {
     findMany: vi.fn(),
   },
   faturaCartao: {
@@ -55,6 +59,7 @@ beforeEach(() => {
   vi.clearAllMocks();
   prismaMock.cartao.findMany.mockResolvedValue([card]);
   prismaMock.compraParcelada.findMany.mockResolvedValue([cardInstallment]);
+  prismaMock.movimentacao.findMany.mockResolvedValue([]);
 });
 
 describe("recalculateInvoicesForMonths", () => {

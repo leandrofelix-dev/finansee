@@ -21,8 +21,9 @@ import {
   installmentShowPaymentDetails,
 } from "@finances/shared-types";
 import {
+  installmentAmountsLeaveRemainder,
   syncInstallmentAmounts,
-  type InstallmentAmountDriver,
+  type InstallmentAmountField,
 } from "@/lib/installment-amounts";
 import { toDateInputValue } from "@/lib/form-dates";
 import {
@@ -65,7 +66,10 @@ export function InstallmentForm(props: {
   const [quantidadeParcelas, setQuantidadeParcelas] = useState(() =>
     numberText(editing, "quantidadeParcelas")
   );
-  const [amountDriver, setAmountDriver] = useState<InstallmentAmountDriver>("total");
+  const [amountInputs, setAmountInputs] = useState<[InstallmentAmountField, InstallmentAmountField]>([
+    "total",
+    "count",
+  ]);
   const [dataCompra, setDataCompra] = useState(() => initialPurchaseDate(editing));
   const [parcelaInicial, setParcelaInicial] = useState(() => numberText(editing, "parcelaInicial", "1"));
   const [parcelaManual, setParcelaManual] = useState(isEditing);
@@ -110,13 +114,28 @@ export function InstallmentForm(props: {
     });
   }, [dataCompra, formaPagamento, quantidadeParcelas, selectedCard?.diaFechamento]);
 
-  function applyAmountSync(
+  function commitAmounts(
     fields: { valorTotal: string; valorParcela: string; quantidadeParcelas: string },
-    driver: InstallmentAmountDriver
+    inputs: [InstallmentAmountField, InstallmentAmountField]
   ) {
-    const synced = syncInstallmentAmounts(fields, driver);
+    const derived = (["total", "parcel", "count"] as const).find((field) => !inputs.includes(field));
+    if (!derived) {
+      return;
+    }
+
+    const synced = syncInstallmentAmounts(fields, derived);
     setValorTotal(synced.valorTotal);
     setValorParcela(synced.valorParcela);
+    setQuantidadeParcelas(synced.quantidadeParcelas);
+    setAmountInputs(inputs);
+  }
+
+  function inputsAfterEdit(field: InstallmentAmountField): [InstallmentAmountField, InstallmentAmountField] {
+    if (amountInputs.includes(field)) {
+      return amountInputs;
+    }
+
+    return [amountInputs[1], field];
   }
 
   function handlePaymentMethodChange(event: ChangeEvent<HTMLSelectElement>) {
@@ -128,18 +147,18 @@ export function InstallmentForm(props: {
   }
 
   function handleTotalChange(event: ChangeEvent<HTMLInputElement>) {
-    setAmountDriver("total");
-    applyAmountSync(
-      { valorTotal: event.target.value, valorParcela, quantidadeParcelas },
-      "total"
+    const nextTotal = event.target.value;
+    commitAmounts(
+      { valorTotal: nextTotal, valorParcela, quantidadeParcelas },
+      inputsAfterEdit("total")
     );
   }
 
   function handleParcelChange(event: ChangeEvent<HTMLInputElement>) {
-    setAmountDriver("parcel");
-    applyAmountSync(
-      { valorTotal, valorParcela: event.target.value, quantidadeParcelas },
-      "parcel"
+    const nextParcel = event.target.value;
+    commitAmounts(
+      { valorTotal, valorParcela: nextParcel, quantidadeParcelas },
+      inputsAfterEdit("parcel")
     );
   }
 
@@ -148,8 +167,10 @@ export function InstallmentForm(props: {
     if (!isEditing) {
       setParcelaManual(false);
     }
-    setQuantidadeParcelas(nextCount);
-    applyAmountSync({ valorTotal, valorParcela, quantidadeParcelas: nextCount }, amountDriver);
+    commitAmounts(
+      { valorTotal, valorParcela, quantidadeParcelas: nextCount },
+      inputsAfterEdit("count")
+    );
   }
 
   function handleDataCompraChange(event: ChangeEvent<HTMLInputElement>) {
@@ -201,10 +222,7 @@ export function InstallmentForm(props: {
     <Form key={text(editing, "id", "new")} onSubmit={handleSubmit}>
       <Field label="Descrição"><StyledInput name="descricao" defaultValue={text(editing, "descricao")} required /></Field>
       <FieldGroup>
-        <Field
-          hint="Informe o total ou só o valor da parcela; o outro campo é calculado automaticamente."
-          label="Valor total"
-        >
+        <Field hint="Altere dois valores; o terceiro é calculado." label="Valor total">
           <MoneyInput
             name="valorTotal"
             onChange={handleTotalChange}
@@ -213,8 +231,15 @@ export function InstallmentForm(props: {
             value={valorTotal}
           />
         </Field>
-        <Field hint="Calculado a partir do total; apenas referência visual." label="Valor da parcela">
-          <MoneyInput onChange={handleParcelChange} readOnly step="0.01" value={valorParcela} />
+        <Field
+          hint={
+            installmentAmountsLeaveRemainder(valorTotal, valorParcela, quantidadeParcelas)
+              ? "A última parcela absorve a diferença de centavos."
+              : undefined
+          }
+          label="Valor da parcela"
+        >
+          <MoneyInput onChange={handleParcelChange} step="0.01" value={valorParcela} />
         </Field>
       </FieldGroup>
       <FieldGroup>

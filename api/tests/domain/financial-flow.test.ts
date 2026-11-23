@@ -144,6 +144,63 @@ describe("computeInvoiceExpectedAmount", () => {
 
     expect(amount).toBe(200);
   });
+
+  it("adds card purchases on or before the closing day to that month", () => {
+    const amount = computeInvoiceExpectedAmount("card-1", 11, 2026, 9, [], [
+      {
+        cartaoId: "card-1",
+        tipo: "SAIDA",
+        data: new Date(2026, 10, 9),
+        valor: 40,
+        compraParceladaId: null,
+      },
+      {
+        cartaoId: "card-1",
+        tipo: "SAIDA",
+        data: new Date(2026, 10, 16),
+        valor: 80,
+        compraParceladaId: null,
+      },
+    ]);
+
+    expect(amount).toBe(40);
+  });
+
+  it("moves a card purchase after the closing day to the next invoice", () => {
+    const charges = [
+      {
+        cartaoId: "card-1",
+        tipo: "SAIDA",
+        data: new Date(2026, 10, 16),
+        valor: 80,
+        compraParceladaId: null,
+      },
+      {
+        cartaoId: "card-1",
+        tipo: "ENTRADA",
+        data: new Date(2026, 10, 16),
+        valor: 20,
+        compraParceladaId: null,
+      },
+      {
+        cartaoId: "card-2",
+        tipo: "SAIDA",
+        data: new Date(2026, 10, 16),
+        valor: 30,
+        compraParceladaId: null,
+      },
+      {
+        cartaoId: "card-1",
+        tipo: "SAIDA",
+        data: new Date(2026, 10, 4),
+        valor: 15,
+        compraParceladaId: "installment-1",
+      },
+    ];
+
+    expect(computeInvoiceExpectedAmount("card-1", 12, 2026, 9, [], charges)).toBe(80);
+    expect(computeInvoiceExpectedAmount("card-1", 11, 2026, 9, [], charges)).toBe(0);
+  });
 });
 
 describe("invoiceEffectiveAmount", () => {

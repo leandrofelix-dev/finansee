@@ -21,6 +21,10 @@ describe("collection-filters", () => {
     expect(filtersToQuery("transactions", emptyResourceFilters)).toEqual({
       miscOnly: "true",
     });
+    expect(filtersToQuery("transactions", { ...emptyResourceFilters, month: "2026-11" })).toEqual({
+      miscOnly: "true",
+      month: "2026-11",
+    });
   });
 
   it("parses and joins category ids", () => {

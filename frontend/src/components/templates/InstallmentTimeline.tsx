@@ -1,14 +1,11 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import {
   Banknote,
-  CalendarClock,
   CalendarDays,
   CheckCircle2,
-  ChevronDown,
   ChevronLeft,
   ChevronRight,
   CreditCard,
-  Layers,
   List,
   Search,
   ShoppingBag,
@@ -20,7 +17,7 @@ import { Button } from "@/components/atoms/Button";
 import { PageHeader } from "@/components/moleculas/PageHeader";
 import { TimelinePageSkeleton } from "@/components/moleculas/PageSkeletons";
 import { CategoryMultiSelect } from "@/components/moleculas/CategoryMultiSelect";
-import { StyledInput, StyledSelect } from "@/components/moleculas/FormControls";
+import { MonthInput, StyledInput, StyledSelect } from "@/components/moleculas/FormControls";
 import { CardSelect } from "@/components/moleculas/forms/EntitySelects";
 import { CardTag, CategoryTag } from "@/components/moleculas/TableColumns";
 import { formatCurrency } from "@/lib/format";
@@ -31,7 +28,6 @@ import {
   type TimelineFilters,
 } from "@/lib/installment-timeline-filters";
 import {
-  activeInstallmentsInYear,
   formatTimelineRangeLabel,
   getInstallmentSpan,
   getTimelineMonths,
@@ -40,10 +36,11 @@ import {
   type InstallmentTimelineItem,
   type YearBarLayout,
 } from "@/lib/installment-timeline";
-import { COLLECTION_REL, fetchCollection, fetchResource } from "@/lib/hateoas-helpers";
+import { COLLECTION_REL, fetchCollection } from "@/lib/hateoas-helpers";
 import { paymentMethodLabel, type PaymentMethod } from "@/lib/payment-method";
 import { getCategoryIcon } from "@/lib/category-icons";
-import { installmentIsFinished, summarizeInstallments } from "@/lib/installment-progress";
+import { installmentAmountInMonths, installmentIsFinished } from "@/lib/installment-progress";
+import { formatMonthYearLabel, parseMonthInputValue, toMonthInputValue } from "@/lib/form-dates";
 import { resolveColorGradient } from "@/lib/color-gradient";
 import { timelineBarColor } from "@/lib/timeline-bar-colors";
 import { buildGlobalSearchUrl } from "@/lib/global-search";
@@ -51,7 +48,7 @@ import { tabToHref } from "@/lib/navigation";
 import { cn } from "@/lib/utils";
 import { ganttBarLabelShift } from "@/lib/gantt-bar-label";
 import { useIsMobile } from "@/hooks/useIsMobile";
-import type { Advice, Cartao, Categoria } from "@/types/domain";
+import type { Cartao, Categoria } from "@/types/domain";
 import styles from "./InstallmentTimeline.module.css";
 
 type Card = Cartao;
@@ -208,11 +205,8 @@ export function InstallmentTimeline() {
   const [installments, setInstallments] = useState<InstallmentTimelineItem[]>([]);
   const [cards, setCards] = useState<Card[]>([]);
   const [categories, setCategories] = useState<Categoria[]>([]);
-  const [financialPeriod, setFinancialPeriod] = useState<Advice["periodo"] | null>(null);
   const [showFinishedInstallments, setShowFinishedInstallments] = useState(false);
-  const [summaryExpanded, setSummaryExpanded] = useState(() =>
-    typeof window !== "undefined" ? window.matchMedia("(min-width: 768px)").matches : true
-  );
+  const [summaryMonth, setSummaryMonth] = useState(() => toMonthInputValue(new Date()));
   const [loading, setLoading] = useState(true);
   const scrollRef = useRef<HTMLDivElement>(null);
   const centeredRangeKeyRef = useRef<string | null>(null);
@@ -228,36 +222,31 @@ export function InstallmentTimeline() {
     const installmentsLink = links?.[COLLECTION_REL.installments];
     const cardsLink = links?.[COLLECTION_REL.cards];
     const categoriesLink = links?.[COLLECTION_REL.categories];
-    const dashboardLink = links?.dashboard;
 
     if (!installmentsLink?.href) {
       setInstallments([]);
       setCards([]);
       setCategories([]);
-      setFinancialPeriod(null);
       setLoading(false);
       return;
     }
 
     setLoading(true);
     try {
-      const [installmentsResponse, cardsResponse, categoriesResponse, adviceResponse] = await Promise.all([
+      const [installmentsResponse, cardsResponse, categoriesResponse] = await Promise.all([
         fetchCollection<InstallmentTimelineItem>(installmentsLink),
         cardsLink?.href ? fetchCollection<Card>(cardsLink) : Promise.resolve({ data: [] as Card[], links: {} }),
         categoriesLink?.href
           ? fetchCollection<Categoria>(categoriesLink)
           : Promise.resolve({ data: [] as Categoria[], links: {} }),
-        dashboardLink?.href ? fetchResource<Advice>(dashboardLink) : Promise.resolve(null),
       ]);
       setInstallments(installmentsResponse.data);
       setCards(cardsResponse.data);
       setCategories(categoriesResponse.data);
-      setFinancialPeriod(adviceResponse?.data?.periodo ?? null);
     } catch {
       setInstallments([]);
       setCards([]);
       setCategories([]);
-      setFinancialPeriod(null);
     } finally {
       setLoading(false);
     }
@@ -324,13 +313,22 @@ export function InstallmentTimeline() {
       );
   }, [filteredInstallments, timelineMonths]);
 
-  const activeCount = activeInstallmentsInYear(filteredInstallments, year);
-  const cardCount = layouts.filter((layout) => layout.span.formaPagamento === "CARTAO").length;
-  const cashCount = layouts.filter((layout) => layout.span.formaPagamento === "DINHEIRO").length;
-  const periodSummary = useMemo(
-    () => summarizeInstallments(filteredInstallments, financialPeriod),
-    [filteredInstallments, financialPeriod]
-  );
+  const selectedSummaryMonth = parseMonthInputValue(summaryMonth);
+  const monthPayable = useMemo(() => {
+    const selected = parseMonthInputValue(summaryMonth);
+    if (!selected) {
+      return 0;
+    }
+
+    const months = [{ month: selected.month, year: selected.year }];
+    return filteredInstallments.reduce(
+      (sum, installment) => sum + installmentAmountInMonths(installment, months),
+      0
+    );
+  }, [filteredInstallments, summaryMonth]);
+  const monthPayableLabel = selectedSummaryMonth
+    ? formatMonthYearLabel(selectedSummaryMonth.year, selectedSummaryMonth.month)
+    : "mês";
   const hasActiveFilters = timelineFiltersAreActive(timelineFilters);
   const currentMonthLine = useMemo(() => {
     const index = timelineMonths.findIndex((month) => month.isCurrent);
@@ -450,66 +448,6 @@ export function InstallmentTimeline() {
       </div>
       <div className={styles.mobileToolbar}>
         <TimelineToolbar onYearChange={setYear} year={year} />
-      </div>
-
-      <div className={styles.summarySection}>
-        <button
-          aria-expanded={summaryExpanded}
-          className={styles.summaryToggle}
-          onClick={() => setSummaryExpanded((current) => !current)}
-          type="button"
-        >
-          <span className={styles.summaryToggleLabel}>
-            <Layers aria-hidden size={14} />
-            Resumo do período
-          </span>
-          {!summaryExpanded ? (
-            <span className={styles.summaryTeaser}>
-              {activeCount} ativos · {formatCurrency(periodSummary.remainingTotal)} restante
-            </span>
-          ) : null}
-          <ChevronDown
-            aria-hidden
-            className={cn(styles.summaryChevron, summaryExpanded && styles.summaryChevronOpen)}
-            size={16}
-          />
-        </button>
-
-        <section className={cn(styles.summary, !summaryExpanded && styles.summaryCollapsed)}>
-          <article className={styles.metric}>
-            <div className={styles.metricLabel}>
-              <Layers aria-hidden size={14} />
-              Ativos em {year}
-            </div>
-            <div className={styles.metricValue}>{activeCount}</div>
-            <div className={styles.metricHint}>
-              <span className={styles.metricHintTag}>
-                <CreditCard aria-hidden size={12} />
-                {cardCount} no cartão
-              </span>
-              <span className={styles.metricHintTag}>
-                <Banknote aria-hidden size={12} />
-                {cashCount} em dinheiro
-              </span>
-            </div>
-          </article>
-          <article className={styles.metric}>
-            <div className={styles.metricLabel}>
-              <Wallet aria-hidden size={14} />
-              Total restante
-            </div>
-            <div className={styles.metricValue}>{formatCurrency(periodSummary.remainingTotal)}</div>
-            <div className={styles.metricHint}>soma de todas as parcelas ainda não pagas</div>
-          </article>
-          <article className={styles.metric}>
-            <div className={styles.metricLabel}>
-              <CalendarClock aria-hidden size={14} />
-              A pagar no período
-            </div>
-            <div className={styles.metricValue}>{formatCurrency(periodSummary.monthTotal)}</div>
-            <div className={styles.metricHint}>{periodSummary.monthLabel}</div>
-          </article>
-        </section>
       </div>
 
       <section className={styles.panel}>
@@ -712,6 +650,17 @@ export function InstallmentTimeline() {
           </div>
         )}
       </section>
+
+      <div className={styles.monthSummary}>
+        <label className={styles.monthSummaryPicker}>
+          <span className={styles.monthSummaryLabel}>Mês</span>
+          <MonthInput onChange={(event) => setSummaryMonth(event.target.value)} value={summaryMonth} />
+        </label>
+        <div className={styles.monthSummaryTotal}>
+          <span className={styles.monthSummaryLabel}>A pagar em {monthPayableLabel}</span>
+          <strong className={styles.monthSummaryValue}>{formatCurrency(monthPayable)}</strong>
+        </div>
+      </div>
     </div>
   );
 }

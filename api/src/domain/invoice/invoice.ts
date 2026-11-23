@@ -1,4 +1,4 @@
-import { installmentParcelInInvoiceMonth } from "../card/billing-cycle.js";
+import { installmentParcelInInvoiceMonth, invoiceMonthYearForChargeDate } from "../card/billing-cycle.js";
 import { moneyAmount } from "../money.js";
 
 type InstallmentForInvoice = {
@@ -11,14 +11,39 @@ type InstallmentForInvoice = {
   valorParcela: Parameters<typeof moneyAmount>[0];
 };
 
+export type CardChargeForInvoice = {
+  cartaoId: string | null;
+  tipo: string;
+  data: Date;
+  valor: Parameters<typeof moneyAmount>[0];
+  compraParceladaId?: string | null;
+};
+
+/** Saída avulsa no cartão entra na fatura do fechamento da data da compra. */
+export function cardChargeInInvoiceMonth(
+  charge: CardChargeForInvoice,
+  cartaoId: string,
+  mes: number,
+  ano: number,
+  diaFechamento: number
+) {
+  if (charge.tipo !== "SAIDA" || charge.compraParceladaId || charge.cartaoId !== cartaoId) {
+    return false;
+  }
+
+  const billing = invoiceMonthYearForChargeDate(charge.data, diaFechamento);
+  return billing.month === mes && billing.year === ano;
+}
+
 export function computeInvoiceExpectedAmount(
   cartaoId: string,
   mes: number,
   ano: number,
   diaFechamento: number,
-  installments: InstallmentForInvoice[]
+  installments: InstallmentForInvoice[],
+  charges: CardChargeForInvoice[] = []
 ) {
-  return installments
+  const installmentTotal = installments
     .filter(
       (installment) =>
         installment.formaPagamento === "CARTAO" &&
@@ -47,6 +72,16 @@ export function computeInvoiceExpectedAmount(
 
       return sum;
     }, 0);
+
+  const chargeTotal = charges.reduce((sum, charge) => {
+    if (!cardChargeInInvoiceMonth(charge, cartaoId, mes, ano, diaFechamento)) {
+      return sum;
+    }
+
+    return sum + moneyAmount(charge.valor);
+  }, 0);
+
+  return Math.round((installmentTotal + chargeTotal) * 100) / 100;
 }
 
 export function invoiceEffectiveAmount(invoice: {

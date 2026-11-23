@@ -244,24 +244,12 @@ export function invoiceIsDueInPeriod(invoice: InvoiceRecord, period: DateRange) 
 
 export function invoiceRemainingForPeriod(
   invoices: InvoiceRecord[],
-  transactions: TransactionRecord[],
+  _transactions: TransactionRecord[],
   period: DateRange
 ) {
   return invoices
     .filter((invoice) => invoice.status !== "PAGA" && invoiceIsDueInPeriod(invoice, period))
-    .reduce((sum, invoice) => {
-      const effective = invoiceEffectiveAmount(invoice);
-      const cardOutflows = transactions
-        .filter(
-          (transaction) =>
-            transaction.tipo === "SAIDA" &&
-            transaction.cartaoId === invoice.cartaoId &&
-            isInRange(transaction.data, period)
-        )
-        .reduce((total, transaction) => total + moneyAmount(transaction.valor), 0);
-
-      return sum + Math.max(0, effective - cardOutflows);
-    }, 0);
+    .reduce((sum, invoice) => sum + invoiceEffectiveAmount(invoice), 0);
 }
 
 export function invoiceEffectiveTotalForPeriod(invoices: InvoiceRecord[], period: DateRange) {

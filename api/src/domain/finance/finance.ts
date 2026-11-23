@@ -241,7 +241,7 @@ export function computeOutflowsToDate(params: {
 
 function invoiceRemainingForMonth(
   invoices: InvoiceRecord[],
-  transactions: TransactionRecord[],
+  _transactions: TransactionRecord[],
   month: MonthRange
 ) {
   return invoices
@@ -251,18 +251,7 @@ function invoiceRemainingForMonth(
         invoice.mes === month.start.getMonth() + 1 &&
         invoice.ano === month.start.getFullYear()
     )
-    .reduce((sum, invoice) => {
-      const cardOutflows = transactions
-        .filter(
-          (transaction) =>
-            transaction.tipo === "SAIDA" &&
-            transaction.cartaoId === invoice.cartaoId &&
-            isInMonth(transaction.data, month)
-        )
-        .reduce((total, transaction) => total + moneyAmount(transaction.valor), 0);
-
-      return sum + Math.max(0, invoice.valorReal - cardOutflows);
-    }, 0);
+    .reduce((sum, invoice) => sum + invoiceEffectiveAmount(invoice), 0);
 }
 
 function normalizedRecurrenceType(record: RecurringRecord, fallback = "MENSAL") {
@@ -542,7 +531,9 @@ export async function getFinancialSnapshot(userId: string, referenceDate = new D
   const outflowToDate = transactions
     .filter(
       (transaction) =>
-        transaction.tipo === "SAIDA" && isCalendarDateOnOrBefore(transaction.data, today)
+        transaction.tipo === "SAIDA" &&
+        !transaction.cartaoId &&
+        isCalendarDateOnOrBefore(transaction.data, today)
     )
     .reduce((sum, transaction) => sum + moneyAmount(transaction.valor), 0);
   const invoiceProjected = invoiceRemainingForPeriod(invoices, transactions, period);
