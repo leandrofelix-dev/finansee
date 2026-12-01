@@ -69,6 +69,8 @@ describe("buildInvoiceComposition", () => {
     expect(composition.installments).toBe(100);
     expect(composition.total).toBe(180);
     expect(composition.items.map((item) => item.description)).toEqual(["Mercado", "Notebook"]);
+    expect(composition.items[0]?.source).toEqual({ resource: "transactions", id: "late" });
+    expect(composition.items[1]?.source).toEqual({ resource: "installments", id: "inst-1" });
     expect(composition.items[1]?.kindLabel).toBe("Parcela 2/3");
     expect(composition.cashPercent + composition.installmentPercent).toBe(100);
   });

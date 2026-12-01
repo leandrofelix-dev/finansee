@@ -5,6 +5,10 @@ import type { CompraParcelada, Fatura, Movimentacao } from "@/types/domain";
 
 export type InvoiceLineKind = "avista" | "parcelamento";
 
+export type InvoiceLineSource =
+  | { resource: "transactions"; id: string }
+  | { resource: "installments"; id: string };
+
 export type InvoiceLineItem = {
   id: string;
   date: Date;
@@ -12,6 +16,7 @@ export type InvoiceLineItem = {
   kind: InvoiceLineKind;
   kindLabel: string;
   amount: number;
+  source: InvoiceLineSource;
 };
 
 export type InvoiceComposition = {
@@ -60,6 +65,7 @@ export function buildInvoiceComposition(
       kind: "avista",
       kindLabel: "À vista",
       amount: moneyAmount(transaction.valor),
+      source: { resource: "transactions", id: transaction.id },
     });
   }
 
@@ -88,6 +94,7 @@ export function buildInvoiceComposition(
         kind: "parcelamento",
         kindLabel: `Parcela ${parcel.numero}/${installment.quantidadeParcelas}`,
         amount: moneyAmount(installment.valorParcela),
+        source: { resource: "installments", id: installment.id },
       });
     }
   }

@@ -6,6 +6,7 @@ import {
   ChevronLeft,
   ChevronRight,
   RefreshCw,
+  SquarePen,
 } from "lucide-react";
 import { Button } from "@/components/atoms/Button";
 import { BankLogo } from "@/components/atoms/BankLogo";
@@ -33,14 +34,18 @@ import {
   itemAllowsDelete,
   itemAllowsUpdate,
 } from "@/lib/hateoas-helpers";
-import { buildInvoiceComposition, type InvoiceComposition } from "@/lib/invoice-composition";
+import {
+  buildInvoiceComposition,
+  type InvoiceComposition,
+  type InvoiceLineItem,
+} from "@/lib/invoice-composition";
 import { getInstallmentParcels, getInstallmentProgress } from "@/lib/installment-progress";
 import { hrefForInvoice } from "@/lib/navigation";
 import { paymentMethodLabel } from "@/lib/payment-method";
 import { getCategoryIcon } from "@/lib/category-icons";
 import { cn } from "@/lib/utils";
 import type { TableSortBinding } from "@/lib/table-sort";
-import type { CompraParcelada as Installment, Fatura as Invoice, Movimentacao } from "@/types/domain";
+import type { Cartao, CompraParcelada as Installment, Fatura as Invoice, Movimentacao } from "@/types/domain";
 import type { Link } from "@/types/hateoas";
 import styles from "@/components/templates/FinanceDashboard.module.css";
 
@@ -396,7 +401,13 @@ export function InstallmentsTable({
   );
 }
 
-function InvoiceCompositionBlock({ composition }: { composition: InvoiceComposition }) {
+function InvoiceCompositionBlock({
+  composition,
+  editItem,
+}: {
+  composition: InvoiceComposition;
+  editItem?: (item: InvoiceLineItem) => (() => void) | undefined;
+}) {
   const cashWidth = composition.total > 0 ? (composition.cash / composition.total) * 100 : 0;
   const installmentWidth = composition.total > 0 ? (composition.installments / composition.total) * 100 : 0;
 
@@ -437,19 +448,42 @@ function InvoiceCompositionBlock({ composition }: { composition: InvoiceComposit
       <div className={cn(invoiceFieldLabelClass, "mt-5")}>Lançamentos</div>
       {composition.items.length ? (
         <ul className="mt-2 divide-y divide-border">
-          {composition.items.map((item) => (
-            <li className="flex items-start justify-between gap-3 py-2" key={item.id}>
-              <div className="min-w-0">
-                <div className="truncate text-sm font-medium text-foreground">{item.description}</div>
-                <div className="mt-0.5 text-xs text-muted-foreground">
-                  {formatDate(item.date)} · {item.kindLabel}
+          {composition.items.map((item) => {
+            const edit = editItem?.(item);
+
+            return (
+              <li className="flex items-start justify-between gap-3 py-2" key={item.id}>
+                <div className="min-w-0">
+                  <div className="truncate text-sm font-medium text-foreground">{item.description}</div>
+                  <div className="mt-0.5 text-xs text-muted-foreground">
+                    {formatDate(item.date)} · {item.kindLabel}
+                  </div>
                 </div>
-              </div>
-              <div className="shrink-0 text-sm font-medium tabular-nums amount-negative">
-                {formatCurrency(item.amount)}
-              </div>
-            </li>
-          ))}
+                <div className="flex shrink-0 items-center gap-0.5">
+                  <div className="text-sm font-medium tabular-nums amount-negative">
+                    {formatCurrency(item.amount)}
+                  </div>
+                  {edit ? (
+                    <Button
+                      aria-label={
+                        item.kind === "avista"
+                          ? `Editar gasto ${item.description}`
+                          : `Editar parcelamento ${item.description}`
+                      }
+                      className="size-7"
+                      onClick={edit}
+                      size="icon"
+                      title={item.kind === "avista" ? "Editar gasto" : "Editar parcelamento"}
+                      type="button"
+                      variant="ghost"
+                    >
+                      <SquarePen size={14} />
+                    </Button>
+                  ) : null}
+                </div>
+              </li>
+            );
+          })}
         </ul>
       ) : (
         <p className="mt-2 text-sm text-muted-foreground">Nenhum lançamento nesta fatura.</p>
@@ -463,11 +497,17 @@ export function InvoiceTimeline({
   installments = [],
   transactions = [],
   collectionLinks,
+  cardLinks,
+  installmentLinks,
+  transactionLinks,
   highlightedInvoiceId,
   monthLabel,
   monthInvoiceCount,
   onDelete,
   onEdit,
+  onEditCard,
+  onEditInstallment,
+  onEditTransaction,
   onPaymentChange,
   onNextMonth,
   onPreviousMonth,
@@ -479,11 +519,17 @@ export function InvoiceTimeline({
   installments?: Installment[];
   transactions?: Movimentacao[];
   collectionLinks: Record<string, Link>;
+  cardLinks?: Record<string, Link>;
+  installmentLinks?: Record<string, Link>;
+  transactionLinks?: Record<string, Link>;
   highlightedInvoiceId?: string | null;
   monthLabel: string;
   monthInvoiceCount?: number;
   onDelete: (id: string) => void;
   onEdit: (item: Invoice) => void;
+  onEditCard?: (card: Cartao) => void;
+  onEditInstallment?: (item: Installment) => void;
+  onEditTransaction?: (item: Movimentacao) => void;
   onPaymentChange?: (invoice: Invoice, isPaid: boolean) => void;
   onNextMonth: () => void;
   onPreviousMonth: () => void;
@@ -569,7 +615,35 @@ export function InvoiceTimeline({
               const composition = buildInvoiceComposition(invoice, installments, transactions);
               const canEdit = itemAllowsUpdate("invoices", asRecord(invoice), collectionLinks);
               const canDelete = itemAllowsDelete("invoices", asRecord(invoice), collectionLinks);
+              const canEditCard =
+                Boolean(onEditCard) && itemAllowsUpdate("cards", asRecord(invoice.cartao), cardLinks);
               const isPaid = invoice.status === "PAGA";
+
+              function editCompositionItem(item: InvoiceLineItem) {
+                if (item.source.resource === "transactions") {
+                  const transaction = transactions.find((entry) => entry.id === item.source.id);
+                  if (
+                    !transaction ||
+                    !onEditTransaction ||
+                    !itemAllowsUpdate("transactions", asRecord(transaction), transactionLinks)
+                  ) {
+                    return undefined;
+                  }
+
+                  return () => onEditTransaction(transaction);
+                }
+
+                const installment = installments.find((entry) => entry.id === item.source.id);
+                if (
+                  !installment ||
+                  !onEditInstallment ||
+                  !itemAllowsUpdate("installments", asRecord(installment), installmentLinks)
+                ) {
+                  return undefined;
+                }
+
+                return () => onEditInstallment(installment);
+              }
 
               return (
                 <article
@@ -593,6 +667,19 @@ export function InvoiceTimeline({
                         <h4 className="m-0 min-w-0 truncate text-sm font-semibold leading-tight tracking-tight text-foreground">
                           {invoice.cartao.nome}
                         </h4>
+                        {canEditCard ? (
+                          <Button
+                            aria-label={`Editar cartão ${invoice.cartao.nome}`}
+                            className="size-7 shrink-0"
+                            onClick={() => onEditCard?.(invoice.cartao)}
+                            size="icon"
+                            title={`Editar cartão ${invoice.cartao.nome}`}
+                            type="button"
+                            variant="ghost"
+                          >
+                            <SquarePen size={14} />
+                          </Button>
+                        ) : null}
                         {onPaymentChange ? (
                           <PaymentStatusSelect
                             isPaid={isPaid}
@@ -640,7 +727,7 @@ export function InvoiceTimeline({
                     </div>
                   </div>
 
-                  <InvoiceCompositionBlock composition={composition} />
+                  <InvoiceCompositionBlock composition={composition} editItem={editCompositionItem} />
                 </article>
               );
             })}

@@ -1621,8 +1621,11 @@ export function FinanceDashboard({
           title="Faturas"
         >
           <InvoiceTimeline
+            cardLinks={collectionLinks.cards}
             collectionLinks={collectionLinks.invoices}
+            installmentLinks={collectionLinks.installments}
             installments={data.installments}
+            transactionLinks={collectionLinks.transactions}
             transactions={data.transactions}
             highlightedInvoiceId={highlightedInvoiceId}
             invoices={invoicesPagination.pageItems}
@@ -1630,6 +1633,9 @@ export function FinanceDashboard({
             monthLabel={monthFormatter.format(invoiceMonth)}
             onDelete={(id) => remove("invoices", id)}
             onEdit={(item) => edit("invoices", asRecord(item))}
+            onEditCard={(card) => edit("cards", asRecord(card))}
+            onEditInstallment={(item) => edit("installments", asRecord(item))}
+            onEditTransaction={(item) => edit("transactions", asRecord(item))}
             onPaymentChange={setInvoicePaymentStatus}
             onNextMonth={() => shiftInvoiceMonth(1)}
             onPreviousMonth={() => shiftInvoiceMonth(-1)}
