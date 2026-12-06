@@ -1,4 +1,4 @@
-import { CalendarDays, ChevronLeft, ChevronRight } from "lucide-react";
+import { CalendarDays, ChevronLeft, ChevronRight, Pin } from "lucide-react";
 import { Button } from "@/components/atoms/Button";
 import { PageSection } from "@/components/moleculas/PageSection";
 import { useIsMobile } from "@/hooks/useIsMobile";
@@ -10,7 +10,9 @@ type FinancialPeriodNavigatorProps = {
   onNext: () => void;
   onPrevious: () => void;
   onReset: () => void;
+  onTogglePin?: () => void;
   periodLabel: string;
+  pinned?: boolean;
 };
 
 export function FinancialPeriodNavigator({
@@ -19,7 +21,9 @@ export function FinancialPeriodNavigator({
   onNext,
   onPrevious,
   onReset,
+  onTogglePin,
   periodLabel,
+  pinned = false,
 }: FinancialPeriodNavigatorProps) {
   const isMobile = useIsMobile();
 
@@ -65,6 +69,22 @@ export function FinancialPeriodNavigator({
     </Button>
   ) : null;
 
+  const pinButton = onTogglePin ? (
+    <Button
+      aria-label="Fixar período"
+      aria-pressed={pinned}
+      disabled={loading}
+      onClick={onTogglePin}
+      size="sm"
+      title={pinned ? "Remover o período salvo" : "Lembrar este período neste navegador"}
+      type="button"
+      variant={pinned ? "primary" : "secondary"}
+    >
+      <Pin aria-hidden="true" size={14} />
+      Fixar
+    </Button>
+  ) : null;
+
   if (isMobile) {
     return (
       <PageSection icon={CalendarDays} title="Período financeiro">
@@ -72,7 +92,10 @@ export function FinancialPeriodNavigator({
           {previousButton}
           <div className={dashboardStyles.periodStepperMain}>
             <div className={dashboardStyles.periodStepperLabel}>{periodLabel}</div>
-            {resetButton}
+            <div className="flex flex-wrap justify-center gap-1">
+              {resetButton}
+              {pinButton}
+            </div>
           </div>
           {nextButton}
         </div>
@@ -87,6 +110,7 @@ export function FinancialPeriodNavigator({
         <div className={dashboardStyles.periodNavigatorLabel}>{periodLabel}</div>
       </div>
       <div className={dashboardStyles.periodNavigatorActions}>
+        {pinButton}
         {resetButton}
         {previousButton}
         {nextButton}

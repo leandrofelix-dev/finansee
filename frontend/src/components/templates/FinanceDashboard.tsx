@@ -135,7 +135,14 @@ import {
   itemCrudLinks,
 } from "@/lib/hateoas-helpers";
 import { getFinancialPeriodPaymentKey } from "@/lib/financial-period-payment";
-import { dashboardReferenceDateForOffset } from "@/lib/financial-period-navigation";
+import {
+  currentFinancialPeriodMonth,
+  dashboardReferenceDateForMonth,
+  financialPeriodMonth,
+  readPinnedFinancialPeriod,
+  shiftFinancialPeriodMonth,
+  writePinnedFinancialPeriod,
+} from "@/lib/financial-period-navigation";
 import { hrefForTab } from "@/lib/navigation";
 import {
   clearGlobalSearchParams,
@@ -211,13 +218,21 @@ function asRecord(item: unknown): Record<string, unknown> {
   return item && typeof item === "object" ? (item as Record<string, unknown>) : {};
 }
 
-export function FinanceDashboard({
-  initialTab = "overview",
-  surface = "dashboard",
-}: {
+type FinanceDashboardProps = {
   initialTab?: Tab;
   surface?: "dashboard" | "charts";
-}) {
+};
+
+export function FinanceDashboard(props: FinanceDashboardProps) {
+  const { user } = useApiDiscovery();
+  return <AccountFinanceDashboard key={user?.id} {...props} userId={user?.id} />;
+}
+
+function AccountFinanceDashboard({
+  initialTab = "overview",
+  surface = "dashboard",
+  userId,
+}: FinanceDashboardProps & { userId?: string }) {
   const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
   const navigation = useDashboardNavigation();
@@ -234,15 +249,11 @@ export function FinanceDashboard({
   });
   const [highlightedInvoiceId, setHighlightedInvoiceId] = useState<string | null>(null);
   const [recalculatingInvoices, setRecalculatingInvoices] = useState(false);
-  const [periodOffset, setPeriodOffset] = useState(0);
+  const [pinnedPeriod, setPinnedPeriod] = useState(() => readPinnedFinancialPeriod(userId));
+  const [viewedPeriod, setViewedPeriod] = useState(pinnedPeriod);
   const [patrimonyView, setPatrimonyView] = useState<PatrimonyView>("reserve");
-  const [anchorPeriodStart, setAnchorPeriodStart] = useState<string | null>(null);
   const previousGlobalQueryRef = useRef<string | null>(null);
-
-  const dashboardReferenceDate = useMemo(
-    () => dashboardReferenceDateForOffset(periodOffset, anchorPeriodStart),
-    [anchorPeriodStart, periodOffset]
-  );
+  const dashboardReferenceDate = dashboardReferenceDateForMonth(viewedPeriod);
 
   const {
     adviceLoading,
@@ -254,12 +265,6 @@ export function FinanceDashboard({
     loadResource,
     loading,
   } = useDashboardData(meLinks, dashboardReferenceDate);
-
-  useEffect(() => {
-    if (!anchorPeriodStart && data.advice?.periodo?.inicio && periodOffset === 0) {
-      setAnchorPeriodStart(data.advice.periodo.inicio);
-    }
-  }, [anchorPeriodStart, data.advice?.periodo?.inicio, periodOffset]);
 
   const navigateToTab = useCallback((tab: Tab) => {
     const visibleTab = visibleTabFor(tab);
@@ -1160,16 +1165,40 @@ export function FinanceDashboard({
   }
 
   function renderPeriodNavigator() {
-    if (!data.advice?.periodo) return null;
+    const period = data.advice?.periodo;
+    const month = period && financialPeriodMonth(period.inicio);
+    if (!period || !month) return null;
+
+    const isCurrentPeriod = month === currentFinancialPeriodMonth(period.diaInicio);
+    function movePeriod(offset: number) {
+      const next = month && shiftFinancialPeriodMonth(month, offset);
+      if (next) setViewedPeriod(next);
+    }
+
+    function togglePin() {
+      if (!userId || !month) return;
+      const next = pinnedPeriod ? null : month;
+      if (!writePinnedFinancialPeriod(userId, next)) {
+        notify({
+          title: "Não foi possível salvar a preferência do período",
+          description: "Verifique se o navegador permite guardar dados deste site.",
+          type: "error",
+        });
+        return;
+      }
+      setPinnedPeriod(next);
+    }
 
     return (
       <FinancialPeriodNavigator
-        isCurrentPeriod={periodOffset === 0}
+        isCurrentPeriod={isCurrentPeriod}
         loading={adviceLoading}
-        onNext={() => setPeriodOffset((current) => current + 1)}
-        onPrevious={() => setPeriodOffset((current) => current - 1)}
-        onReset={() => setPeriodOffset(0)}
-        periodLabel={data.advice.periodo.rotulo}
+        onNext={() => movePeriod(1)}
+        onPrevious={() => movePeriod(-1)}
+        onReset={() => setViewedPeriod(null)}
+        onTogglePin={userId ? togglePin : undefined}
+        periodLabel={`${period.rotulo} · ${month.slice(0, 4)}`}
+        pinned={pinnedPeriod !== null}
       />
     );
   }
