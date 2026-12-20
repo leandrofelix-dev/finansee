@@ -1,4 +1,5 @@
 import { resolveApiUrl } from "@/config/env";
+import { demoRequestHeaders } from "@/lib/demo-session";
 import type {
   CollectionResponse,
   HateoasCollectionResponse,
@@ -46,6 +47,7 @@ export function apiPath(path: string) {
 export async function apiRequest<T>(path: string, options: RequestOptions = {}): Promise<T> {
   const headers: Record<string, string> = {
     Accept: "application/json",
+    ...demoRequestHeaders(),
     ...options.headers,
   };
 
@@ -80,6 +82,7 @@ export async function apiFetchJson<T>(path: string, init?: FetchOptions): Promis
     credentials: "include",
     headers: {
       Accept: "application/json",
+      ...demoRequestHeaders(),
       ...(body !== undefined ? { "Content-Type": "application/json" } : {}),
       ...(rest.headers ?? {}),
     },
@@ -136,6 +139,7 @@ export async function apiUpload(file: File): Promise<string> {
   const response = await fetch(resolveApiUrl("/api/v1/upload"), {
     method: "POST",
     credentials: "include",
+    headers: demoRequestHeaders(),
     body: formData,
   });
 

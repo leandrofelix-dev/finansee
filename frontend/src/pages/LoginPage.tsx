@@ -77,12 +77,17 @@ export function LoginPage() {
             </Button>
           </form>
         </CardContent>
-        <CardFooter className="flex justify-center text-sm">
+        <CardFooter className="flex flex-col items-center gap-2 text-sm">
           <p>
             Ainda não tem conta?{" "}
             <Link to="/auth/register" className="text-primary underline">
               Registre-se
             </Link>
+          </p>
+          <p>
+            <a href="/demo" className="text-primary underline">
+              Abrir demonstração
+            </a>
           </p>
         </CardFooter>
       </Card>

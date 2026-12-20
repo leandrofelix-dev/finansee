@@ -5,6 +5,7 @@ import { adminUsersRouter } from "./admin-users.routes.js";
 import { aggregatesRouter } from "./aggregates.routes.js";
 import { cardsRouter } from "./cards.routes.js";
 import { categoriesRouter } from "./categories.routes.js";
+import { demoRouter } from "./demo.routes.js";
 import { debtsRouter } from "./debts.routes.js";
 import { patrimonyRouter } from "./patrimony.routes.js";
 import { fixedExpensesRouter } from "./fixed-expenses.routes.js";
@@ -47,6 +48,7 @@ v1Router.get("/health", (_req, res) => {
   );
 });
 
+v1Router.use(demoRouter);
 v1Router.use(meRouter);
 v1Router.use("/categories", categoriesRouter);
 v1Router.use("/cards", cardsRouter);
