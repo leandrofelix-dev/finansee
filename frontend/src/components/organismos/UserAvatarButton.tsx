@@ -1,6 +1,8 @@
 import { useNavigate, useLocation } from "react-router-dom";
 import { Loader2, LogOut } from "lucide-react";
+import { useApiDiscovery } from "@/context/ApiDiscoveryContext";
 import { authClient } from "@/lib/auth-client";
+import { endDemoSession, isDemoLocation } from "@/lib/demo-session";
 import { isLinkActive } from "@/lib/navigation";
 import { cn } from "@/lib/utils";
 import { UserAvatar } from "@/components/atoms/UserAvatar";
@@ -12,6 +14,11 @@ type UserAvatarButtonProps = {
 };
 
 async function signOutAndRedirect() {
+  if (isDemoLocation()) {
+    await endDemoSession();
+    window.location.href = "/auth/login";
+    return;
+  }
   try {
     await authClient.signOut();
   } catch {
@@ -29,11 +36,14 @@ export function UserAvatarButton({
   const navigate = useNavigate();
   const { pathname } = useLocation();
   const { data: session, isPending } = authClient.useSession();
-  const user = session?.user;
+  const { user: demoUser } = useApiDiscovery();
+  const demo = isDemoLocation();
+  const user = demo ? demoUser : session?.user;
   const displayName = user?.name?.trim() || user?.email || "Usuário";
+  const pending = demo ? false : isPending;
   const isProfileActive = isLinkActive(pathname, "/profile");
 
-  const avatarContent = isPending ? (
+  const avatarContent = pending ? (
     <Loader2 aria-hidden className="size-4 animate-spin text-muted-foreground" />
   ) : (
     <UserAvatar

@@ -23,10 +23,14 @@ import { AdminUsersPage } from "@/pages/AdminUsersPage";
 import { GuestLayout } from "@/routes/GuestLayout";
 import { ProtectedLayout } from "@/routes/ProtectedLayout";
 import { AdminLayout } from "@/routes/AdminLayout";
+import { DemoLayout } from "@/routes/DemoLayout";
+import { isDemoLocation } from "@/lib/demo-session";
 
 export function AppRouter() {
+  const demo = isDemoLocation();
+
   return (
-    <BrowserRouter>
+    <BrowserRouter basename={demo ? "/demo" : undefined}>
       <Routes>
         <Route element={<GuestLayout />}>
           <Route path="/auth/login" element={<LoginPage />} />
@@ -37,7 +41,7 @@ export function AppRouter() {
           <Route path="/admin" element={<AdminUsersPage />} />
         </Route>
 
-        <Route element={<ProtectedLayout />}>
+        <Route element={demo ? <DemoLayout /> : <ProtectedLayout />}>
           <Route path="/" element={<DashboardPage />} />
           <Route path="/charts" element={<ChartsPage />} />
           <Route path="/cards" element={<CardsPage />} />

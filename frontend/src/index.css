@@ -328,13 +328,13 @@ button {
   top: 1rem;
   bottom: 1rem;
   left: var(--sidebar-offset-left);
-  z-index: 40;
+  /* Above the sticky header (z-40), so the expanded menu and wordmark stay visible. */
+  z-index: 45;
   width: var(--sidebar-width-collapsed);
   transition: width var(--sidebar-duration) var(--sidebar-ease);
 }
 
-.sidebar-rail:is([data-pinned="true"], :has(.sidebar-fixed:hover)) .sidebar-fixed,
-.sidebar-fixed:focus-within {
+.sidebar-rail:is([data-pinned="true"], :has(.sidebar-fixed:hover)) .sidebar-fixed {
   width: var(--sidebar-width-expanded);
 }
 
@@ -357,8 +357,7 @@ button {
   transition: gap var(--sidebar-duration) var(--sidebar-ease);
 }
 
-.sidebar-rail:is([data-pinned="true"], :has(.sidebar-fixed:hover)) .sidebar-inner,
-.sidebar-fixed:focus-within .sidebar-inner {
+.sidebar-rail:is([data-pinned="true"], :has(.sidebar-fixed:hover)) .sidebar-inner {
   gap: 1.25rem;
 }
 
@@ -391,16 +390,14 @@ button {
   transform: none;
 }
 
-.sidebar-rail:is([data-pinned="true"], :has(.sidebar-fixed:hover)) .sidebar-logo__wordmark,
-.sidebar-fixed:focus-within .sidebar-logo__wordmark {
+.sidebar-rail:is([data-pinned="true"], :has(.sidebar-fixed:hover)) .sidebar-logo__wordmark {
   opacity: 1;
   transform: none;
   pointer-events: auto;
   transition-delay: 40ms;
 }
 
-.sidebar-rail:is([data-pinned="true"], :has(.sidebar-fixed:hover)) .sidebar-logo__mark,
-.sidebar-fixed:focus-within .sidebar-logo__mark {
+.sidebar-rail:is([data-pinned="true"], :has(.sidebar-fixed:hover)) .sidebar-logo__mark {
   opacity: 0;
   transform: scale(0.92);
   pointer-events: none;
@@ -418,8 +415,7 @@ button {
     background-color 0.15s ease;
 }
 
-.sidebar-rail:is([data-pinned="true"], :has(.sidebar-fixed:hover)) .sidebar-nav-item,
-.sidebar-fixed:focus-within .sidebar-nav-item {
+.sidebar-rail:is([data-pinned="true"], :has(.sidebar-fixed:hover)) .sidebar-nav-item {
   justify-content: flex-start;
   gap: 0.5rem;
   padding-inline: 0.75rem;
@@ -438,8 +434,7 @@ button {
     transform var(--sidebar-content-fade) var(--sidebar-ease);
 }
 
-.sidebar-rail:is([data-pinned="true"], :has(.sidebar-fixed:hover)) .sidebar-nav-label,
-.sidebar-fixed:focus-within .sidebar-nav-label {
+.sidebar-rail:is([data-pinned="true"], :has(.sidebar-fixed:hover)) .sidebar-nav-label {
   max-width: 11rem;
   opacity: 1;
   transform: none;
@@ -460,8 +455,7 @@ button {
     transform 0.2s ease;
 }
 
-.sidebar-rail:is([data-pinned="true"], :has(.sidebar-fixed:hover)) .sidebar-nav-chevron,
-.sidebar-fixed:focus-within .sidebar-nav-chevron {
+.sidebar-rail:is([data-pinned="true"], :has(.sidebar-fixed:hover)) .sidebar-nav-chevron {
   width: 15px;
   min-width: 15px;
   margin-left: auto;
@@ -485,7 +479,6 @@ button {
 
 /* Hide open section bodies while the rail is icon-only (still keep them mounted). */
 .sidebar-rail:not([data-pinned="true"]):not(:has(.sidebar-fixed:hover))
-  .sidebar-fixed:not(:focus-within)
   .sidebar-nav-section-children {
   height: 0;
   margin: 0;
@@ -506,7 +499,6 @@ button {
 }
 
 .sidebar-rail:not([data-pinned="true"]):not(:has(.sidebar-fixed:hover))
-  .sidebar-fixed:not(:focus-within)
   .sidebar-profile-trigger
   > * {
   grid-column: 1;
@@ -518,8 +510,7 @@ button {
   transition: margin var(--sidebar-duration) var(--sidebar-ease);
 }
 
-.sidebar-rail:is([data-pinned="true"], :has(.sidebar-fixed:hover)) .sidebar-separator,
-.sidebar-fixed:focus-within .sidebar-separator {
+.sidebar-rail:is([data-pinned="true"], :has(.sidebar-fixed:hover)) .sidebar-separator {
   margin-block: 0.5rem;
 }
 

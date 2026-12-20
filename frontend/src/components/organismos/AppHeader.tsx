@@ -7,7 +7,9 @@ import { UserAvatarButton } from "@/components/organismos/UserAvatarButton";
 import { IconButton } from "@/components/atoms/Button";
 import { useHideValues } from "@/hooks/useHideValues";
 import { useScrolled } from "@/hooks/useScrolled";
+import { useApiDiscovery } from "@/context/ApiDiscoveryContext";
 import { authClient } from "@/lib/auth-client";
+import { isDemoLocation } from "@/lib/demo-session";
 import { timeOfDayGreeting } from "@/lib/greeting";
 import { cn } from "@/lib/utils";
 
@@ -22,7 +24,8 @@ export function AppHeader() {
   const { hidden, toggleHidden } = useHideValues();
   const { ref, scrolled } = useScrolled();
   const { data: session } = authClient.useSession();
-  const rawName = session?.user?.name?.trim() ?? "";
+  const { user: demoUser } = useApiDiscovery();
+  const rawName = (isDemoLocation() ? demoUser?.name : session?.user?.name)?.trim() ?? "";
   const firstName = rawName.split(/\s+/)[0] || "Olá";
   const greeting = timeOfDayGreeting();
 

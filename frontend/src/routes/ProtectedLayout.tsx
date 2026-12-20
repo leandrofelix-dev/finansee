@@ -9,7 +9,7 @@ import { DashboardNavigationProvider } from "@/context/DashboardNavigationContex
 import { AppLoadingScreen } from "@/components/moleculas/PageSkeletons";
 import { Navigate, Outlet } from "react-router-dom";
 
-function ProtectedShell() {
+export function ProtectedShell() {
   const { user, loading } = useApiDiscovery();
 
   if (loading) {

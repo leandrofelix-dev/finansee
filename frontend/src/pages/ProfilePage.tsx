@@ -1,7 +1,8 @@
 import { useEffect, useState } from "react";
 import { CalendarRange, Camera, Moon } from "lucide-react";
 import { authClient } from "@/lib/auth-client";
-import { apiUpload } from "@/lib/api-client";
+import { apiRequest, apiUpload } from "@/lib/api-client";
+import { isDemoLocation } from "@/lib/demo-session";
 import { useApiDiscovery } from "@/context/ApiDiscoveryContext";
 import { notify } from "@/components/organismos/AppToast";
 import { Button } from "@/components/atoms/Button";
@@ -29,6 +30,7 @@ function ProfileHero({
   const [name, setName] = useState(user.name || "");
   const [avatar, setAvatar] = useState(user.image || "");
   const [updating, setUpdating] = useState(false);
+  const { reload } = useApiDiscovery();
 
   useEffect(() => {
     setName(user.name || "");
@@ -50,21 +52,30 @@ function ProfileHero({
     notify({ id: toastId, title: "Salvando perfil...", type: "loading" });
 
     try {
-      await authClient.updateUser(
-        { name: name.trim(), image: avatar || undefined },
-        {
-          onSuccess: () => {
-            notify({ id: toastId, title: "Perfil atualizado com sucesso!", type: "success" });
-          },
-          onError: (ctx) => {
-            notify({
-              id: toastId,
-              title: ctx.error.message || "Erro ao atualizar perfil.",
-              type: "error",
-            });
-          },
-        }
-      );
+      if (isDemoLocation()) {
+        await apiRequest("/api/v1/demo/profile", {
+          method: "PATCH",
+          body: { name: name.trim(), image: avatar || null },
+        });
+        await reload();
+        notify({ id: toastId, title: "Perfil atualizado com sucesso!", type: "success" });
+      } else {
+        await authClient.updateUser(
+          { name: name.trim(), image: avatar || undefined },
+          {
+            onSuccess: () => {
+              notify({ id: toastId, title: "Perfil atualizado com sucesso!", type: "success" });
+            },
+            onError: (ctx) => {
+              notify({
+                id: toastId,
+                title: ctx.error.message || "Erro ao atualizar perfil.",
+                type: "error",
+              });
+            },
+          }
+        );
+      }
     } catch (error: unknown) {
       notify({
         id: toastId,
@@ -169,7 +180,9 @@ function ProfileHero({
 
 export function ProfilePage() {
   const { data: session, isPending } = authClient.useSession();
-  const { links } = useApiDiscovery();
+  const { links, user: demoUser } = useApiDiscovery();
+  const demo = isDemoLocation();
+  const profileUser = demo ? demoUser : session?.user;
   const [advice, setAdvice] = useState<Advice | null>(null);
   const [metricsLoading, setMetricsLoading] = useState(true);
 
@@ -187,11 +200,11 @@ export function ProfilePage() {
       .finally(() => setMetricsLoading(false));
   }, [links]);
 
-  if (isPending) {
+  if (!demo && isPending) {
     return <ProfilePageSkeleton />;
   }
 
-  if (!session?.user) return null;
+  if (!profileUser) return null;
 
   return (
     <div className="mx-auto grid w-full max-w-5xl gap-10">
@@ -204,7 +217,7 @@ export function ProfilePage() {
       <ProfileHero
         advice={advice}
         metricsLoading={metricsLoading}
-        user={session.user}
+        user={profileUser}
       />
 
       <section aria-label="Preferências">

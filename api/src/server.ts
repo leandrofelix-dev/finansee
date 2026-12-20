@@ -3,12 +3,22 @@ import { createApp, getPort } from "./app.js";
 import { getEnv } from "./config/env.js";
 import { isPushConfigured } from "./domain/push/index.js";
 import { syncPushSubscribers } from "./domain/push/sync-job.js";
+import { purgeAllDemoUsers, purgeExpiredDemoSessions } from "./domain/demo/session.js";
 
 const app = createApp();
 const port = getPort();
 
 app.listen(port, () => {
   console.log(`Finances API listening on http://localhost:${port}`);
+
+  void purgeAllDemoUsers().catch((error) => {
+    console.error("Demo cleanup failed", error);
+  });
+  setInterval(() => {
+    void purgeExpiredDemoSessions().catch((error) => {
+      console.error("Demo cleanup failed", error);
+    });
+  }, 15 * 60 * 1000);
 
   if (!isPushConfigured()) {
     console.log("Web Push disabled (VAPID keys not set)");
